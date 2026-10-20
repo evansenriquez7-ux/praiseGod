@@ -1831,6 +1831,52 @@ that points at it break every time the section is refreshed.
 >     by these pairs) is written as a NAMED LIMIT that closes as the findings are fixed." Rejected: the same check as
 >     integrity (red until a generator/registry fix, outside Phase 2); a named limit only.
 >
+> **Owner rulings recorded 2026-10-21 (58-62), binding.** Asked by the review session of the 2026-10-20 "Phase 2
+> DONE" claim (see that review's evidence entry), one question per ruling, each with numbers measured that session.
+> The answer chosen is quoted verbatim; the option text the owner chose is quoted after it.
+>
+> 58. **H-05: §9 and §10 move onto `validate_slots.paths()`, emitter first** (owner, 2026-10-21). Measured: §9/§10
+>     grade 3 seeds per lc (11, 42, 64); seeds 1-20 over all 151 lcs gave 71 `grading_refusal_10` findings on 33 lcs
+>     those seeds miss (4 real: mat_g1_mg_q4_4 seeds 8/10, lab_v1 grades a wrong and a malformed answer CORRECT; 67
+>     error-detect `has_error: false` items whose wrong twin changes only `correct_value`); on `paths()` §9 found 0 in
+>     58 s and §10 about 244 in 49 min (2026-10-17). Chosen: "paths(), emitter first" -- "Move both stages onto
+>     validate_slots.paths() (~7,285 renders, the enumeration §14/§17/§18 share). First settle by execution whether
+>     the 67 has_error:false findings are an _emit_wrong false positive; if so fix the emitter, proven by a mutation,
+>     so the widened gate's baseline holds only real findings. Every grading finding stays content (GRADE_FLOOR 0)."
+>     Rejected: student seeds 1-40 only; keeping 3 seeds as a NAMED LIMIT.
+> 59. **§10's run time: diagnose, then parallelise** (owner, 2026-10-21). Measured: about 49 min serially on
+>     `paths()`, the process at 3% CPU (waiting, not computing). Chosen: "Diagnose, then parallelise" -- "Find what the
+>     process waits on first (measure, don't guess), fix it, then run lcs across worker processes if still needed.
+>     Keeps §10 a live stage inside run_all." Rejected: accepting it serial; a sharded digest-bound artifact like §11.
+> 60. **H-08: extend the static-render suite to the intro surface, then close** (owner, 2026-10-21). Measured
+>     2026-09-18: BalanceScale 15 and TenFrame 18 intro payloads over 24 intro nodes, 0 errors; neither is executed by
+>     the suite. Chosen: "Extend the suite" -- "Feed real intro-surface BalanceScale/TenFrame payloads into the existing
+>     renderToStaticMarkup suite, prove it with a planted defect, then close H-08 as its acceptance check is written."
+>     Rejected: closing with a NAMED LIMIT; splitting into H-11.
+> 61. **§4 `visual_schema_integrity` moves so it can fire** (owner, 2026-10-21; NOT the dispatcher's
+>     recommendation, which was to keep it as a second layer). Measured: `adapter.py` calls
+>     `VisualSchemaRegistry.validate` on every generated problem, so the matrix check never sees a bad payload; its
+>     mutation proves it only with the adapter call planted off. Chosen: "Move it so it can fire" -- "Restructure so
+>     the matrix validates payloads the adapter does not (e.g. raw formatter output before the adapter). More work;
+>     the target is not yet measured." Rejected: keeping it as a second layer; removing it.
+> 62. **Two new gates: contract-prose identifiers and evidenced closures** (owner, 2026-10-21). Measured:
+>     `contract_doc_matches_registry` passed with 12 identifiers in `docs/pgen_contract.md` that occur in no commit
+>     touching `backend/` or `tests/`; `tests/hardening_status.py` passed with H-02, H-07 and H-10 closed and
+>     `progress: null`. Chosen: "Build both" -- "(1) Integrity check: every backticked mutation name, FINDING_CLASS
+>     label and module constant in pgen_contract.md must resolve in code. (2) hardening_status.py refuses a closed row
+>     whose progress is empty." Each is built while its count is zero and proven by a mutation. Rejected: the prose gate
+>     only; neither.
+>
+> 63. **The ruling-62 prose gate resolves a name in code OR in history** (owner, 2026-10-21; asked after measuring
+>     ruling 62's baseline). Measured: 586 backticked identifier-like tokens in `docs/pgen_contract.md`, 9 not in
+>     current code -- 3 removed names the contract describes as removed (`UNREACHABLE_ROUTE_FLOOR`, `printed_hi`,
+>     `printed_lo`), 1 commit hash (`cffd5ab0`), and 5 found in no commit under backend/ or tests/
+>     (`requires_ignore_note`, `row_id_contiguous`, `row_id_wellformed`, `test_shape_board_competency`,
+>     `x_2L_typo`; not yet examined). Chosen: "Resolve in code or history" -- "A token passes if it exists in current
+>     code OR in git history under backend/tests (git log -S), or is a commit hash that git resolves. Only
+>     never-existed names fail. The next agent first examines the 5 never-existed names and fixes or justifies each,
+>     so the gate lands at zero." Rejected: an explicit removal marker; current code only.
+>
 > **Owner rulings recorded 2026-09-22, binding on the next session:**
 >
 > 1. **The medium test.** When a clause names a medium, decide from the competency's grammar

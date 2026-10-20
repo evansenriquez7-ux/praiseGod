@@ -1,16 +1,16 @@
 # Graph Report - ccmed  (2026-10-21)
 
 ## Corpus Check
-- 2443 files · ~8,174,433 words
+- 2443 files · ~8,174,471 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 7447 nodes · 12842 edges · 523 communities (463 shown, 60 thin omitted)
+- 7447 nodes · 12842 edges · 522 communities (462 shown, 60 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 211 edges (avg confidence: 0.56)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `ed19da56`
+- Built from commit: `10a27308`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -484,7 +484,6 @@
 - [[_COMMUNITY__build|_build]]
 - [[_COMMUNITY_test_phases_partition_the_whole_contract|test_phases_partition_the_whole_contract]]
 - [[_COMMUNITY_test_phase1_runs_with_the_attestation_corpus_absent|test_phase1_runs_with_the_attestation_corpus_absent]]
-- [[_COMMUNITY_test_judgment_visual_evidence.py|test_judgment_visual_evidence.py]]
 - [[_COMMUNITY_.axis_level_index|.axis_level_index]]
 - [[_COMMUNITY_test_generic_textual_formatter_is_not_a_provider|test_generic_textual_formatter_is_not_a_provider]]
 - [[_COMMUNITY_test_beginning_over_an_open_intent_is_refused|test_beginning_over_an_open_intent_is_refused]]
@@ -545,7 +544,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (523 total, 60 thin omitted)
+## Communities (522 total, 60 thin omitted)
 
 ### Community 0 - "Community 0"
 Cohesion: 0.12
@@ -781,7 +780,7 @@ Nodes (14): 1. The Anti-Ruby Mandate, 2. Modern Xcode Folder Synchronization, 3.
 
 ### Community 58 - "Community 58"
 Cohesion: 0.17
-Nodes (11): 0. Your task, in one paragraph, 1. Read first (in this order; budget about 45 minutes), 2. State at handoff (2026-10-20, measured by the review session; re-measure before quoting), 3. Audit of the 2026-10-20 work (what to keep, what to undo), 4. Phase 0: baseline and lock (always, before any edit), 5. Owner questions to ask FIRST (one at a time; each blocks the work it governs), 6. The batches (each claimed, proven on its executed path, chained, CERTIFIED, logged, released), 7. Rules you may not break (+3 more)
+Nodes (11): 0. Your task, in one paragraph, 1. Read first (in this order; budget about 45 minutes), 2. State at handoff (2026-10-21, measured by the review session after its fixes; re-measure before quoting), 3. Audit of the 2026-10-20 work (what to keep, what to undo), 4. Phase 0: baseline and lock (always, before any edit), 5. Owner questions to ask FIRST (one at a time; each blocks the work it governs), 6. The batches (each claimed, proven on its executed path, chained, CERTIFIED, logged, released), 7. Rules you may not break (+3 more)
 
 ### Community 59 - "Community 59"
 Cohesion: 0.15
@@ -849,7 +848,7 @@ Nodes (12): Basic CRUD Schema, Client Subscribe (Web), connector.yaml Template, 
 
 ### Community 75 - "Community 75"
 Cohesion: 0.08
-Nodes (43): attestation_findings_tagged(), _content_words(), _declared_nodes(), _load_attestations(), _nondiscriminating_bounds(), _phase1_findings(), _phase1_findings_tagged(), _phase2_findings() (+35 more)
+Nodes (43): attestation_findings_tagged(), _content_words(), _declared_nodes(), _nondiscriminating_bounds(), _phase1_findings(), _phase1_findings_tagged(), _phase2_findings(), _phase2_findings_tagged() (+35 more)
 
 ### Community 76 - "Community 76"
 Cohesion: 0.12
@@ -961,7 +960,7 @@ Nodes (21): _generate_addition_examples(), _generate_comparing_examples(), _gene
 
 ### Community 103 - "Community 103"
 Cohesion: 0.03
-Nodes (70): 1. Distractor Non-Determinism Fix in `place_value.py`, 1. Fractions answer-key false positive — `mat_g2_na_q4_0`/`_1`/`_2`, 2026-08-19 — Unit 3 completion + full `run_all` verification, 2026-08-20 (tick 7) — The harness now runs its own tests, 2026-08-20 (tick 8) — A dispatch-only tick: coverage 52 → 127, 2026-08-23 — §6G: an attestation must show its work, 2026-08-24 — tick 25 — 177 clauses attested; §6F UNATTESTED backlog reduced from 538 to 361, 2026-08-24 — tick 26 — 361 clauses attested across 89 nodes; §6F UNATTESTED backlog completely cleared (361 -> 0) (+62 more)
+Nodes (74): 1. Distractor Non-Determinism Fix in `place_value.py`, 1. Fractions answer-key false positive — `mat_g2_na_q4_0`/`_1`/`_2`, 2026-08-19 — Unit 3 completion + full `run_all` verification, 2026-08-20 — §5 worker death: a silent unbounded wait in the last gate, 2026-08-20 (tick 7) — The harness now runs its own tests, 2026-08-20 (tick 8) — A dispatch-only tick: coverage 52 → 127, 2026-08-23 — §6G: an attestation must show its work, 2026-08-23 — tick 24 — 90 clauses attested; the medium clauses are where the tree is thinnest (+66 more)
 
 ### Community 104 - "Community 104"
 Cohesion: 0.08
@@ -1340,8 +1339,8 @@ Cohesion: 0.20
 Nodes (18): Collapse a rationale to the structure that survives per-node substitution., _rationale_skeleton(), build_record(), cmd_file(), cmd_prompt(), _load_item(), main(), prompt_text() (+10 more)
 
 ### Community 222 - "models.py"
-Cohesion: 0.13
-Nodes (26): _attach_visual(), _opts(), test_attestation_freshness.py ============================= §6F freshness at §5, Same stem, same option multiset, same correct VALUE, different letter., The `_normalize` false positive this gate would otherwise have inherited., What the answer comparison structurally cannot see: only the offer moved., One live attestation record carrying one judged sample., The record stores the string 'False'; the pipeline keys the bool. Same content. (+18 more)
+Cohesion: 0.12
+Nodes (28): _attestation_staleness(), §6F freshness -- an attestation is evidence about *specific rendered content*, a, _attach_visual(), _opts(), test_attestation_freshness.py ============================= §6F freshness at §5, Same stem, same option multiset, same correct VALUE, different letter., The `_normalize` false positive this gate would otherwise have inherited., What the answer comparison structurally cannot see: only the offer moved. (+20 more)
 
 ### Community 223 - "fmt_numeric_input.py"
 Cohesion: 0.12
@@ -1868,8 +1867,8 @@ Cohesion: 0.29
 Nodes (7): Commands and verbatim output, H-01 — Phase 1 made hermetic, and §10 given its second direction (2026-09-12), Named limitations, recorded here as well as in the docstring and the contract row, The hermetic fixture, The six new mutations, all DETECTED, Three production defects fixed at their root to reach a zero baseline, What §10 actually asserted before this work
 
 ### Community 376 - "2026-08-21 (tick 13) — §2B: a node may not advertise a formatter it cannot serve"
-Cohesion: 0.15
-Nodes (17): _attestation_integrity(), _attestation_records(), _attestation_staleness(), _bound_restricts_to(), Any, Every attestation batch on disk, whole, for the freshness pass., §6F freshness -- an attestation is evidence about *specific rendered content*, a, Which record currently owns each (node_id, capability_id) verdict.      `_load_a (+9 more)
+Cohesion: 0.16
+Nodes (15): _attestation_integrity(), _attestation_records(), _bound_restricts_to(), _load_attestations(), Any, Every attestation batch on disk, whole, for the freshness pass., Every blind Attester verdict on record, keyed by (node_id, capability_id)., Which record currently owns each (node_id, capability_id) verdict.      `_load_a (+7 more)
 
 ### Community 377 - "2026-08-13 — length_measurement: the largest FAIL cluster in the tree"
 Cohesion: 0.25
@@ -1985,7 +1984,7 @@ Nodes (3): Answer, Q: Does CODEX SUPERVISOR GOAL COMMAND COMPLETED exit code 0 p
 
 ### Community 405 - "2026-08-23 — tick 24 — 90 clauses attested; the medium clauses are where the tree is thinnest"
 Cohesion: 0.40
-Nodes (5): A zero factor was reaching students, and §1G's seeds never landed on it, All instances (Protocol 2), Bound the pool, never the ceiling, It moves no content at all, Tick 21 — 2026-08-22 — the candidate pool was quadratic in a curriculum ceiling
+Nodes (5): 2026-09-22 — closeout batch: renderer evidence correction, §1M operator doc, batch116, Definition of Done — expected tracked failure, verbatim stage result, Prevalence filing (`batch116`), Re-proof evidence, Source corrections and operator coverage
 
 ### Community 406 - "answerRoundtrip.test.jsx"
 Cohesion: 0.29
@@ -2213,7 +2212,7 @@ Nodes (7): _numeric_payload_values(), _profile_echo_keys(), Every `given_values`
 
 ### Community 475 - "Live Bug: Bridge-Scalar Inconsistency"
 Cohesion: 0.50
-Nodes (4): 2026-08-20 — §5 worker death: a silent unbounded wait in the last gate, Proved by killing a worker mid-run, The guard, Two related findings recorded while diagnosing
+Nodes (4): 2026-08-28 — D0 (§6H) and the first D1 blind re-review batch, §6H — Attester identity and plurality (the blocker before any Attester campaign), Carried forward, D1 batch 1 — three nodes re-reviewed blind
 
 ### Community 476 - "answerRoundtrip.test.jsx"
 Cohesion: 0.33
@@ -2234,10 +2233,6 @@ Nodes (7): 2026-07-27 (cont.) — closing the reach gaps and re-reviewing the ju
 ### Community 483 - "PG Pipeline Judgment Guide"
 Cohesion: 0.25
 Nodes (8): Confirm the tree before trusting any number here, Recommended order of work, Rules this handoff will not let you skip, START HERE — handoff, The review corpus: what was decided, and what you must not do, The two mutation clusters that cannot currently be proven, Traps, all of them measured, What is true right now
-
-### Community 487 - "test_judgment_visual_evidence.py"
-Cohesion: 0.50
-Nodes (4): 2026-08-23 — tick 24 — 90 clauses attested; the medium clauses are where the tree is thinnest, batch023 → batch028: a verdict moved without being edited, Tooling, and the honesty problem it forced, What the blind verdicts found — the pattern is a medium, not a node
 
 ### Community 490 - "test_beginning_over_an_open_intent_is_refused"
 Cohesion: 0.29
