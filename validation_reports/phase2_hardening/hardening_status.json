@@ -139,8 +139,8 @@
     },
     {
       "id": "H-05",
-      "status": "closed",
-      "owner": "released @ e8ad784d",
+      "status": "open",
+      "owner": "claude-opus-5-5 review-fix of the 2026-10-20 closure (H-05), 2026-10-20",
       "finding": "Vocabulary, interest, DNA, compatibility, render and grade checks contain narrow representatives, first-DNA selection, low sample counts, G1-3 assumptions, tolerated floors, static approximations or silent import paths.",
       "affected_assertions": [
         "static_vocab_gated_lint",
@@ -173,7 +173,7 @@
         "validation_reports/mutation_proofs/capability_content_absorbed_again.json",
         "validation_reports/phase2_hardening/silent_path_inventory.json"
       ],
-      "closing_revision": "e8ad784d",
+      "closing_revision": null,
       "updated_at": "2026-10-20T10:10:32+08:00",
       "measurement_status": "CLOSED 2026-10-20 at e8ad784d (digest 1e0d9d480c1c3257): all H-05 mutations DETECTED in the 282-proof corpus; 7 release shards execute all 519,615 cache keys / 2,078,460 executions across 27 interest requests x 4 experiences; §14 classifies every displayed slot domain across 151 lcs (0 unaccounted, 0 type-only); rulings 53 and 57 remove the three tolerated floors (formatters_reachable, obligation_routes_reachable, _PROVISION_FLOOR) and add formatters_served_are_advertised (30 pairs on 16 lcs); §9 and §10 print uncapped findings with lc, witness seed and Owed: and name SEEDS_PER_NODE = (11, 42, 64) in their docstrings and contract rows.",
       "recommended_order": 4,
