@@ -94,20 +94,25 @@ rewritten for the next session when you stop.
 
 ---
 
-## 2. State at handoff (2026-10-20, measured by the review session; re-measure before quoting)
+## 2. State at handoff (2026-10-21, measured by the review session after its fixes; re-measure before quoting)
 
 ```
-HEAD                eaa3e7d7 (Gemini, "Phase 2 DONE"), pushed: `git status -sb` read `## main...origin/main`
-tree_state          PASS CERTIFIED, digest 1e0d9d480c1c3257, 282 proofs, 7 shards, benchmark, frontend fresh
-hardening_status    PASS 10 H-row(s) valid -- 9 closed, 1 out_of_scope   (the validator does NOT check that a
+HEAD                the review session's last commit (after 10a27308); fixes in 2a0a83fa, ed19da56, 8d230f66,
+                    d7a82ca9, ef812d28, 10a27308. NOT pushed (origin/main is at Gemini's eaa3e7d7); push only
+                    when the owner asks
+tree_state          AWAITING_REPROOF, digest 20a08ad3853ba489, worktree clean, no open intent; all four families
+                    STALE (282 proofs, 7 shards, benchmark, frontend). The review's edits touched docs/pgen_contract.md
+                    and validate_matrix.py. Owner ruling (2026-10-21): this re-proof is SHARED with your first source
+                    batch (ruling 37); do not run a chain for the review edits alone
+hardening_status    PASS 10 H-row(s) valid -- 7 closed, 2 open, 1 out_of_scope (H-05 and H-08 reopened). The validator does NOT check that a
                     closed row has evidence per acceptance check: H-02, H-07, H-10 have `progress: null`)
-unit suite          1022 passed, 1 skipped, 2 deselected in 743 s, EXIT 0 (the old handoff's 1030 / 1082 / 1016 were
+unit suite          1022 passed, 1 skipped, 2 deselected in 730 s, EXIT 0, on the corrected tree (the old handoff's 1030 / 1082 / 1016 were
                     all wrong)
 mutations           282 Mutation( entries; the e8ad784d chain reported 282/282 DETECTED
 run_all             NOT re-run by the review session. Gemini's chain log local_only/scratch/anchors/chain/run_all.log
                     reads EXIT 2, INTEGRITY GREEN, 17 content labels; its finding blocks were parsed and match the
                     code (the HARNESS output is right; the PROSE about it is wrong, §3)
-locks               all rows released @ e8ad784d; claim before any work (§4)
+locks               all released; H-05 and H-08 are open with owner "unclaimed"; claim before any work (§4)
 processes           a Gemini hub (`~/.gemini/bin/agy --hub`) was still running at review time. Ask the owner
                     whether it is still active before any heavy run
 latest attestation  batch447 (next free prefix: batch448)
@@ -229,7 +234,9 @@ Real content-finding lc lists, parsed from that `run_all.log`. Use these, never 
    - `ps -eo pid,lstart,command | grep -E "claude|gemini|agy|mutation_harness|chain.sh"`: one Claude, and no other
      agent touching the repo;
    - `df -h /System/Volumes/Data`;
-   - `PYTHONPATH=. .venv/bin/python tests/tree_state.py` prints CERTIFIED;
+   - `PYTHONPATH=. .venv/bin/python tests/tree_state.py` prints AWAITING_REPROOF with digest 20a08ad3853ba489 and no
+     open intent. That is expected (§2). Anything else (INTERRUPTED, or another digest) means someone worked after the
+     review: stop and read `git log`;
    - the worktree is clean.
 
    Run the unit suite in the background:
