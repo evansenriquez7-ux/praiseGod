@@ -285,8 +285,8 @@
     },
     {
       "id": "H-08",
-      "status": "closed",
-      "owner": "released @ e8ad784d",
+      "status": "open",
+      "owner": "claude-opus-5-5 review-fix of the 2026-10-20 closure (H-08), 2026-10-20",
       "finding": "Nothing executes the React components. §9 checks that a payload carries the keys a component reads but never renders it, so a component that throws, ignores a conditional key or draws an empty box passes every gate.",
       "affected_assertions": [
         "render_contract_9",
@@ -314,7 +314,7 @@
         "validation_reports/mutation_proofs/unreachable_registration_without_a_disposition.json",
         "validation_reports/phase2_hardening/frontend_static_render.json"
       ],
-      "closing_revision": "e8ad784d",
+      "closing_revision": null,
       "updated_at": "2026-10-20T10:10:32+08:00",
       "notes": "Owner ruling 2026-09-12: NO browser gate. Closed in Phase 1 without Chromium, Puppeteer or a dev server. See plan step 5A.",
       "measurement_status": "CLOSED 2026-10-20 at e8ad784d (digest 1e0d9d480c1c3257): PASS frontend_artifact_fresh_12 (34 real student-path payloads), PASS frontend_static_render_12 (18 production visual types executed active and disabled), PASS rendered_visual_description_12 (68 descriptions parsed from rendered markup), PASS frontend_answer_roundtrip_13 (12 correct UI interactions emitted values accepted by answers_match), PASS renderer_registration_disposition_12 (all 5 unreachable registrations dispositioned and gated: dead-route Categorize, RuleDiscovery, SortOrder; non-practice-reachable BalanceScale, TenFrame). All 9 frontend mutations DETECTED in the 282-proof corpus. Pointer-drag geometry on NumberLine/BarChart is printed on every run and recorded in docs/pgen_contract.md §12 as a NAMED BLIND SPOT.",
