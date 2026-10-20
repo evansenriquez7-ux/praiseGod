@@ -4825,6 +4825,33 @@ MUTATIONS: List[Mutation] = [
         baseline_must_not_contain=["FAIL grading_hermetic_10"],
     ),
     Mutation(
+        name="error_detect_wrong_twin_perturbs_an_ungraded_field",
+        asserts=["grading_refusal_10"],
+        description=(
+            "Restore §10's pre-2026-10-21 error-detect perturbation: change `correct_value` "
+            "first, even when the item has no error. All three graders score only `has_error` "
+            "on a no-error item, so that 'wrong' twin is a CORRECT answer and the gate reports "
+            "a grader defect that does not exist -- the 67 false grading_refusal_10 findings "
+            "of 2026-10-20 (owner ruling 58: emitter first). mat_g1_na_q1_8 seed 19 is a "
+            "no-error item, measured by submission; the fixed emitter flips `has_error` there "
+            "and the lc is clean on every validate_slots.paths() path."
+        ),
+        edits={
+            "backend/app/practice_gen/validation/validate_grade.py": (
+                '    if answer.get("has_error") is False:\n'
+                '        return {**answer, "has_error": True}\n',
+                '    if False:  # planted mutation: perturb correct_value first, as before\n'
+                '        return {**answer, "has_error": True}\n',
+            )
+        },
+        command=["backend.app.practice_gen.validation.validate_grade",
+                 "--node-ids", "mat_g1_na_q1_8", "--only", "refuse"],
+        expected_check="§10's wrong answer perturbs the field the graders score (ruling 58)",
+        expect_output_contains=["FAIL grading_refusal_10",
+                                'mat_g1_na_q1_8: seed 19: && "has_error": false'],
+        baseline_must_not_contain=["FAIL grading_refusal_10"],
+    ),
+    Mutation(
         name="grader_rejects_correct_answer_tree_wide",
         asserts=["grading_contract_floor_10"],
         description=(
@@ -4834,7 +4861,12 @@ MUTATIONS: List[Mutation] = [
             "unproven from 2026-09-08 precisely because both grading mutations were "
             "scoped to one node -- the same gap §9's floor path had already closed on the "
             "render side. It costs a full sweep, which is 33 seconds now that §10 is "
-            "hermetic and no longer waits on a database across the public internet."
+            "hermetic and no longer waits on a database across the public internet. "
+            "SCOPED to `--only accept` since 2026-10-21 (owner ruling 58): on "
+            "validate_slots.paths() the full tree carries 14 genuine grading_refusal_10 "
+            "content findings (Lab v1 on mat_g1_mg_q4_4), so the unscoped command's "
+            "baseline exits 1 and the proof would be INVALID. The accept direction this "
+            "mutation asserts still runs over all 7,283 graded paths; ~5 min a sweep."
         ),
         edits={
             "backend/app/routes/matatag_router.py": (
@@ -4848,7 +4880,7 @@ MUTATIONS: List[Mutation] = [
                 '        "trap_triggered": trap_triggered,\n',
             )
         },
-        command=["backend.app.practice_gen.validation.validate_grade"],
+        command=["backend.app.practice_gen.validation.validate_grade", "--only", "accept"],
         expected_check="§10 full-tree floor (mis-gradings measured against GRADE_FLOOR)",
         expect_output_contains=["FAIL grading_contract_floor_10",
                                 "mis-gradings exceeds floor"],

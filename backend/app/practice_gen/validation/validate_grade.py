@@ -68,9 +68,17 @@ KNOWN LIMITATIONS (Scaling Mandate 6)
     MATATAG whole-number blank should accept a decimal rendering is a curriculum ruling
     (AGENTS.md Protocol 5), not a harness decision, and it is recorded here unanswered
     rather than quietly gated in either direction.
-  * **Three seeds per node**, not the obligation manifest. Breadth over formatters,
-    variants and profiles is step 0B's (`H-04`) job; this is the grading contract over
-    the student path, not a coverage sweep.
+  * **`validate_slots.paths()` reach, and no more** (since 2026-10-21, owner ruling 58;
+    until then `SEEDS_PER_NODE = (11, 42, 64)`, three student seeds per lc). Every lc is
+    graded on the enumeration §14/§17/§18 share: student seeds 1-40, plus every ADVERTISED
+    formatter pinned at seeds 3, 17 and 29 only. A formatter the lc serves but does not
+    advertise (§2C's `formatters_served_are_advertised`) is graded only where the student
+    path happens to pick it in seeds 1-40; variants, profiles, interests and experiences
+    are not swept here (that breadth is the §11 manifest's, which grades nothing).
+  * **A pinned path that refuses to render is not graded.** It is §14's
+    `slot_path_refused_14` (content, by lc, seed and formatter), so it is counted and
+    named in this module's summary rather than reported twice. A STUDENT path that fails to
+    generate stays a `grading_obligation_10` failure (integrity).
   * **`_emit_wrong` is derivation, not adversarial search.** It perturbs one field of the
     keyed answer. A grader that accepts a *differently* wrong answer -- one this function
     does not construct -- is not caught here.
@@ -116,7 +124,12 @@ ASSERTIONS = (
 # 7 planted broken payloads still exited 0. A gate that cannot fail cannot be trusted.
 GRADE_FLOOR = 0
 
-SEEDS_PER_NODE = (11, 42, 64)
+# The four directions, each its own assertion. `--only accept` runs the ACCEPT direction
+# alone over the full tree, so `grader_rejects_correct_answer_tree_wide` can prove the
+# full-tree floor path against a clean baseline while REFUSE findings (content, the
+# generator queue) exist -- the same scoping validate_compat's `--only` gives its checks.
+# run_all always runs all four.
+DIRECTIONS = ("accept", "refuse", "equivalence")
 
 # A submission no response contract in the tree can key. Used for the malformed
 # direction, and as the wrong answer for non-numeric free-text keys.
@@ -187,15 +200,8 @@ def _emit_wrong(payload: Dict[str, Any], correct: Any) -> Any:
         except (json.JSONDecodeError, TypeError):
             parsed = None
         if isinstance(parsed, dict):
-            value = _as_number(parsed.get("correct_value"))
-            if value is not None:
-                parsed = dict(parsed)
-                parsed["correct_value"] = value + 1
-                return json.dumps(parsed)
-            if isinstance(parsed.get("has_error"), bool):
-                parsed = dict(parsed)
-                parsed["has_error"] = not parsed["has_error"]
-                return json.dumps(parsed)
+            wrong = _perturb_graded_error_answer(parsed)
+            return None if wrong is None else json.dumps(wrong)
         return None
 
     # Ordered sequences -- a different ORDER where one exists, since order is the
@@ -213,6 +219,8 @@ def _emit_wrong(payload: Dict[str, Any], correct: Any) -> Any:
 
     # Structured visual answers -- clock_set, currency_picker, plotter_bar.
     if isinstance(correct, dict):
+        if isinstance(correct.get("has_error"), bool):
+            return _perturb_graded_error_answer(correct)
         perturbed = dict(correct)
         for field in ("total", "hour", "minute", "correct_value", "value"):
             value = _as_number(perturbed.get(field))
@@ -241,6 +249,30 @@ def _emit_wrong(payload: Dict[str, Any], correct: Any) -> Any:
     return None
 
 
+def _perturb_graded_error_answer(answer: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """
+    A wrong two-part error-detect answer: perturb the part the graders SCORE.
+
+    All three graders score `correct_value` only when the item HAS an error; when it has
+    none they score `has_error` alone (`is_correct = not student_has_error`). Measured
+    2026-10-21 by submission on mat_g1_na_q1_8: at seed 19 (no error) `{"has_error": false,
+    "correct_value": 18}` and the keyed `... 17` were both graded CORRECT by portal, lab_v1
+    and lab_v2, and `{"has_error": true, ...}` refused by all three; at seed 8 (an error,
+    keyed 12) `... 13` was refused and `... 12` accepted. Until then this perturbed
+    `correct_value` first, so on a no-error item it built a CORRECT answer and called it
+    wrong: the 67 `grading_refusal_10` findings of that shape over seeds 1-20 (2026-10-20)
+    were this function's false positives, not grader defects.
+    """
+    if answer.get("has_error") is False:
+        return {**answer, "has_error": True}
+    value = _as_number(answer.get("correct_value"))
+    if value is not None:
+        return {**answer, "correct_value": value + 1}
+    if answer.get("has_error") is True:
+        return {**answer, "has_error": False}
+    return None
+
+
 def _emit_malformed(correct: Any) -> Any:
     """A submission that is structurally invalid for this payload's response contract."""
     if isinstance(correct, (list, dict)):
@@ -264,6 +296,10 @@ def _emit_whitespace_equivalent(correct: Any) -> Any:
 # The sweep
 # ─────────────────────────────────────────────────────────────────────────────
 
+def _fmt(formatter: Optional[str]) -> str:
+    return "" if formatter is None else f" formatter {formatter!r}"
+
+
 class _Findings:
     """One list per assertion this module can fail on, so a report never conflates them."""
 
@@ -273,6 +309,9 @@ class _Findings:
         self.equivalence: List[str] = []
         self.obligation: List[str] = []
         self.hermetic: List[str] = []
+        # Pinned paths that refused to render: §14's `slot_path_refused_14`, named in the
+        # summary line rather than reported as a second finding.
+        self.refused_pinned: List[str] = []
         self.samples = 0
         self.equivalence_samples = 0
 
@@ -281,8 +320,12 @@ class _Findings:
                 + len(self.obligation) + len(self.hermetic))
 
 
-def collect_findings(node_ids: Optional[List[str]] = None) -> _Findings:
-    """Exercise every (node, seed) obligation in all four directions, hermetically."""
+def collect_findings(node_ids: Optional[List[str]] = None,
+                     directions: Tuple[str, ...] = DIRECTIONS) -> _Findings:
+    """Exercise every `validate_slots.paths()` obligation in all four directions, hermetically."""
+    unknown = set(directions) - set(DIRECTIONS)
+    if unknown:
+        raise ValueError(f"unknown §10 direction(s) {sorted(unknown)}; known: {DIRECTIONS}")
     sys.path.insert(0, str(REPO_ROOT))
     from tests.hermetic_db import HermeticNetworkError, hermetic_database
 
@@ -298,6 +341,7 @@ def collect_findings(node_ids: Optional[List[str]] = None) -> _Findings:
         from backend.app.services.orchestrator import PracticeOrchestrator
         from backend.app.services.cache import _fallback_cache
         from tests.grader_roundtrip_auditor import _emit_correct
+        from backend.app.practice_gen.validation.validate_slots import path_call, paths
 
         # One throwaway learner in a throwaway database. Nothing survives the block.
         db = SessionLocal()
@@ -350,15 +394,27 @@ def collect_findings(node_ids: Optional[List[str]] = None) -> _Findings:
                 return verdicts
 
             for node_id in (node_ids or get_all_node_ids()):
-                for seed in SEEDS_PER_NODE:
+                # Every `validate_slots.paths()` path since 2026-10-21 (owner ruling 58):
+                # student seeds 1-40 plus every advertised formatter pinned at 3, 17, 29.
+                for seed, formatter in paths(node_id):
                     try:
                         problem = PracticeOrchestrator.generate_problem(
-                            node_id=node_id, seed=seed, is_student_path=True
+                            node_id=node_id, seed=seed, formatter=formatter,
+                            is_student_path=formatter is None,
                         )
                     except HermeticNetworkError as exc:
-                        found.hermetic.append(f"{node_id} (seed {seed}): generation {exc}")
+                        found.hermetic.append(f"{node_id} (seed {seed}{_fmt(formatter)}): "
+                                              f"generation {exc}")
                         continue
                     except Exception as exc:
+                        if formatter is not None:
+                            # DISPOSITION: named-failure -- a pinned path that refuses is
+                            # §14's `slot_path_refused_14` (content), over these same paths;
+                            # it is counted and named in this module's summary line.
+                            found.refused_pinned.append(
+                                f"{node_id} seed {seed} formatter {formatter!r}: "
+                                f"{type(exc).__name__}: {str(exc)[:120]}")
+                            continue
                         # NOT `continue`. A node that cannot be generated is a node this gate
                         # has not checked, and the previous version reported that as silence.
                         found.obligation.append(
@@ -371,7 +427,9 @@ def collect_findings(node_ids: Optional[List[str]] = None) -> _Findings:
                     payload = problem if isinstance(problem, dict) else (
                         problem.model_dump() if hasattr(problem, "model_dump")
                         else dict(problem.__dict__))
-                    problem_id = payload.get("problem_id") or f"{node_id}_{seed}"
+                    problem_id = payload.get("problem_id") or f"{node_id}_{seed}_{formatter}"
+                    where = f"{node_id}: seed {seed}{_fmt(formatter)}"
+                    reproduce = f"Reproduce: {path_call(node_id, seed, formatter)}."
                     for prefix in ("matatag:", "practice_gen_v2:", "practice_gen:"):
                         _fallback_cache[prefix + problem_id] = payload
 
@@ -380,7 +438,7 @@ def collect_findings(node_ids: Optional[List[str]] = None) -> _Findings:
                     correct = _emit_correct(payload)
                     if correct is None:
                         found.obligation.append(
-                            f"{node_id} (seed {seed}): no correct answer is derivable for "
+                            f"{node_id} (seed {seed}{_fmt(formatter)}): no correct answer is derivable for "
                             f"format={fmt!r} answer_collection={collection!r}. The grading "
                             f"contract cannot be stated, let alone checked."
                         )
@@ -394,68 +452,75 @@ def collect_findings(node_ids: Optional[List[str]] = None) -> _Findings:
                         refused = {k: v for k, v in verdicts.items() if v is not True}
                         if refused:
                             found.accept.append(
-                                f"{node_id}: seed {seed}: a KNOWN-CORRECT answer {correct!r} "
-                                f"was not graded correct by {sorted(refused)} -- verdicts "
-                                f"{verdicts}. A pupil who does the mathematics right is told "
-                                f"they are wrong. Owed: make every grader accept the keyed "
-                                f"answer (services.scoring.answers_match)."
+                                f"{where}: a KNOWN-CORRECT answer {correct!r} was not graded "
+                                f"correct by {sorted(refused)} -- verdicts {verdicts}. A pupil "
+                                f"who does the mathematics right is told they are wrong. "
+                                f"{reproduce} Owed: make every grader accept the keyed answer "
+                                f"(services.scoring.answers_match)."
                             )
 
-                        # --- direction 2: a wrong answer must be REFUSED ------------------
-                        wrong = _emit_wrong(payload, correct)
-                        if wrong is None:
-                            found.obligation.append(
-                                f"{node_id} (seed {seed}): no KNOWN-WRONG answer is derivable "
-                                f"for format={fmt!r} answer_collection={collection!r} "
-                                f"(correct={correct!r}). The refusal direction is unchecked "
-                                f"for this obligation."
-                            )
-                        else:
-                            verdicts = submit(node_id, problem_id, wrong)
+                        if "refuse" in directions:
+                            # --- direction 2: a wrong answer must be REFUSED --------------
+                            wrong = _emit_wrong(payload, correct)
+                            if wrong is None:
+                                found.obligation.append(
+                                    f"{node_id} (seed {seed}{_fmt(formatter)}): no KNOWN-WRONG "
+                                    f"answer is derivable for format={fmt!r} "
+                                    f"answer_collection={collection!r} (correct={correct!r}). "
+                                    f"The refusal direction is unchecked for this obligation."
+                                )
+                            else:
+                                verdicts = submit(node_id, problem_id, wrong)
+                                accepted = sorted(k for k, v in verdicts.items() if v is True)
+                                if accepted:
+                                    found.refuse.append(
+                                        f"{where}: a KNOWN-WRONG answer {wrong!r} (correct: "
+                                        f"{correct!r}) was graded CORRECT by {accepted} -- "
+                                        f"verdicts {verdicts}. A pupil who gets it wrong is told "
+                                        f"they are right. {reproduce} Owed: make every grader "
+                                        f"refuse it."
+                                    )
+
+                            # --- direction 3: a malformed submission must be REFUSED ------
+                            malformed = _emit_malformed(correct)
+                            verdicts = submit(node_id, problem_id, malformed)
                             accepted = sorted(k for k, v in verdicts.items() if v is True)
                             if accepted:
                                 found.refuse.append(
-                                    f"{node_id}: seed {seed}: a KNOWN-WRONG answer {wrong!r} "
-                                    f"(correct: {correct!r}) was graded CORRECT by {accepted} "
-                                    f"-- verdicts {verdicts}. A pupil who gets it wrong is "
-                                    f"told they are right. Owed: make every grader refuse it."
+                                    f"{where}: a MALFORMED submission {malformed!r} (correct: "
+                                    f"{correct!r}) was graded CORRECT by {accepted} -- verdicts "
+                                    f"{verdicts}. An out-of-contract submission is being coerced "
+                                    f"into the keyed answer. {reproduce} Owed: make every grader "
+                                    f"refuse it."
                                 )
 
-                        # --- direction 3: a malformed submission must be REFUSED ----------
-                        malformed = _emit_malformed(correct)
-                        verdicts = submit(node_id, problem_id, malformed)
-                        accepted = sorted(k for k, v in verdicts.items() if v is True)
-                        if accepted:
-                            found.refuse.append(
-                                f"{node_id}: seed {seed}: a MALFORMED submission "
-                                f"{malformed!r} (correct: {correct!r}) was graded CORRECT by "
-                                f"{accepted} -- verdicts {verdicts}. An out-of-contract "
-                                f"submission is being coerced into the keyed answer. Owed: make "
-                                f"every grader refuse it."
-                            )
-
-                        # --- direction 4: an equivalent rendering must be ACCEPTED --------
-                        equivalent = _emit_whitespace_equivalent(correct)
-                        if equivalent is not None:
-                            found.equivalence_samples += 1
-                            verdicts = submit(node_id, problem_id, equivalent)
-                            refused = {k: v for k, v in verdicts.items() if v is not True}
-                            if refused:
-                                found.equivalence.append(
-                                    f"{node_id}: seed {seed}: {equivalent!r}, a "
-                                    f"whitespace-equivalent rendering of the correct answer "
-                                    f"{correct!r}, was refused by {sorted(refused)} -- verdicts "
-                                    f"{verdicts}. Owed: make every grader accept it."
-                                )
+                        if "equivalence" in directions:
+                            # --- direction 4: an equivalent rendering must be ACCEPTED ----
+                            equivalent = _emit_whitespace_equivalent(correct)
+                            if equivalent is not None:
+                                found.equivalence_samples += 1
+                                verdicts = submit(node_id, problem_id, equivalent)
+                                refused = {k: v for k, v in verdicts.items() if v is not True}
+                                if refused:
+                                    found.equivalence.append(
+                                        f"{where}: {equivalent!r}, a whitespace-equivalent "
+                                        f"rendering of the correct answer {correct!r}, was "
+                                        f"refused by {sorted(refused)} -- verdicts {verdicts}. "
+                                        f"{reproduce} Owed: make every grader accept it."
+                                    )
                     except HermeticNetworkError as exc:
-                        found.hermetic.append(f"{node_id} (seed {seed}): {exc}")
+                        found.hermetic.append(f"{node_id} (seed {seed}{_fmt(formatter)}): {exc}")
 
     return found
 
 
-def validate_all(node_ids: Optional[List[str]] = None) -> bool:
-    found = collect_findings(node_ids)
+def validate_all(node_ids: Optional[List[str]] = None,
+                 directions: Tuple[str, ...] = DIRECTIONS) -> bool:
+    found = collect_findings(node_ids, directions)
     ok = True
+    scope = (f"{found.samples} sample(s) on validate_slots.paths(); "
+             f"{len(found.refused_pinned)} pinned path(s) refused to render and are §14's "
+             f"slot_path_refused_14: {found.refused_pinned}")
 
     # Hermeticity first: if the graded path reached the network, nothing below is a
     # deterministic result and saying otherwise would be the exact claim H-01 refuted.
@@ -498,7 +563,7 @@ def validate_all(node_ids: Optional[List[str]] = None) -> bool:
             ok = False
         elif ok:
             print(f"  PASS grading_contract_10: 0 findings on {len(node_ids)} node(s) "
-                  f"({found.samples} sample(s), 4 direction(s) each)")
+                  f"(directions {list(directions)}; {scope})")
         return ok
 
     if len(found.accept) > GRADE_FLOOR:
@@ -509,16 +574,22 @@ def validate_all(node_ids: Optional[List[str]] = None) -> bool:
         ok = False
     else:
         print(f"  PASS grading_contract_floor_10: {len(found.accept)} mis-gradings "
-              f"(floor {GRADE_FLOOR}) over {found.samples} student-path sample(s)")
+              f"(floor {GRADE_FLOOR}) over {scope}")
 
     if ok:
-        print(f"  PASS grading_refusal_10: 0 of {found.samples * 2} known-wrong/malformed "
-              f"submission(s) graded correct")
-        print(f"  PASS grading_equivalence_10: 0 of {found.equivalence_samples} "
-              f"whitespace-equivalent submission(s) refused; DECIMAL rendering is measured "
-              f"but NOT gated (limitation 1)")
-        print(f"  PASS grading_obligation_10: every (node, seed) obligation executed")
+        if "refuse" in directions:
+            print(f"  PASS grading_refusal_10: 0 of {found.samples * 2} known-wrong/malformed "
+                  f"submission(s) graded correct")
+        if "equivalence" in directions:
+            print(f"  PASS grading_equivalence_10: 0 of {found.equivalence_samples} "
+                  f"whitespace-equivalent submission(s) refused; DECIMAL rendering is measured "
+                  f"but NOT gated (limitation 1)")
+        print(f"  PASS grading_obligation_10: every (node, path) obligation executed")
         print(f"  PASS grading_hermetic_10: no outbound connection from the graded path")
+    skipped = [d for d in DIRECTIONS if d not in directions]
+    if skipped:
+        print(f"  NOTE: direction(s) {skipped} NOT RUN (--only); this is a scoped run, not "
+              f"the §10 gate")
     return ok
 
 
@@ -527,9 +598,14 @@ def main() -> int:
 
     ap = argparse.ArgumentParser(description="§10 grading contract, both directions")
     ap.add_argument("--node-ids", help="comma-separated subset; any finding fails")
+    ap.add_argument("--only", choices=DIRECTIONS, action="append",
+                    help="run only these directions (ACCEPT always runs); for mutation "
+                         "proofs that need a clean baseline while other directions report "
+                         "content")
     args = ap.parse_args()
     nodes = [n.strip() for n in args.node_ids.split(",")] if args.node_ids else None
-    return 0 if validate_all(nodes) else 1
+    directions = tuple(sorted(set(args.only) | {"accept"})) if args.only else DIRECTIONS
+    return 0 if validate_all(nodes, directions) else 1
 
 
 if __name__ == "__main__":

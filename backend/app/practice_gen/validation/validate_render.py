@@ -33,6 +33,17 @@ reused here, but it is not a usable gate as it stands:
 Driving the student path directly is faster, deterministic, and measures the thing that
 matters. The auditor remains valuable as a deeper sweep across pinned formatters.
 
+Reach (since 2026-10-21, owner ruling 58)
+-----------------------------------------
+§9 renders every `validate_slots.paths()` path -- student seeds 1-40 plus every ADVERTISED
+formatter pinned at seeds 3, 17 and 29, the enumeration §10/§14/§17/§18 share. Until then
+it rendered `SEEDS_PER_NODE = (11, 42, 64)`, three student seeds per lc, so a formatter the
+student path rarely chose was never checked here. NAMED LIMITS: that enumeration's own
+reach is the limit -- a pinned formatter is checked at its three fixed seeds only, a
+formatter served but not advertised only where the student path picks it in seeds 1-40,
+and variants, profiles, interests and experiences are not swept; a path that fails to
+generate is skipped here (§1C/§14 name it, `slot_path_refused_14` for a pinned one).
+
 Floors, not a hard zero
 -----------------------
 The baseline is red, and Scaling Mandate §5 is explicit that a check whose baseline is
@@ -133,7 +144,6 @@ UNREACHABLE_REGISTRATION_DISPOSITIONS: Dict[str, str] = {
 # worse than the defects it was tracking.
 RENDER_FLOOR = 0
 
-SEEDS_PER_NODE = (11, 42, 64)
 STATIC_RENDER_ARTIFACT = (
     REPO_ROOT / "validation_reports" / "phase2_hardening"
     / "frontend_static_render.json"
@@ -356,26 +366,39 @@ def _required_keys() -> Dict[str, List[str]]:
     return {vt: spec["required"] for vt, spec in visual_contract().items()}
 
 
+# What the last `collect_findings` call reached, printed in its PASS line so a reader can
+# tell 0 findings over the full enumeration from 0 findings over little.
+LAST_SCOPE: Dict[str, int] = {}
+
+
 def collect_findings(node_ids: Optional[List[str]] = None) -> List[str]:
     """Every (node, seed) whose visual payload omits a key the component reads."""
     sys.path.insert(0, str(REPO_ROOT))
     from backend.app.practice_gen.registry import get_all_node_ids
     from backend.app.services.orchestrator import PracticeOrchestrator
 
+    from backend.app.practice_gen.validation.validate_slots import path_call, paths
+
     required = _required_keys()
     findings: List[str] = []
+    LAST_SCOPE.clear()
+    LAST_SCOPE.update(paths=0, rendered=0, visual_checked=0, generation_failed=0)
     for node_id in (node_ids or get_all_node_ids()):
-        for seed in SEEDS_PER_NODE:
+        # Every `validate_slots.paths()` path since 2026-10-21 (owner ruling 58).
+        for seed, formatter in paths(node_id):
+            LAST_SCOPE["paths"] += 1
             try:
                 p = PracticeOrchestrator.generate_problem(
-                    node_id=node_id, seed=seed, is_student_path=True
+                    node_id=node_id, seed=seed, formatter=formatter,
+                    is_student_path=formatter is None,
                 )
             except Exception:
-                # DISPOSITION: checked -- §1C/§1C-coverage own generation failures and
-                # sweep far more seeds than §9's three, so a node that cannot generate
-                # fails there. RESIDUAL: a failure unique to one of §9's three seeds is
-                # invisible here, because §9 only checks what it managed to render.
+                LAST_SCOPE["generation_failed"] += 1
+                # DISPOSITION: checked -- §14 renders these same paths and names a failure
+                # by lc and seed (a pinned one as `slot_path_refused_14`); §1C/§1C-coverage
+                # own generation failures too. RESIDUAL: §9 checks only what it rendered.
                 continue  # a generation failure is another stage's finding, not §9's
+            LAST_SCOPE["rendered"] += 1
             d = p if isinstance(p, dict) else p.__dict__
             vt = d.get("visual_type")
             # Applicability follows the RENDERER, not the node's category label.
@@ -404,14 +427,17 @@ def collect_findings(node_ids: Optional[List[str]] = None) -> List[str]:
             params = d.get("visual_params")
             if not isinstance(params, dict):
                 params = {}
+            LAST_SCOPE["visual_checked"] += 1
             missing = [k for k in required[vt] if k not in params]
             if missing:
+                where = f"{node_id}: seed {seed}" + ("" if formatter is None
+                                                      else f" formatter {formatter!r}")
                 findings.append(
-                    f"{node_id}: seed {seed}: {vt} payload omits {missing}, which the "
-                    f"React component reads. It collapses to undefined/0/false and the "
-                    f"student sees a broken or empty visual. Payload has: "
-                    f"{sorted(params)[:6] or 'NOTHING'}. Owed: emit every key the component "
-                    f"reads."
+                    f"{where}: {vt} payload omits {missing}, which the React component "
+                    f"reads. It collapses to undefined/0/false and the student sees a broken "
+                    f"or empty visual. Payload has: {sorted(params)[:6] or 'NOTHING'}. "
+                    f"Reproduce: {path_call(node_id, seed, formatter)}. Owed: emit every key "
+                    f"the component reads."
                 )
     return findings
 
@@ -432,7 +458,7 @@ def validate_all(node_ids: Optional[List[str]] = None, *, artifact_only: bool = 
             for f in findings:  # every content finding, by name (ruling 23)
                 print(f"    - {f}")
             return False
-        print(f"  PASS render_contract_9: 0 findings on {len(node_ids)} node(s)")
+        print(f"  PASS render_contract_9: 0 findings on {len(node_ids)} node(s) ({LAST_SCOPE})")
         return True
 
     if len(findings) > RENDER_FLOOR:
@@ -441,7 +467,8 @@ def validate_all(node_ids: Optional[List[str]] = None, *, artifact_only: bool = 
         for f in findings:  # every content finding, by name (ruling 23)
             print(f"    - {f}")
         return False
-    print(f"  PASS render_contract_floor_9: {len(findings)} broken renders (floor {RENDER_FLOOR})")
+    print(f"  PASS render_contract_floor_9: {len(findings)} broken renders (floor {RENDER_FLOOR}) "
+          f"over validate_slots.paths(): {LAST_SCOPE}")
     if findings:
         print(f"    {len(findings)} payloads the student cannot render remain — content work:")
         for f in findings[:4]:

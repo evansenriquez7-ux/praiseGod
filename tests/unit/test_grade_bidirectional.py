@@ -84,6 +84,20 @@ class TestEmitWrong:
         assert wrong["has_error"] is True
         assert wrong["correct_value"] != 12
 
+    def test_error_detect_with_no_error_flips_has_error(self):
+        """The graders score only `has_error` on a no-error item (measured by submission,
+        mat_g1_na_q1_8 seed 19, 2026-10-21), so changing `correct_value` there builds a
+        CORRECT answer. The wrong twin must say there is an error."""
+        correct = json.dumps({"has_error": False, "correct_value": 17})
+        wrong = json.loads(_emit_wrong({"format": "error_detect"}, correct))
+        assert wrong == {"has_error": True, "correct_value": 17}
+
+    def test_a_structured_error_answer_follows_the_same_rule(self):
+        assert _emit_wrong({}, {"has_error": False, "correct_value": 4}) == {
+            "has_error": True, "correct_value": 4}
+        assert _emit_wrong({}, {"has_error": True, "correct_value": 4}) == {
+            "has_error": True, "correct_value": 5.0}
+
     def test_structured_visual_answer_perturbs_one_field(self):
         wrong = _emit_wrong({"question_mode": "clock_set"}, {"hour": 3, "minute": 30})
         assert wrong != {"hour": 3, "minute": 30}
