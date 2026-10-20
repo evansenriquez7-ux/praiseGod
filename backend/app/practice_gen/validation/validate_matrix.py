@@ -1437,6 +1437,16 @@ def run_matrix_for_node(node_id: str, fail_fast: bool) -> Tuple[List[Dict[str, A
                         # else. The non-visual response shape is held by the Pydantic
                         # model at runtime, not by this stage. Named because a check
                         # described as broader than it is stops the next agent looking.
+                        #
+                        # NAMED LIMIT (2026-10-20): `visual_schema_integrity` CANNOT FIRE
+                        # while the adapter's runtime gate stands. adapter.py calls
+                        # VisualSchemaRegistry.validate on every generated problem, so a
+                        # schema-violating payload raises at generation and this loop sees
+                        # a failed generation, never a payload. Its proof,
+                        # `visual_payload_breaks_schema_behind_disabled_gate`, plants that
+                        # adapter call off in the same edit: it proves this second layer
+                        # works when reached, not that it is ever reached. Keep, move or
+                        # remove it is an open owner question (NEXT_AGENT_PROMPT.md §5).
                         if p.get("is_visual"):
                             executed.add("§4")
                             try:
