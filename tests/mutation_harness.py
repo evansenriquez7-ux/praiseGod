@@ -443,6 +443,34 @@ MUTATIONS: List[Mutation] = [
         baseline_must_not_contain=["test_red_baseline_is_invalid_before_any_plant && failed"],
     ),
     Mutation(
+        name="closed_row_closes_with_empty_progress",
+        asserts=["hardening_closure_evidenced"],
+        description=(
+            "Empty the `progress` of the first closed H-row as the documented command loads "
+            "the real ledger -- the state of H-01, H-02, H-03, H-07 and H-10 until 2026-10-21, "
+            "all five PASS (owner ruling 62). Planted on the load path in "
+            "tests/hardening_status.py rather than into hardening_status.json: the ledger is "
+            "outside the input digest (every lock claim edits it), so a plant there would be "
+            "DETECTED but not Phase-1 admissible."
+        ),
+        edits={
+            "tests/hardening_status.py": (
+                "    with LEDGER.open(encoding=\"utf-8\") as fh:\n"
+                "        return json.load(fh)\n",
+                "    with LEDGER.open(encoding=\"utf-8\") as fh:\n"
+                "        doc = json.load(fh)\n"
+                "    # planted mutation: the first closed row's progress emptied\n"
+                "    next(r for r in doc[\"rows\"] if r[\"status\"] == \"closed\")[\"progress\"] = \"\"\n"
+                "    return doc\n",
+            )
+        },
+        command=["tests.hardening_status"],
+        expected_check="a closed H-row carries per-check evidence in `progress` (ruling 62)",
+        expect_output_contains=["FAIL hardening_status",
+                                "'progress' is empty (hardening_closure_evidenced"],
+        baseline_must_not_contain=["hardening_closure_evidenced"],
+    ),
+    Mutation(
         name="tree_state_certifies_a_stale_tree",
         asserts=["tree_state_certification"],
         description=(
@@ -4827,6 +4855,58 @@ MUTATIONS: List[Mutation] = [
         baseline_must_not_contain=["FAIL grading_contract_floor_10"],
     ),
     # ── Runner documentation drift guards ─────────────────────────────────────────
+    # Owner rulings 62-63 (2026-10-21): the contract's PROSE names resolve. Both plants land
+    # in docs/pgen_contract.md, an INPUT_FILE, so the proofs are Phase-1 admissible. The
+    # planted name is split across two string literals ON PURPOSE: this file is under an
+    # input root, and a name written here whole would resolve as current code -- the plant
+    # would survive while the gate worked (Mandate 2, the second cause).
+    Mutation(
+        name="contract_names_an_identifier_no_code_ever_held",
+        asserts=["contract_prose_identifiers_resolve"],
+        description=(
+            "Cite, in backticks, a name that no file under the input roots holds and no commit "
+            "under backend/ or tests/ ever held -- the shape of the twelve invented names the "
+            "2026-10-20 review found in the binding contract while contract_doc_matches_registry "
+            "passed. run_all must fail it by name."
+        ),
+        edits={
+            "docs/pgen_contract.md": (
+                "BLIND SPOT: this constrains the SHAPE of the id set",
+                "BLIND SPOT (planted mutation: proven by `contract_prose_" "planted_never_existed`): "
+                "this constrains the SHAPE of the id set",
+            )
+        },
+        command=["pytest", "tests/unit/test_stage_ledger.py::TestDocumentationDriftEndToEnd::"
+                 "test_the_live_contract_prose_resolves", "-q", "-p", "no:cacheprovider"],
+        expected_check="every backticked contract name exists in code or history (rulings 62-63)",
+        expect_output_contains=["test_the_live_contract_prose_resolves",
+                                "FAIL contract_prose_identifiers_resolve",
+                                "contract_prose_" "planted_never_existed"],
+        baseline_must_not_contain=["FAIL contract_prose_identifiers_resolve"],
+    ),
+    Mutation(
+        name="contract_cites_a_commit_git_cannot_resolve",
+        asserts=["contract_prose_identifiers_resolve"],
+        description=(
+            "Cite a commit hash git cannot resolve -- the 2026-10-20 handoff cited commit "
+            "28fc7d40, which `git cat-file -t` refuses. The hash branch of the prose gate is a "
+            "separate code path from the name branch, so it is proven by its own plant."
+        ),
+        edits={
+            "docs/pgen_contract.md": (
+                "BLIND SPOT: this constrains the SHAPE of the id set",
+                "BLIND SPOT (planted mutation: landed in `deadbeefcafe1234`): "
+                "this constrains the SHAPE of the id set",
+            )
+        },
+        command=["pytest", "tests/unit/test_stage_ledger.py::TestDocumentationDriftEndToEnd::"
+                 "test_the_live_contract_prose_resolves", "-q", "-p", "no:cacheprovider"],
+        expected_check="every backticked commit hash in the contract resolves (ruling 63)",
+        expect_output_contains=["test_the_live_contract_prose_resolves",
+                                "FAIL contract_prose_identifiers_resolve",
+                                "`deadbeefcafe1234` reads as a commit hash"],
+        baseline_must_not_contain=["FAIL contract_prose_identifiers_resolve"],
+    ),
     Mutation(
         name="contract_registry_drift_accepted",
         asserts=["contract_doc_matches_registry"],

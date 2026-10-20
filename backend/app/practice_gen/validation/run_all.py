@@ -78,6 +78,7 @@ from backend.app.practice_gen.validation import (
     validate_stem_review,
     validate_carried,
     validate_determinism,
+    validate_prose,
 )
 from backend.app.practice_gen.validation.validate_matrix import run_matrix_validation
 from backend.app.practice_gen.validation._manifest import (
@@ -125,6 +126,11 @@ ASSERTIONS = (
     # -- but the label it owns is still inventoried, because the verdict it can get wrong
     # (`certified` on a stale tree) tells the next session to skip the re-proof chain.
     "tree_state_certification",            # tests/unit/test_tree_state.py
+    # A closed H-row carries per-check evidence in `progress` (owner ruling 62, 2026-10-21).
+    # Inventoried here for the reason the line above gives: `tests/hardening_status.py` is
+    # not a run_all stage either, but a closure it passes tells the next session a blocker
+    # is done.
+    "hardening_closure_evidenced",         # tests/hardening_status.py
     # Renderer invocation isolation (owner ruling 8, 2026-09-22). Declared here for the
     # same reason as the lines above -- its mutations drive ONE test file. The property
     # is not a pipeline behaviour but an EVIDENCE-INTEGRITY one, which is why it earns a
@@ -1260,6 +1266,17 @@ def run_all(fail_fast: bool = False, phase: Optional[int] = None) -> int:
         contract_match_ok = False
 
     try:
+        # The PROSE drifts too, and `contract_doc_matches_registry` reads only `§` tokens.
+        # Measured 2026-10-20: it passed with twelve backticked names in the contract that no
+        # commit under backend/ or tests/ ever held (owner rulings 62-63). Every backticked
+        # name or commit hash must exist in current code or in history; see validate_prose.
+        if validate_prose.report(_PGEN_CONTRACT_PATH):
+            contract_match_ok = False
+    except (RuntimeError, FileNotFoundError) as exc:
+        print(f"  FAIL contract_prose_identifiers_resolve: {exc}")
+        contract_match_ok = False
+
+    try:
         # Compare the checks the contract table claims are binding against the
         # checks the harness *observed itself* running. Under --phase, only the band
         # that ran is in scope -- comparing a phase-1 run against all 35 refs would
@@ -1348,7 +1365,7 @@ def run_all(fail_fast: bool = False, phase: Optional[int] = None) -> int:
     if not contract_match_ok:
         integrity.append("the two-direction contract checks above failed "
                          "(contract_doc_matches_registry / operator_doc_covers_registry / "
-                         "two_direction_contract_match)")
+                         "contract_prose_identifiers_resolve / two_direction_contract_match)")
     integrity = ledger_failures + integrity
     return _print_verdict(integrity, content, phase)
 

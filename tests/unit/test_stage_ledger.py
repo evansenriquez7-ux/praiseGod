@@ -390,6 +390,27 @@ class TestDocumentationDriftEndToEnd:
         assert ra.run_all(phase=1) == 1
         assert "FAIL operator_doc_covers_registry" in capsys.readouterr().out
 
+    def test_the_live_contract_prose_resolves(self, stubbed_harness, capsys):
+        """The control the prose-gate mutations flip (owner rulings 62-63): run_all reads
+        the REAL contract, so a name planted into it must turn this red."""
+        assert ra.run_all(phase=1) == 0
+        assert "PASS contract_prose_identifiers_resolve" in capsys.readouterr().out
+
+    def test_a_contract_name_that_never_existed_is_a_named_failure(
+        self, stubbed_harness, monkeypatch, tmp_path, capsys
+    ):
+        # Built by concatenation: written whole, this file would vouch for it.
+        invented = "never_" + "existed_prose_name"
+        doc = tmp_path / "pgen_contract.md"
+        doc.write_text(ra._PGEN_CONTRACT_PATH.read_text(encoding="utf-8")
+                       + f"\nProven by `{invented}`.\n", encoding="utf-8")
+        monkeypatch.setattr(ra, "_PGEN_CONTRACT_PATH", doc)
+
+        assert ra.run_all(phase=1) == 1
+        out = capsys.readouterr().out
+        assert "PASS contract_doc_matches_registry" in out  # the § tripwire cannot see it
+        assert "FAIL contract_prose_identifiers_resolve" in out and invented in out
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Two registries, one fact: the schedule and _manifest.CHECK_PHASE

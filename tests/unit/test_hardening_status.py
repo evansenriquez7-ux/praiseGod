@@ -122,6 +122,28 @@ def test_closed_without_proof_artifacts_is_refused():
     assert any("proof_artifacts" in e and "not closed" in e for e in errors), errors
 
 
+@pytest.mark.parametrize("progress", [None, "", "   "])
+def test_closed_without_progress_is_refused(progress):
+    """Owner ruling 62: a closed row says how each acceptance check was met. Five closed rows
+    (H-01, H-02, H-03, H-07, H-10) had no `progress` on 2026-10-21 and all passed."""
+    row = _row(status="closed", proof_artifacts=["docs"], closing_revision="HEAD")
+    if progress is not None:
+        row["progress"] = progress
+    errors = hs.validate(_doc(row))
+    assert any("hardening_closure_evidenced" in e and "'progress' is empty" in e
+               for e in errors), errors
+
+
+def test_closed_with_progress_is_not_refused_for_it():
+    row = _row(status="closed", proof_artifacts=["docs"], closing_revision="HEAD",
+               progress="(1) MET: measured")
+    assert not [e for e in hs.validate(_doc(row)) if "hardening_closure_evidenced" in e]
+
+
+def test_an_open_row_needs_no_progress():
+    assert hs.validate(_doc(_row(status="open"))) == []
+
+
 def test_closed_without_a_closing_revision_is_refused():
     row = _row(status="closed", proof_artifacts=["docs"], closing_revision=None)
     errors = hs.validate(_doc(row))
@@ -205,7 +227,8 @@ def test_a_held_in_progress_row_and_a_released_closed_row_are_both_valid():
     """The two shapes the lock is FOR must not be flagged."""
     held = _row(id="H-98", status="in_progress", owner="session-x")
     released = _row(id="H-97", status="closed", owner="released @ HEAD",
-                    proof_artifacts=["docs"], closing_revision="HEAD")
+                    proof_artifacts=["docs"], closing_revision="HEAD",
+                    progress="(1) MET: measured")
     assert hs.validate(_doc(held, released)) == []
 
 

@@ -124,6 +124,7 @@ FINDING_CLASS: Dict[str, str] = {
     "attester_provider_variant_stratification": INTEGRITY,
     "attester_clause_enumeration": INTEGRITY,
     "tree_state_certification": INTEGRITY,
+    "hardening_closure_evidenced": INTEGRITY,
     "renderer_invocation_isolation": INTEGRITY,
     "mutation_marker_invocation_isolation": INTEGRITY,
     "mutation_restore_purges_bytecode": INTEGRITY,
@@ -249,6 +250,7 @@ FINDING_CLASS: Dict[str, str] = {
     "determinism_harness_18": INTEGRITY,         # a render child failed or path sets differ
     # -- ruling 52 validate_naming: every content finding names lc, seed, owed build ---
     "content_finding_named": INTEGRITY,          # the harness failing ruling 23's exit test
+    "contract_prose_identifiers_resolve": INTEGRITY,  # rulings 62-63: a cited name never existed
     # -- H6 validate_carried: the retired §5/§6F records (owner rulings 25, 55) -------
     "carried_records_frozen": INTEGRITY,         # a frozen record was edited/added/deleted
     "carried_judgment_defect_5": CONTENT,

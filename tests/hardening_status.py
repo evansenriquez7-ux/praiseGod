@@ -62,6 +62,17 @@ _RELEASED_PREFIX = "released @ "
 # because nothing was built.
 CLOSED_REQUIRES = ("proof_artifacts", "closing_revision")
 
+# A closed row must also say HOW each acceptance check was met (owner ruling 62, 2026-10-21).
+# `proof_artifacts` and `closing_revision` say where evidence lives, never that every check
+# was met, and this validator passed rows closed on nothing more. Measured 2026-10-20: H-02,
+# H-07 and H-10 were closed with `progress: null`; re-measured 2026-10-21, so were H-01 and
+# H-03 -- five closed rows, all PASS. Label `hardening_closure_evidenced`, inventoried in
+# run_all.ASSERTIONS because this module is deliberately not a run_all stage.
+#
+# NAMED LIMIT: the rule proves `progress` is non-empty, not that it covers every acceptance
+# check or that what it says is true. A one-word `progress` passes.
+CLOSURE_EVIDENCE_FIELD = "progress"
+
 # ---------------------------------------------------------------------------------------
 # THE THREE DIRECTIONS ADDED 2026-09-16, AND THE MEASUREMENT THAT FORCED THEM
 # ---------------------------------------------------------------------------------------
@@ -189,6 +200,13 @@ def validate(doc: Dict[str, Any]) -> List[str]:
                         f"{where}: status is 'closed' but {field!r} is empty. A blocker "
                         f"that cannot name the evidence that closed it is not closed."
                     )
+        if status == "closed" and not str(row.get(CLOSURE_EVIDENCE_FIELD) or "").strip():
+            errors.append(
+                f"{where}: status is 'closed' but {CLOSURE_EVIDENCE_FIELD!r} is empty "
+                f"(hardening_closure_evidenced, owner ruling 62). Write each acceptance "
+                f"check's evidence -- a command and its output, or the commit and mutation "
+                f"that prove it -- or say which check is not met, or reopen the row."
+            )
         if status == "out_of_scope" and not row.get("closing_revision"):
             errors.append(
                 f"{where}: status is 'out_of_scope' but no closing_revision names the "
