@@ -1,7 +1,13 @@
 {
   "schema_version": 1,
   "note": "Intent record for interruption safety. Written when a batch, chain or campaign STARTS and cleared when it completes; an intent left open means a session did not reach its finish line. Deliberately digest-free -- see tests/tree_state.py. Read with `PYTHONPATH=. .venv/bin/python tests/tree_state.py`.",
-  "open_intent": null,
+  "open_intent": {
+    "kind": "batch",
+    "began_at": "2026-10-21T01:15:11+08:00",
+    "session": "claude-opus-5-5-p2c-20261021",
+    "note": "batch A (NEXT_AGENT_PROMPT §6 A): per-check progress on closed rows, re-verify AMENDED sentences, fix never-existed contract tokens, ruling-62 gates (1) contract prose identifiers and (2) closed rows need progress",
+    "next_step": "Land every remaining source edit, then run the re-proof chain in order."
+  },
   "last_completed": {
     "kind": "batch",
     "began_at": "2026-10-20T23:46:54+08:00",
