@@ -1,0 +1,50 @@
+{
+ "asserts": [
+  "contract_prose_identifiers_resolve"
+ ],
+ "baseline_exit": 0,
+ "baseline_markers_already_present": [],
+ "baseline_must_not_contain": [
+  "FAIL contract_prose_identifiers_resolve"
+ ],
+ "command": [
+  "pytest",
+  "tests/unit/test_stage_ledger.py::TestDocumentationDriftEndToEnd::test_the_live_contract_prose_resolves",
+  "-q",
+  "-p",
+  "no:cacheprovider"
+ ],
+ "definition_digest": "eeb7bce860a4d64bf639c97d00b29fd09df20f855f4e3c664b982c1a74489d98",
+ "detected": true,
+ "diagnostic_line": "exit 1 — =================================== FAILURES ===================================",
+ "environment": {
+  "executable": "/Users/enrichmentcap/Documents/antigravity/ccmed/.venv/bin/python",
+  "machine": "x86_64",
+  "python": "3.12.13",
+  "requirements_sha256": "08826c41d65b7ef55729fdd05728738f15cf7ba589969e0528b846d271fcc21f",
+  "system": "Darwin"
+ },
+ "expect_output_contains": [
+  "test_the_live_contract_prose_resolves",
+  "FAIL contract_prose_identifiers_resolve",
+  "`deadbeefcafe1234` reads as a commit hash"
+ ],
+ "expected_check": "every backticked commit hash in the contract resolves (ruling 63)",
+ "finished_at": "2026-10-21T03:42:04+08:00",
+ "input_digest": "faf98b4af3ad6ccbcd0425b45822a9b64bdf0e9ba2965128e0a2fac6a2896017",
+ "mutated_paths": [
+  "docs/pgen_contract.md"
+ ],
+ "mutation": "contract_cites_a_commit_git_cannot_resolve",
+ "observed_markers": {
+  "FAIL contract_prose_identifiers_resolve": true,
+  "`deadbeefcafe1234` reads as a commit hash": true,
+  "test_the_live_contract_prose_resolves": true
+ },
+ "paths_outside_input_set": [],
+ "phase1_admissible": true,
+ "planted_exit": 1,
+ "restored_clean": true,
+ "schema_version": 1,
+ "started_at": "2026-10-21T03:41:56+08:00"
+}

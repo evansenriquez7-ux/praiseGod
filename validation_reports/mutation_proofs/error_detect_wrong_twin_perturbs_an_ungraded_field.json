@@ -1,0 +1,48 @@
+{
+ "asserts": [
+  "grading_refusal_10"
+ ],
+ "baseline_exit": 0,
+ "baseline_markers_already_present": [],
+ "baseline_must_not_contain": [
+  "FAIL grading_refusal_10"
+ ],
+ "command": [
+  "backend.app.practice_gen.validation.validate_grade",
+  "--node-ids",
+  "mat_g1_na_q1_8",
+  "--only",
+  "refuse"
+ ],
+ "definition_digest": "f22785ca40872d17b8917bcc40977726ddb5a9d0750fab49f6b5cc020da4cf6a",
+ "detected": true,
+ "diagnostic_line": "exit 1 — FAIL grading_refusal_10: 3 submission(s) that must be refused were graded CORRECT",
+ "environment": {
+  "executable": "/Users/enrichmentcap/Documents/antigravity/ccmed/.venv/bin/python",
+  "machine": "x86_64",
+  "python": "3.12.13",
+  "requirements_sha256": "08826c41d65b7ef55729fdd05728738f15cf7ba589969e0528b846d271fcc21f",
+  "system": "Darwin"
+ },
+ "expect_output_contains": [
+  "FAIL grading_refusal_10",
+  "mat_g1_na_q1_8: seed 19: && \"has_error\": false"
+ ],
+ "expected_check": "§10's wrong answer perturbs the field the graders score (ruling 58)",
+ "finished_at": "2026-10-21T03:37:00+08:00",
+ "input_digest": "faf98b4af3ad6ccbcd0425b45822a9b64bdf0e9ba2965128e0a2fac6a2896017",
+ "mutated_paths": [
+  "backend/app/practice_gen/validation/validate_grade.py"
+ ],
+ "mutation": "error_detect_wrong_twin_perturbs_an_ungraded_field",
+ "observed_markers": {
+  "FAIL grading_refusal_10": true,
+  "mat_g1_na_q1_8: seed 19: && \"has_error\": false": true
+ },
+ "paths_outside_input_set": [],
+ "phase1_admissible": true,
+ "planted_exit": 1,
+ "restored_clean": true,
+ "schema_version": 1,
+ "started_at": "2026-10-21T03:36:51+08:00"
+}

@@ -1,0 +1,44 @@
+{
+ "asserts": [
+  "hardening_closure_evidenced"
+ ],
+ "baseline_exit": 0,
+ "baseline_markers_already_present": [],
+ "baseline_must_not_contain": [
+  "hardening_closure_evidenced"
+ ],
+ "command": [
+  "tests.hardening_status"
+ ],
+ "definition_digest": "9ad428108a196aced362cb5080c76851f73bb428f197a3fa661847b08fd12a79",
+ "detected": true,
+ "diagnostic_line": "exit 1 — FAIL hardening_status (1):",
+ "environment": {
+  "executable": "/Users/enrichmentcap/Documents/antigravity/ccmed/.venv/bin/python",
+  "machine": "x86_64",
+  "python": "3.12.13",
+  "requirements_sha256": "08826c41d65b7ef55729fdd05728738f15cf7ba589969e0528b846d271fcc21f",
+  "system": "Darwin"
+ },
+ "expect_output_contains": [
+  "FAIL hardening_status",
+  "'progress' is empty (hardening_closure_evidenced"
+ ],
+ "expected_check": "a closed H-row carries per-check evidence in `progress` (ruling 62)",
+ "finished_at": "2026-10-21T02:49:33+08:00",
+ "input_digest": "faf98b4af3ad6ccbcd0425b45822a9b64bdf0e9ba2965128e0a2fac6a2896017",
+ "mutated_paths": [
+  "tests/hardening_status.py"
+ ],
+ "mutation": "closed_row_closes_with_empty_progress",
+ "observed_markers": {
+  "'progress' is empty (hardening_closure_evidenced": true,
+  "FAIL hardening_status": true
+ },
+ "paths_outside_input_set": [],
+ "phase1_admissible": true,
+ "planted_exit": 1,
+ "restored_clean": true,
+ "schema_version": 1,
+ "started_at": "2026-10-21T02:49:32+08:00"
+}

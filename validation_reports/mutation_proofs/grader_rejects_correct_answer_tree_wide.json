@@ -8,11 +8,13 @@
   "FAIL grading_contract_floor_10"
  ],
  "command": [
-  "backend.app.practice_gen.validation.validate_grade"
+  "backend.app.practice_gen.validation.validate_grade",
+  "--only",
+  "accept"
  ],
- "definition_digest": "0b8f7a22bc301d7d800cf19c18fba314851ae77f1314ef0f41353748d33601ae",
+ "definition_digest": "5aab9ca8bc2764a0917888ad0ff4d2b29d2c327b8aa45f396c270b64d063ff12",
  "detected": true,
- "diagnostic_line": "exit 1 — FAIL grading_equivalence_10: 265 equivalent rendering(s) of a correct answer were refused",
+ "diagnostic_line": "exit 1 — FAIL grading_contract_floor_10: 6599 mis-gradings exceeds floor 0",
  "environment": {
   "executable": "/Users/enrichmentcap/Documents/antigravity/ccmed/.venv/bin/python",
   "machine": "x86_64",
@@ -25,8 +27,8 @@
   "mis-gradings exceeds floor"
  ],
  "expected_check": "§10 full-tree floor (mis-gradings measured against GRADE_FLOOR)",
- "finished_at": "2026-10-20T05:59:43+08:00",
- "input_digest": "1e0d9d480c1c325736e6169f9fa0240467b40cdcefb52bb4725277bca4ae10fa",
+ "finished_at": "2026-10-21T03:41:49+08:00",
+ "input_digest": "faf98b4af3ad6ccbcd0425b45822a9b64bdf0e9ba2965128e0a2fac6a2896017",
  "mutated_paths": [
   "backend/app/routes/matatag_router.py"
  ],
@@ -40,5 +42,5 @@
  "planted_exit": 1,
  "restored_clean": true,
  "schema_version": 1,
- "started_at": "2026-10-20T05:59:00+08:00"
+ "started_at": "2026-10-21T03:37:00+08:00"
 }
