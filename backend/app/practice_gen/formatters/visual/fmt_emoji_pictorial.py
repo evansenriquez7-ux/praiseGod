@@ -82,7 +82,13 @@ _COPULAS = ("is", "are")
 # Option letters, A first. `_OPTION_KEYS[i]` is `chr(65 + i)` for the four options this
 # formatter offers; named so the keyed letter's slot can declare it (H3).
 _OPTION_KEYS = ("A", "B", "C", "D")
-_NAMES_DOMAIN = "noun:backend.app.practice_gen.formatters.visual.fmt_emoji_pictorial._EMOJI_NAMES"
+# The noun printed for an emoji _EMOJI_NAMES does not name -- an interest theme's own emoji
+# (the ✝️ and 🏀 themes) -- and the domain every name slot declares: the names AND this
+# fallback. Declaring _EMOJI_NAMES alone made every interest-emoji render a §14
+# slot_domain_escape_14 ("noun 'items' is not in ..._EMOJI_NAMES"), on 13 lcs.
+_UNNAMED_EMOJI = "item"
+_EMOJI_NOUNS = tuple(dict.fromkeys(list(_EMOJI_NAMES.values()) + [_UNNAMED_EMOJI]))
+_NAMES_DOMAIN = "noun:backend.app.practice_gen.formatters.visual.fmt_emoji_pictorial._EMOJI_NOUNS"
 
 
 def _pluralize(name: str, count: int) -> str:
@@ -112,7 +118,7 @@ def _emoji_slot(emoji: str) -> S:
 
 def _get_emoji_name(emoji: str, count: int) -> str:
     """Get the name of an emoji, pluralized if needed."""
-    name = _EMOJI_NAMES.get(emoji, "item")
+    name = _EMOJI_NAMES.get(emoji, _UNNAMED_EMOJI)
     return _pluralize(name, count)
 
 
@@ -163,7 +169,7 @@ def _build_params(
         emoji = rng.choice(_ALL_EMOJIS)
     
     # Get emoji name for reveal text
-    base_name = _EMOJI_NAMES.get(emoji, "item")
+    base_name = _EMOJI_NAMES.get(emoji, _UNNAMED_EMOJI)
     
     # Layout options (for addition only; subtraction shows all items inline)
     layout = rng.choice(["inline", "stacked", "separated"]) if operation == "addition" else "inline"
@@ -298,7 +304,7 @@ def _build_question_text(params: dict, context_variant: str = "word_problem") ->
     operation = params["operation"]
     
     # Get the base name for pluralization
-    base_name = _EMOJI_NAMES.get(emoji, "item")
+    base_name = _EMOJI_NAMES.get(emoji, _UNNAMED_EMOJI)
     name_a = _get_emoji_name(emoji, a)
     name_b = _get_emoji_name(emoji, b)
     name_plural = _pluralize(base_name, 2)

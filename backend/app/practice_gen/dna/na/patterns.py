@@ -467,7 +467,9 @@ def generate_params(
             sequence.append(val)
             
         step = outer_step * 10
-        rule = fill("Repeat the ones {inner_cycle} and {v} {abs} every group", inner_cycle=derived(inner_cycle), v=S('subtract' if decreasing else 'add', E(("subtract", "add"), "the group step's direction")), abs=derived(abs(step), src=("common_difference",), why="arithmetic"))
+        # The ones digits are not quoted: the item shows the terms (29, 21, 28), not their
+        # digits, so a hint listing "9, 1, 8" quoted numbers the pupil never sees (§15).
+        rule = fill("Repeat the same ones digits in each group and {v} {abs} every group", v=S('subtract' if decreasing else 'add', E(("subtract", "add"), "the group step's direction")), abs=derived(abs(step), src=("common_difference",), why="arithmetic"))
     else:  # arithmetic_increasing (default)
         pairs = []
         for s in range(step_lo, step_hi + 1):
@@ -540,7 +542,9 @@ def generate_params(
                 f"available for alphabetic answer {answer!r} against visible "
                 f"{visible}. (grade={grade}, seed={seed}, profile={difficulty_profile})"
             )
-        result_dict["distractors"] = chosen
+        # Each letter recorded as a slot of its window (§14 slot_text_unaccounted_14, ruling 28).
+        result_dict["distractors"] = [fill("{c}", c=S(c, E(tuple(_ALPHA_RUN_WINDOW), "the alphabetic run window")))
+                                      for c in chosen]
     elif isinstance(answer, str):
         # A letter answer can't use the shared numeric-offset distractor
         # padding (base_generator's type-consistency guard correctly
@@ -550,7 +554,8 @@ def generate_params(
         # used in this cycle so a distractor can't coincidentally also be
         # a valid position in the same pattern.
         pool = [c for c in _LETTER_POOL if c not in visible and c != answer]
-        result_dict["distractors"] = rng.sample(pool, min(3, len(pool)))
+        result_dict["distractors"] = [fill("{c}", c=S(c, E(tuple(_LETTER_POOL), "the letter pool")))
+                                      for c in rng.sample(pool, min(3, len(pool)))]
     return result_dict
 
 

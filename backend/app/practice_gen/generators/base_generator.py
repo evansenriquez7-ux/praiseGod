@@ -759,6 +759,17 @@ def _import_dna_module(concept: str) -> Any:
     return importlib.import_module(module_path)
 
 
+def _category_slot(values: Dict[str, Any]) -> Any:
+    """The counted noun of a data item's symbolic question: the DNA's own category, else
+    "items". The fallback used to be "item" declared as `value:category` -- a value these
+    DNAs never carry (§14 slot_domain_escape_14 on every pictograph and bar-graph lc) --
+    and it read "How many item ...".
+    """
+    if values.get("category"):
+        return S(values["category"], "value:category", src=('category',))
+    return S("items", E(("items",), "the generic counted noun when the item names no category"))
+
+
 def _build_symbolic_question(
     dna: DNA,
     values: Dict[str, Any],
@@ -1410,15 +1421,12 @@ def _build_symbolic_question(
     if concept == "pictographs":
         if values.get("question"):
             return values["question"]
-        category = values.get("category", "item")
-        count = values.get("count", a)
         pg_lbl = VocabGated("pictograph", "pictograph", "picture graph").resolve(cumulative_vocab)
-        return fill("How many {category} does the {pg_lbl} show?", category=S(category, "value:category", src=('category',)), pg_lbl=S(pg_lbl, "fill"))
+        return fill("How many {category} does the {pg_lbl} show?", category=_category_slot(values), pg_lbl=S(pg_lbl, "fill"))
 
     if concept == "bar_graphs":
-        category = values.get("category", "item")
         bg_lbl = VocabGated("bar graph", "bar graph", "graph").resolve(cumulative_vocab)
-        return fill("Read the {bg_lbl}. How many {category} are shown?", bg_lbl=S(bg_lbl, "fill"), category=S(category, "value:category", src=('category',)))
+        return fill("Read the {bg_lbl}. How many {category} are shown?", bg_lbl=S(bg_lbl, "fill"), category=_category_slot(values))
 
     if concept == "probability_language":
         event = values.get("event", "this event")

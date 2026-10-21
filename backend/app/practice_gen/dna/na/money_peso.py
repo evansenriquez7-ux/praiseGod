@@ -80,7 +80,6 @@ _DIFFICULTY_AXES: Dict[str, Any] = {
 VOCAB_CENTAVO      = VocabGated(requires_vocab="centavo",      preferred="centavo",      fallback="small coin")
 VOCAB_DENOMINATION = VocabGated(requires_vocab="denomination", preferred="denomination", fallback="type of coin or bill")
 VOCAB_CHANGE       = VocabGated(requires_vocab="change",       preferred="change",       fallback="money back")
-VOCAB_PESO         = VocabGated(requires_vocab="peso",         preferred="peso",         fallback="₱")
 
 
 # ─── number-to-words helper ───────────────────────────────────────────────────
@@ -541,7 +540,13 @@ def generate_hints(
     total     = values["total"]
     operation = values["operation"]
 
-    peso_label   = VOCAB_PESO.resolve(cumulative_vocab)
+    # An amount is written with the peso sign, "₱40". This was VOCAB_PESO -- the WORD "peso"
+    # wherever the node knew it, the sign otherwise -- glued to the number, so every lc that
+    # knew the word printed "Add peso40 -> running total = peso40": mat_g1_na_q4_4, q4_6,
+    # mat_g2_na_q2_0 (40 of 40 student seeds each) and mat_g2_na_q2_2 (16). The sign is the
+    # notation taught at mat_g1_na_q4_3 ("Recognize coins ... and their notations"), before
+    # every lc these hints serve.
+    peso_label   = fill("₱")
     change_label = VOCAB_CHANGE.resolve(cumulative_vocab)
 
     hints: List[str] = []
@@ -563,7 +568,8 @@ def generate_hints(
             hints.append(fill("Remember that pesos use ₱ or PhP.", _src=('operation',)))
         return hints
 
-    hints.append(fill("You have these amounts: {v}.", v=derived([f'{peso_label}{a}' for a in amounts], src=('amounts',))))
+    # Joined as prose, not interpolated as a list: the pupil saw "['peso40', 'peso20']" (§14).
+    hints.append(fill("You have these amounts: {v}.", v=S(join(", ", [fill("₱{a}", a=S(a, E(tuple(amounts), "values['amounts']"), src=("amounts",))) for a in amounts]), "fill")))
 
     if operation == "add_amounts":
         running = 0

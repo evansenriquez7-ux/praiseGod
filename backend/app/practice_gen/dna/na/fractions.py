@@ -618,6 +618,19 @@ def generate_hints(
             fill("So the {frac_lbl} is {num}/{den}.", _src=('operation',), frac_lbl=S(frac_lbl, "fill"), num=S(num, "value:numerator"), den=S(den, "value:denominator")),
         ]
 
+    if operation == "count_sequence":
+        # Counting by a unit fraction (mat_g1_na_q4_2, "Count halves and quarters"). These
+        # items fell through to the add/subtract chain below and told Grade 1 "When adding
+        # fractions with the same bottom number ... Add only the top numbers: 2 + 0 = 2" --
+        # an operation the grade has not met, beside an item that adds nothing (§14
+        # slot_domain_escape_14: no result_num to repeat; Content Rule 1).
+        unit_words, unit = ("halves", "half") if den == 2 else ("quarters", "quarter")
+        return [
+            fill("Count by {unit_words}: each step adds one more {unit}.", _src=('operation',), unit_words=S(unit_words, E(("halves", "quarters"), "the two counting units, by the denominator"), src=('denominator',)), unit=S(unit, E(("half", "quarter"), "the counting unit, singular"), src=('denominator',))),
+            fill("The top number goes up by 1 each time. The bottom number stays {den}.", _src=('operation',), den=S(den, "value:denominator")),
+            fill("So the missing fraction is {num}/{den}.", _src=('operation',), num=S(num, "value:numerator"), den=S(den, "value:denominator")),
+        ]
+
     if operation == "compare":
         other_num = values.get("b_num", num - 1 if num > 1 else num + 1)
         other_den = values.get("b_den", den)

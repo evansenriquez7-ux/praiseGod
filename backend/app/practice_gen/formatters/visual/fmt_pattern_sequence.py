@@ -428,6 +428,9 @@ def format_pattern_sequence(
     # ── 2. Correct answer ────────────────────────────────────────────────────
     if len(missing_indices) == 1:
         correct_answer = sequence[missing_indices[0]]
+        if isinstance(correct_answer, str):
+            # A letter answer printed as an option is the DNA's own answer (§14, ruling 28).
+            correct_answer = fill("{a}", a=S(correct_answer, "value:answer"))
     else:
         correct_answer = [sequence[i] for i in missing_indices]
 
