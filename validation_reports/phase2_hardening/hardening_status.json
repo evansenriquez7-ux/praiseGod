@@ -290,8 +290,8 @@
     },
     {
       "id": "H-08",
-      "status": "open",
-      "owner": "claude-opus-5-5-p2c-h08-20261021",
+      "status": "closed",
+      "owner": "released @ 1c0ec09a",
       "finding": "Nothing executes the React components. §9 checks that a payload carries the keys a component reads but never renders it, so a component that throws, ignores a conditional key or draws an empty box passes every gate.",
       "affected_assertions": [
         "render_contract_9",
@@ -317,16 +317,17 @@
         "validation_reports/mutation_proofs/frontend_roundtrip_coverage_silently_narrowed.json",
         "validation_reports/mutation_proofs/frontend_visual_degenerates_to_empty_box.json",
         "validation_reports/mutation_proofs/unreachable_registration_without_a_disposition.json",
-        "validation_reports/phase2_hardening/frontend_static_render.json"
+        "validation_reports/phase2_hardening/frontend_static_render.json",
+        "validation_reports/mutation_proofs/frontend_served_balance_scale_throws.json"
       ],
-      "closing_revision": null,
-      "updated_at": "2026-10-20T10:10:32+08:00",
-      "notes": "Owner ruling 2026-09-12: NO browser gate. Closed in Phase 1 without Chromium, Puppeteer or a dev server. See plan step 5A.",
-      "measurement_status": "REOPENED 2026-10-20 (review): closed at e8ad784d without the owner ruling the row's own record required. Acceptance check 1 names every registered component; BalanceScale and TenFrame are registered and live only on the intro surface, outside this suite (the 2026-09-18 record: 'Row stays OPEN'). Superseded closure text: CLOSED 2026-10-20 at e8ad784d (digest 1e0d9d480c1c3257): PASS frontend_artifact_fresh_12 (34 real student-path payloads), PASS frontend_static_render_12 (18 production visual types executed active and disabled), PASS rendered_visual_description_12 (68 descriptions parsed from rendered markup), PASS frontend_answer_roundtrip_13 (12 correct UI interactions emitted values accepted by answers_match), PASS renderer_registration_disposition_12 (all 5 unreachable registrations dispositioned and gated: dead-route Categorize, RuleDiscovery, SortOrder; non-practice-reachable BalanceScale, TenFrame). All 9 frontend mutations DETECTED in the 282-proof corpus. Pointer-drag geometry on NumberLine/BarChart is printed on every run and recorded in docs/pgen_contract.md §12 as a NAMED BLIND SPOT.",
+      "closing_revision": "1c0ec09a",
+      "updated_at": "2026-10-21T15:00:00+08:00",
+      "notes": "Owner ruling 2026-09-12: NO browser gate. Closed in Phase 1 without Chromium, Puppeteer or a dev server. See plan step 5A. | 2026-10-21: closed by claude-opus-5-5-p2c-20261021 at 1c0ec09a under owner ruling 64.",
+      "measurement_status": "CLOSED 2026-10-21 at 1c0ec09a under owner ruling 64 (final chain p2cCD on c4e5abbd, digest af81fd104e626bf0); see progress for per-check evidence. The 2026-10-20 e8ad784d closure was withdrawn by the review and is not the basis of this one.",
       "recommended_order": 8,
-      "progress": "PARTIAL (reopened 2026-10-20; the COMPLETE claim of e8ad784d is withdrawn): Browserless renderToStaticMarkup/Vitest evidence executes 34 real practice student-path payload classes across all 18 production visual types in active and disabled modes, validates non-degenerate/countable emitted structure (68 descriptions), round-trips 12 interactive onAnswer values through backend answers_match, and gates the disposition of all 5 unreachable registrations (renderer_registration_disposition_12). run_all consumes the digest-bound artifact frontend_static_render.json. All 9 planted frontend defects are DETECTED at digest 1e0d9d480c1c3257.",
-      "still_open": ["Owner ruling needed: does H-08 close with BalanceScale and TenFrame's intro-surface rendering written as a NAMED LIMIT, or stay open (splitting it into H-11 is the owner's, not an agent's)? NEXT_AGENT_PROMPT.md §5 Q2."],
-      "residual": "Named blind spots (also in validate_render.py and docs/pgen_contract.md §12): (1) jsdom has no layout engine, so NumberLine/BarChart pointer-drag geometry, crowding, overlap, colour contrast and physical touch-target size are not proven; (2) the 2 non-practice-reachable registrations (BalanceScale, TenFrame) serve the intro surface, which is outside the practice obligation graph and is recorded under renderer_registration_disposition_12."
+      "progress": "CLOSED 2026-10-21 by claude-opus-5-5-p2c-20261021 under owner ruling 64 (which refines ruling 60) on source c4e5abbd, proved by the final chain p2cCD (artifacts 1c0ec09a; input digest af81fd104e626bf0; tree_state CERTIFIED): 287/287 mutations DETECTED; run_all EXIT 2 INTEGRITY GREEN (local_only/scratch/p2cCD/chain/run_all.log). (1) Headless renderToStaticMarkup over every registered component on real student-path payloads: MET for every registration any practice path reaches, under ruling 64. The corpus now also draws every student-path payload at seeds 1-40 whose formatter the lc serves without advertising it, so the registered BalanceScale component, served on mat_g1_na_q3_1, mat_g2_na_q3_7 and mat_g3_na_q4_2 through the unadvertised balance_scale route, is executed. run_all.log lines 2510-2511: 'PASS frontend_artifact_fresh_12: digest af81fd104e62; 36 real student-path payload(s)' and 'PASS frontend_static_render_12: 19 production visual type(s) executed active and disabled' (was 34 and 18). The other four registrations reach no practice path and each carries a gated disposition (line 2514: 'dead-registration: TenFrame; dead-route: Categorize, RuleDiscovery, SortOrder'). The intro surface does not render the registered components at all (App.jsx draws its own inline branches and calls renderVisualInner 0 times), so the intro payloads ruling 60 named would have exercised code no intro learner runs. (2) Component x payload-class behaviour tests including the onAnswer -> answers_match round trip: MET. Line 2513 'PASS frontend_answer_roundtrip_13: 12 correct UI interactions emitted values accepted by answers_match'; line 2512 'PASS rendered_visual_description_12: 72 descriptions parsed from rendered markup'. (3) Results consumed by run_all as a digest-bound artifact; the suite never regenerates its own evidence: MET. frontend_static_render.json binds source_input_digest; frontend_render_artifact_outlives_source (frontend_artifact_fresh_12) DETECTED at af81fd10. (4) Planted defects each detected by name: MET, all DETECTED and phase1_admissible at af81fd10. Thrown render: frontend_component_throws_during_render and frontend_served_balance_scale_throws (new, the served BalanceScale). Dropped conditional key: frontend_conditional_jump_branch_dropped. Degenerate visual: frontend_visual_degenerates_to_empty_box. onAnswer disagreeing with the key: frontend_onanswer_disagrees_with_key. Also frontend_description_omits_drawn_element, frontend_duplicate_mode_hides_missing_mode, frontend_roundtrip_coverage_silently_narrowed and unreachable_registration_without_a_disposition. (5) Pointer-drag geometry on the two pointer components recorded as an unproven blind spot: MET. validate_render prints 'BLIND SPOT — NumberLine/BarChart pointer-drag geometry (jsdom has no layout)' on every run; contract §12 row and residual below. PRIOR PARTIAL RECORD (kept): browserless renderToStaticMarkup/Vitest evidence over real practice student-path payload classes in active and disabled modes, non-degenerate structure, interactive round trips, and the gated disposition of every unreachable registration.",
+      "still_open": [],
+      "residual": "Named blind spots (also in validate_render.py and docs/pgen_contract.md §12): (1) jsdom has no layout engine, so NumberLine/BarChart pointer-drag geometry, crowding, overlap, colour contrast and physical touch-target size are not proven; (2) CORRECTED 2026-10-21 (owner ruling 64): the intro surface is drawn by App.jsx's own inline renderer, not by the registered components, and that renderer is not executed by this suite (29 visual types, 891 payloads over 24 intro nodes at seeds 7, 21 and 42); intro payloads are also never schema-validated (ruling 65). The 2026-09-18 wording 'BalanceScale and TenFrame serve the intro surface' was wrong."
     },
     {
       "id": "H-09",
@@ -375,18 +376,18 @@
       "residual": "Named limitations (also in tests/tree_state.py docstring): (1) the intent record is a claim, not a lock (no pid, heartbeat or timeout); (2) a session that never calls --begin is invisible to the intent half (the dirty worktree still reports interrupted); (3) --complete is trusted for the intent half while artifact freshness catches any stale family; (4) _worktree_is_dirty's git status --porcelain call is exercised by running tests/tree_state.py directly rather than in temporary-root unit tests; (5) family freshness is per-family in the summary and per-file under --json."
     }
   ],
-  "sequencing_note": "CORRECTED 2026-10-21: Phase 2 hardening is NOT complete. The 2026-10-20 'COMPLETE' claim (e8ad784d) was withdrawn by the 2026-10-20 review (HARDENING_EVIDENCE.md): H-05 and H-08 are open, H-09 is out of scope, the other seven rows are closed. The remaining plan is validation_reports/phase2_hardening/NEXT_AGENT_PROMPT.md.",
+  "sequencing_note": "Phase 2 hardening is COMPLETE as of 2026-10-21 (claude-opus-5-5-p2c-20261021; final chain p2cCD, artifacts 1c0ec09a, input digest af81fd104e626bf0, tree_state CERTIFIED): H-01 to H-08 and H-10 closed, each with per-check evidence in `progress`; H-09 out of scope by owner ruling. This supersedes the withdrawn 2026-10-20 claim. Next work is the generator queue (validation_reports/phase2_hardening/NEXT_AGENT_PROMPT.md).",
   "owner_semantics": "`owner` is a WORK-LOCK, not an accountability field: it records which session HOLDS the row right now. 'unclaimed' means free to pick up. Claim a row before starting it, release it on commit ('unclaimed' or 'released @ <rev>'). Enforced by tests/hardening_status.py: an in_progress row may not be unclaimed, and a closed row may not still be held.",
   "handoff": {
-    "written_at": "2026-10-21T02:00:00+08:00",
-    "head": "962f43d0 (batch A intent open; tree_state AWAITING_REPROOF, live digest moves with every input edit)",
-    "BLOCKING_FIRST_ACTION": "Phase 2 is NOT done (corrected 2026-10-21). Read validation_reports/phase2_hardening/NEXT_AGENT_PROMPT.md and run its Phase 0 before any edit.",
+    "written_at": "2026-10-21T15:00:00+08:00",
+    "head": "1c0ec09a (input_digest af81fd104e626bf0; tree_state CERTIFIED)",
+    "BLOCKING_FIRST_ACTION": "Phase 2 hardening is DONE (2026-10-21; see the 'Phase 2 DONE (supersedes the 2026-10-20 claim)' entry at the end of HARDENING_EVIDENCE.md). Read validation_reports/phase2_hardening/NEXT_AGENT_PROMPT.md and run its Phase 0 before any edit.",
     "invariants_to_preserve": [
       "Run Phase 1 with `DATABASE_URL=` empty (run_all pins it automatically) -- it proves §10 and Phase 1 stay hermetic (H-01).",
       "Any edit under mutation_proof.INPUT_ROOTS (backend/app, tests, scripts, data, frontend/src, docs/pgen_contract.md, docs/testing_pipeline.md, validation_reports/check_coverage_baseline.json, validation_reports/phase2_hardening/clause_enumeration.json) invalidates all 282 proofs. Batch edits, then re-run the chain once.",
       "A scratch script that imports run_all needs `if __name__ == \"__main__\"` or every ProcessPoolExecutor worker re-runs the whole harness.",
       "Never assert `unit_tests` on a mutation that drives one test file; declare a label for it, as packet_variant_coverage_uncapped does."
     ],
-    "next_by_recommended_order": "H-05 (§9/§10 onto validate_slots.paths(), rulings 58-59) and H-08 (intro surface, ruling 60) are open; §4 moves under ruling 61. See NEXT_AGENT_PROMPT.md §6."
+    "next_by_recommended_order": "All H-rows are closed or ruled out of scope. Generator content work per NEXT_AGENT_PROMPT.md; run_all exit 0 is its finish line."
   }
 }
