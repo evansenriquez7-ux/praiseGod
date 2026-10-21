@@ -21345,3 +21345,294 @@ All three are in `NEXT_AGENT_PROMPT.md` §5 and §6.
 
 **Consequence.** `docs/pgen_contract.md` and `validate_matrix.py` are in `mutation_proof.INPUT_ROOTS`, so the 282
 proofs are stale until a re-proof chain runs. `tests/tree_state.py` records this batch's open intent.
+
+---
+
+## 2026-10-21 — Phase 2 DONE (supersedes the 2026-10-20 claim): ruling-62 gates, H-05 §9/§10 on `paths()`, H-08 on served payloads, §4 at the adapter gate (owner rulings 58-65; `claude-opus-5-5-p2c-20261021`)
+
+Session `claude-opus-5-5-p2c-20261021` (Claude Opus 5.5) worked `NEXT_AGENT_PROMPT.md` §6 A-F, as the review session
+rewrote it on 2026-10-21. No generator content was changed (ruling 23). Every render stayed byte-identical: after B
+and again after C+D, `render_snapshot --diff` read `7285 before, 7285 after, 0 changed`. The 2026-10-20 "Phase 2 DONE"
+entry above stays withdrawn; the exit test rests on this entry.
+
+### Phase 0 (on `c956b4bc`)
+
+```text
+$ ps -eo pid,lstart,command | grep -E "claude|gemini|agy|mutation_harness|chain.sh"
+29617 Tue Oct 20 22:59:55 2026  /Users/enrichmentcap/.local/bin/claude --resume 1aa7ecd4-...   (this session; its parent chain leads to this shell)
+$ df -h /System/Volumes/Data             -> 12Gi available
+$ git status -sb                           -> ## main...origin/main [ahead 8]   (clean)
+$ PYTHONPATH=. .venv/bin/python tests/tree_state.py
+STATE tree_state: AWAITING_REPROOF   live input digest : 20a08ad3853ba489   worktree : clean   282/7/1/1 STALE   EXIT 1
+$ PYTHONPATH=. .venv/bin/python tests/hardening_status.py
+PASS hardening_status: 10 H-row(s) valid — 7 closed, 2 open, 1 out_of_scope
+$ PYTHONPATH=. .venv/bin/python -m pytest tests/unit -m "not slow" -q -p no:cacheprovider
+1022 passed, 1 skipped, 2 deselected, 4 warnings in 744.35s (0:12:24)   EXIT 0
+```
+
+My three record corrections to `docs/pgen_contract.md` landed while that run was in flight. They leave the § set
+unchanged (`_parse_contract_section_refs() ^ set(CONTRACT_CHECKS)` printed `set()`).
+
+### A. The record, then ruling 62's two gates (`7417a955`, `78c676ab`)
+
+**A.1. Closed rows with no `progress`.** There were five, not the three the handoff named: H-01, H-02, H-03, H-07
+and H-10. Each now carries per-acceptance-check evidence: a command and its output, or a mutation and the digest it was
+DETECTED at.
+- H-07's checks 3-5 (§1L, calibrated reviewers, a fixture and a mutation per contextual defect) are written as NOT MET.
+  Owner ruling 56 waived them, and it stays the basis of the closure; the row was not reopened.
+- H-03 names a hole in its own proof. The `registered is None` branch of `_check_stage_phases` is a second guard behind
+  `check_phase_registry_8`, held only by `test_a_ref_missing_from_the_manifest_is_caught`.
+- The ledger header's `sequencing_note` and `handoff` still said "Phase 2 hardening is COMPLETE"; both are corrected.
+
+**A.2. The `AMENDED 2026-10-17` sentences, re-verified against code and history.**
+- Rows §1C-reverse, §6, §10, §9, §8 and §11 hold.
+- Row §2C (the one without a `CORRECTED` marker) had two false statements:
+  1. Its floor history. `_REACH_FLOOR` went 35 -> 6 in `5f773114` (2026-09-21), because the exclusions were regenerated
+     through `FormatterNotEligible`. R-4 medium composition retired none of the pairs. The source is the comment above
+     `_REACH_FLOOR` at the parent of `ce82b256`; `git log -S"_REACH_FLOOR = 8"` finds no commit.
+  2. Its witness form. The 6 `formatters_reachable` findings print ruling 52's substitute, not seeds: lines 85-91 of the
+     e8ad784d run log.
+- Both are appended as `CORRECTED 2026-10-21`.
+
+**A.3. Prose gate baseline.** Rule: backticked identifier runs that are snake_case, UPPER_SNAKE, ALL CAPS of two or more
+characters, or CamelCase, plus bare 7-40-digit hex spans read as commit hashes. Measured over the 936 distinct backtick
+spans: 606 names, 9 absent from current code.
+- 3 resolve through history: `UNREACHABLE_ROUTE_FLOOR`, `printed_hi`, `printed_lo`.
+- 6 were found in no current content and no commit under backend/ or tests/. The review listed 5 and missed
+  `test_coverage_families`. Examined in context:
+  - `test_shape_board_competency` and `test_coverage_families` are real test FILES. The review searched file contents,
+    not paths.
+  - `requires_ignore_note` is a real field in `data/skeletons/vocab_annotation.json`. `data/` is a proof input root, but
+    the review did not search it.
+  - `x_2L_typo` misquoted the label the test plants, `variant_not_exhibited_2L_typo`. Corrected.
+  - `row_id_wellformed` and `row_id_contiguous` were never written. The enforcing code is `validate()`'s `_ROW_ID` and
+    `_row_id_sequence`. Corrected.
+- The gate landed at 0.
+
+**A.4. Gate (1), `contract_prose_identifiers_resolve`** (INTEGRITY; `validate_prose`; it runs in run_all's
+contract-verification block beside `contract_doc_matches_registry`).
+- **Resolution.** A name resolves when it is a whole identifier in the content or path of a file under
+  `mutation_proof.INPUT_ROOTS` (walked as the digest walks them, the two `INPUT_FILES` documents excluded), or when it
+  appears whole in a commit under backend/ or tests/. A shallow clone is a named failure, never a pass.
+- **Measured while building:**
+  - Plain `git log -S` is a substring search. It passes a fabricated prefix: `UNREACHABLE_ROUTE_FLOO` hit 2 commits,
+    `_ROW_I` hit 1. A word-bounded `--pickaxe-regex` gives 0 for both and keeps the four real removed names. Over all of
+    history that costs ~7-8 s a name; run over the plain-`-S` hits only, the two steps take ~0.35 s.
+  - Re-reading the ~8 MB corpus on every stubbed `run_all` call took `test_stage_ledger.py` + `test_verdict.py` from
+    36 s to 191 s. A per-process cache keyed on every file's path, size and mtime_ns brought them to about 60 s.
+- **Registration.** As its runner-level siblings are registered: a label plus `FINDING_CLASS`, with no new §-ref. Under
+  `--phase 2` a §-ref would read as "executed but not registered". This departs from the handoff's wording "register it
+  in `CONTRACT_CHECKS`".
+- **At landing:** 633 names and 4 hashes, 4 only in history, 0 failures. At the final chain: 646 names and 4 hashes, 4 only in history, 0 failures.
+- **NAMED LIMITS:**
+  - unbackticked prose and plain lower-case words are unchecked;
+  - a real name used wrongly passes;
+  - history resolves forever;
+  - any text under an input root, comments included, vouches for a name;
+  - a fragment resolves by substring.
+
+**A.5. Gate (2), `hardening_closure_evidenced`** (INTEGRITY; `tests/hardening_status.py`; inventoried in
+`run_all.ASSERTIONS`). A closed row needs a non-empty `progress`. Run against the pre-A.1 ledger (`962f43d0`) it names 5
+rows; at landing, 0. NAMED LIMIT: non-empty is not complete or true.
+
+Mutations (all DETECTED and phase1_admissible in the dev loop):
+- `contract_names_an_identifier_no_code_ever_held`. The planted name is split across two string literals in
+  `tests/mutation_harness.py`: written whole there, it would resolve as current code.
+- `contract_cites_a_commit_git_cannot_resolve`.
+- `closed_row_closes_with_empty_progress`. It plants on `tests/hardening_status.py`'s load path, not into the ledger:
+  the ledger is outside the digest, so a plant there would be DETECTED but not admissible.
+
+Dev loop A: 21 affected mutations DETECTED. Unit suite: 1043 passed.
+
+### B. H-05: §9/§10 on `validate_slots.paths()` (rulings 58-59; `f15e4731`)
+
+**B.1. Emitter first, settled by submission** through all three graders in the hermetic database
+(`local_only/scratch/p2c/emitter_probe.py`):
+
+```text
+mat_g1_na_q1_8 seed 19  correct_answer {'has_error': False, 'correct_value': 17}
+keyed (emit_correct)         {"has_error": false, "correct_value": 17}     {'portal': True, 'lab_v1': True, 'lab_v2': True}
+_emit_wrong as today         {"has_error": false, "correct_value": 18.0}   {'portal': True, 'lab_v1': True, 'lab_v2': True}
+has_error true, value N      {"has_error": true, "correct_value": 17}      {'portal': False, 'lab_v1': False, 'lab_v2': False}
+mat_g1_na_q1_8 seed 8   correct_answer {'has_error': True, 'correct_value': 12}
+_emit_wrong as today         {"has_error": true, "correct_value": 13.0}    {'portal': False, 'lab_v1': False, 'lab_v2': False}
+has_error true, value N      {"has_error": true, "correct_value": 12}      {'portal': True, 'lab_v1': True, 'lab_v2': True}
+```
+
+- On a no-error item the graders score only `has_error`, so the old "wrong" twin was a correct answer.
+  `_perturb_graded_error_answer` now flips `has_error` there.
+- On the same `paths()`, the old emitter reported 244 `grading_refusal_10` findings: 230 of the false shape on 33 lcs.
+  The fixed one reports 14, all real: Lab v1 grades a wrong answer and a malformed submission CORRECT on `mat_g1_mg_q4_4`
+  at student seeds 8, 10, 21, 29 and 39 and at pinned `clock_set` seeds 3 and 29, while the portal and Lab v2 refuse
+  them (content).
+- Proven by `error_detect_wrong_twin_perturbs_an_ungraded_field`.
+
+**B.2. What §10 waits on (ruling 59), measured.**
+
+```text
+3 seeds x 5 lcs:   WALL 5.85s, 54 submit() calls 0.91s (imports dominate)
+40 seeds x 5 lcs:  WALL 11.0s CPU 10.8s, 2193 POSTs, per-quintile mean 3 ms (no growth)
+  same, pre-ce82b256 per-request TestClient: WALL 14.7s CPU 14.4s
+paths(), full tree: real 306.40  user 262.79  sys 34.58   (7,283 samples; CPU-bound)
+```
+
+- On this code, nothing waits.
+- The 49 min at 3% CPU of 2026-10-17 did not reproduce, and its cause is not identified.
+- §10 stays a live serial stage: at 5.1 minutes, ruling 59's parallelisation is not needed.
+
+**B.3. Results on `paths()`.**
+- §9: 7,285 paths, 7,283 rendered (pinned `mcq` on `mat_g2_mg_q4_3` at seeds 17 and 29 refuses), 2,428 visual payloads
+  checked, 0 findings, 57 s.
+- §10: 7,283 graded, 0 mis-gradings, 14 refusal findings; the 2 refused pinned paths are named in its summary.
+- `grader_rejects_correct_answer_tree_wide` is scoped to `--only accept`. The 14 genuine refusals make the full-tree
+  baseline red, and the accept direction it asserts still runs over all 7,283 paths.
+- NAMED LIMITS (docstrings and contract §9/§10 rows): `paths()`'s own reach. A pinned formatter is checked at its three
+  fixed seeds only, and a served-but-unadvertised formatter only where the student path picks it in seeds 1-40.
+  Variants, profiles, interests and experiences are not graded.
+
+Dev loop B: all 14 §9/§10 mutations DETECTED. Unit suite: 1045 passed.
+
+### The A+B chain (`p2cAB` on `f15e4731`; artifacts `1867c7b6`; digest `faf98b4af3ad6ccb`; CERTIFIED)
+
+```text
+END regen EXIT 0 02:48:44 | END benchmark EXIT 0 02:49:07 (shard count 7) | END frontend EXIT 0 02:49:20
+END corpus EXIT 0 03:55:15   286/286 mutations detected.   escaped-plant grep lines: 1 (validate_coverage.py:458)
+shards 0-6 EXIT 0 (03:55:15 -> 07:06:02) | END verify EXIT 0 07:06:02 | END run_all EXIT 2 08:01:27
+  PASS unit_tests (1045 passed, 1 skipped, 2 deselected, 4 warnings in 768.39s (0:12:48))
+  PASS mutation_proof_integrity_8: 286 executed mutation proof(s) verified against the current source/fixture digest
+  PASS assertion_coverage_8: 204/204 harness assertions proven BY EXECUTION (38 discovered in validate_matrix, 166 declared across 25 modules), 0 knowingly unproven
+  PASS contract_prose_identifiers_resolve: 638 backticked name(s) and 4 commit hash(es) in pgen_contract.md resolve: 634 in current code, 4 only in history under backend/tests [...]
+  PASS content_finding_named | PASS finding_class_registry_complete: 204 label(s) classified
+  INTEGRITY: GREEN   CONTENT: 18 label(s)
+PASS tree_state: CERTIFIED   live input digest : faf98b4af3ad6ccb   worktree : clean
+```
+
+H-05 is closed at `1867c7b6` with per-check evidence (`8751a82f`). Every proof it cites is DETECTED and admissible at
+`faf98b4a`.
+
+### Owner rulings 64 and 65 (asked during the A+B chain; recorded verbatim in the plan doc, `3ff10d0c`)
+
+Measuring the premises of rulings 60 and 61 contradicted both, so the session stopped and asked:
+
+- **Ruling 60's premise.** `frontend/src/App.jsx` draws intro BalanceScale and TenFrame with its own inline
+  `vt === ...` branches. It imports `renderVisualInner` but calls it 0 times. So the registered components never
+  render on the intro surface. Practice does serve BalanceScale: 30 student-path renders on 3 lcs through the
+  served-but-unadvertised `balance_scale` route.
+- **Ruling 61's premise.** On the practice side, every served problem passes `apply_formatter` exactly once, and 0 of
+  2,428 visual payloads change after the gate. The only never-validated payloads are the intro surface's: 891 payloads
+  of 29 types; 20 types have no schema, and of the 8 that share a practice schema's name 240 fail it.
+- The first spy patched `adapter.apply_formatter` and saw 0 calls. The orchestrator binds the function by name, so the
+  spy was moved to `orchestrator.apply_formatter`. That was an instrumentation miss, not a finding.
+
+The owner chose the recommended option on both.
+
+### C. H-08 (ruling 64; `c4e5abbd`)
+
+- The frontend corpus also draws every student-path payload at seeds 1-40 whose formatter the lc serves unadvertised:
+  36 cases and 19 types (was 34 and 18). The new cases are `balance_scale:mat_g1_na_q3_1:1` and
+  `table_read:mat_g2_dp_q3_1:2`.
+- Proven by `frontend_served_balance_scale_throws`.
+- TenFrame's disposition gets a new class, `dead-registration`.
+- The 2026-09-18 claim that both components serve the intro surface is corrected in `validate_render.py`,
+  `tests/frontend_suite.py` and contract §12.
+- NAMED LIMIT: App.jsx's inline intro renderer is not executed.
+
+### D. §4 (ruling 65; `c4e5abbd`)
+
+- `VisualSchemaRegistry.validate` raises the named `VisualSchemaViolation`, a `ValueError`.
+- The matrix's `_refused_by_schema` names it `visual_schema_integrity` at every generation site. That includes the two
+  §1C-reverse checks, which until then counted a schema refusal as a correct `ValueError` rejection.
+- The matrix's second layer is retired. Full matrix on the change: 151/151 PASS, 0 failures, §4 executed, both §1H
+  checks PASS, 6 min 18 s.
+- `visual_payload_refused_by_the_adapter_gate` (gate ON) replaces `visual_payload_breaks_schema_behind_disabled_gate`,
+  whose proof file is removed.
+- NAMED LIMIT: intro payloads are never schema-validated.
+
+Dev loop C+D: 89 affected mutations DETECTED. Unit suite: 1050 passed. Renders: 0 changed.
+
+### F. Exit verification (`p2cCD` on `c4e5abbd`)
+
+Run with nothing else on the machine. Before it: §1H applicability and regression both PASS on the full matrix
+(151/151), and the unit suite read 1050 passed.
+
+```text
+$ cat local_only/scratch/p2cCD/chain/progress.log
+END regen EXIT 0 09:16:09 | END benchmark EXIT 0 09:16:32 (shard count from benchmark: 7) | END frontend EXIT 0 09:17:31
+END corpus EXIT 0 10:39:03   287/287 mutations detected.
+escaped-plant grep lines: 1   (validate_coverage.py:459, the benign comment; one line lower than before my comment edit)
+END shard0..shard6 EXIT 0 (10:39:03 -> 13:49:35; 26.6-27.9 min each) | END verify EXIT 0 13:49:36
+END run_all EXIT 2 14:45:05   CHAIN DONE 14:45:05
+$ local_only/scratch/p2cCD/chain/run_all.log
+  PASS unit_tests (1050 passed, 1 skipped, 2 deselected, 4 warnings in 770.82s (0:12:50))
+  PASS render_contract_floor_9: 0 broken renders (floor 0) over validate_slots.paths(): {'paths': 7285, 'rendered': 7283, 'visual_checked': 2428, 'generation_failed': 2}
+  PASS frontend_artifact_fresh_12: digest af81fd104e62; 36 real student-path payload(s)
+  PASS frontend_static_render_12: 19 production visual type(s) executed active and disabled
+  PASS rendered_visual_description_12: 72 descriptions parsed from rendered markup
+  PASS frontend_answer_roundtrip_13: 12 correct UI interactions emitted values accepted by answers_match
+  PASS renderer_registration_disposition_12: all 4 unreachable registration(s) dispositioned (dead-registration: TenFrame; dead-route: Categorize, RuleDiscovery, SortOrder)
+  FAIL grading_refusal_10: 14 submission(s) that must be refused were graded CORRECT
+  PASS grading_contract_floor_10: 0 mis-gradings (floor 0) over 7283 sample(s) on validate_slots.paths(); 2 pinned path(s) refused ...
+  PASS mutation_proof_integrity_8: 287 executed mutation proof(s) verified against the current source/fixture digest
+  PASS assertion_coverage_8: 204/204 harness assertions proven BY EXECUTION (38 discovered in validate_matrix, 166 declared across 25 modules), 0 knowingly unproven (allowlist may only shrink)
+  PASS census: nodes=151 (floor 151) | unit_tests=1051 (floor 635) | mutations=287 (floor 105) | variant_candidates=973 (floor 973)
+  PASS contract_doc_matches_registry
+  PASS operator_doc_covers_registry (47/49 refs, floor 12)
+  PASS contract_prose_identifiers_resolve: 646 backticked name(s) and 4 commit hash(es) in pgen_contract.md resolve: 642 in current code, 4 only in history under backend/tests ['UNREACHABLE_ROUTE_FLOOR', '_REACH_FLOOR', 'printed_hi', 'printed_lo']
+  PASS two_direction_contract_match
+  scheduled=22 completed=11 failed=11 crashed=0 not_run=0 incomplete=0
+  PASS stage_ledger_complete | PASS stage_phase_matches_manifest
+  PASS content_finding_named: every content finding names its lc, a witness seed (or ruling 52's substitute) and its owed build, and every one is printed
+  PASS finding_class_registry_complete: 204 label(s) classified, equal to the §8 inventory
+  INTEGRITY: GREEN (every stage ran to a verdict and no integrity label failed)
+  CONTENT: 18 label(s) reported findings -- the generator work queue
+ALL TESTS: integrity green, CONTENT FINDINGS REMAIN (exit 2).
+$ PYTHONPATH=. .venv/bin/python tests/tree_state.py     (after 1c0ec09a artifacts, eb628e2b intent)
+PASS tree_state: CERTIFIED   live input digest : af81fd104e626bf0   worktree : clean   287 / 7 / 1 / 1 fresh
+$ PYTHONPATH=. .venv/bin/python tests/hardening_status.py     (after 8110c88a)
+PASS hardening_status: 10 H-row(s) valid — 9 closed, 1 out_of_scope
+```
+
+H-08 is closed at `1c0ec09a` with per-check evidence (`8110c88a`). Every frontend proof it cites is DETECTED and
+admissible at `af81fd10`.
+
+| Exit criterion (§6 F) | Result |
+|---|---|
+| one full chain on the final source | `p2cCD` on `c4e5abbd`: every step EXIT 0, run_all EXIT 2 |
+| `run_all` EXIT 0 or 2 with INTEGRITY GREEN | EXIT 2, `INTEGRITY: GREEN` |
+| corpus 0 SURVIVED, 0 INVALID | `287/287 mutations detected.` |
+| `tree_state.py` CERTIFIED | `PASS tree_state: CERTIFIED`, digest `af81fd104e626bf0` |
+| `content_finding_named` PASS | PASS |
+| both ruling-62 gates PASS | `contract_prose_identifiers_resolve` PASS; `hardening_status` PASS with `hardening_closure_evidenced` enforced |
+| every NAMED LIMIT in docstring, contract row and this log | §9/§10, §12, §4, prose gate, closure gate: each above, in its module and in its row |
+| every H-row closed with per-check evidence, or ruled | 9 closed, each with `progress`; H-09 out of scope |
+| the unit suite green after the last commit | see the closing line of this entry |
+
+Content labels at the final run (18; counts parsed from the finding blocks): `carried_judgment_defect_5` 751,
+`count_noun_singular_after_many_1J` 423, `variant_not_exhibited_2L` 420, `stem_review_fail_17` 141,
+`render_hash_order_dependent_18` 81, `carried_capability_defect_6F` 78, `slot_domain_escape_14` 74,
+`attester_packet_refused_2L` 61, `selector_value_unexhibited_15` 58, `formatters_served_are_advertised` 30,
+`stem_clause_unproducible_17` 15, `grading_refusal_10` 14, `formatters_reachable` 6, `hint_sequence_unshown_15` 6,
+`capability_contract` 5, `obligation_routes_reachable` 5, `slot_text_unaccounted_14` 4, `slot_path_refused_14` 1.
+
+### Mistakes of my own, caught before they counted
+
+1. **A file named `--help` in the repo root.** `render_snapshot --help` treated the flag as an output path and wrote a
+   14.5 MB file there. It lay outside every input root, and I removed it before any commit.
+2. **A broken `tests/mutation_harness.py`.** My first edit retiring the §4 mutation cut at `'    ),\n'`, which also
+   matches the tail of `'        ),\n'`, and left half of the old mutation in the file. The harness failed to import
+   before planting anything, and I repaired it before the dev loop. `git grep "planted mutation"` showed only the benign
+   comment.
+3. **A spy on the wrong binding.** The first D measurement patched `adapter.apply_formatter`; the orchestrator imports
+   the function by name, so it saw 0 calls. Re-run on the right binding.
+4. **The prose gate vouching for itself.** My first `validate_prose` docstring quoted a removed name, and later a
+   fabricated prefix. A docstring under an input root makes such a name resolve as current code, so I removed both
+   before landing.
+5. **The handoff's row count.** It named three closed rows without `progress`. Measurement found five; I wrote all five
+   before landing gate (2).
+
+### Content findings (the generators' queue; not mine)
+
+The 18 labels the A+B chain's run_all names. New this session: `grading_refusal_10`, 14 findings, all Lab v1 on
+`mat_g1_mg_q4_4`. Owed: make Lab v1 refuse a wrong answer and a malformed submission on that lc's time items. Also
+noted: `frontend_static_render_12` now executes `table_read` on `mat_g2_dp_q3_1`, a route §11 lists as unreachable;
+that is ruling 57's served-but-unadvertised pair, not a new finding.
