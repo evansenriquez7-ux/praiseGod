@@ -1895,6 +1895,30 @@ MUTATIONS: List[Mutation] = [
         baseline_must_not_contain=["component threw"],
     ),
     Mutation(
+        name="frontend_served_balance_scale_throws",
+        asserts=["frontend_static_render_12"],
+        description=(
+            "Make the registered BalanceScale component throw during server rendering. Until "
+            "2026-10-21 nothing executed it: the corpus came from ADVERTISED formatters only, "
+            "while the student path serves balance_scale unadvertised on mat_g1_na_q3_1, "
+            "mat_g2_na_q3_7 and mat_g3_na_q4_2 (30 renders over validate_slots.paths()), and "
+            "the intro surface draws its own inline branch in App.jsx. Owner ruling 64: the "
+            "corpus draws SERVED formatters too, so this plant must now fail by name."
+        ),
+        edits={
+            "frontend/src/components/VisualSkeletons.jsx": (
+                "export function BalanceScaleInteractive({ params }) {\n",
+                "export function BalanceScaleInteractive({ params }) {\n"
+                "  throw new Error('planted frontend render throw');\n",
+            ),
+        },
+        command=["tests.frontend_suite"],
+        expected_check="§12 (the served BalanceScale component executes without throwing; ruling 64)",
+        expect_output_contains=["FAIL frontend_static_render_12", "component threw",
+                                "BalanceScale"],
+        baseline_must_not_contain=["component threw"],
+    ),
+    Mutation(
         name="frontend_conditional_jump_branch_dropped",
         asserts=["rendered_visual_description_12"],
         description=(
@@ -7059,32 +7083,36 @@ MUTATIONS: List[Mutation] = [
         expect_output_contains=["§1H coverage regression: 1 node(s)", "mat_g1_na_q1_0: stopped exercising ['§4']"],
         baseline_must_not_contain=["stopped exercising"],
     ),
-    # ---- H-02: §4 visual schema, proven as the second layer behind the adapter ---------------
+    # ---- §4 visual schema, proven at the adapter's runtime gate (owner ruling 65) -------------
+    # Owner ruling 65 (2026-10-21) RETIRED `visual_payload_breaks_schema_behind_disabled_gate`:
+    # it planted the adapter's runtime gate OFF to reach a matrix re-check that, measured over
+    # all 7,285 validate_slots.paths() renders, can never fire with the gate on. §4 is proven
+    # at the gate itself instead, with the gate ON.
     Mutation(
-        name="visual_payload_breaks_schema_behind_disabled_gate",
+        name="visual_payload_refused_by_the_adapter_gate",
         asserts=["visual_schema_integrity"],
         description=(
-            "Turn the adapter's runtime contract validation off AND give every NumberLine "
-            "payload a content_type its schema's pattern rejects. Allowlisted since 2026-08-28 "
-            "as SHADOWED: adapter.py validates the same VisualSchemaRegistry at generation, so "
-            "a schema violation raises there and the matrix sees a failed generation, never "
-            "a payload (measured 2026-10-17: nothing after the adapter writes visual_params). "
-            "The matrix check is the second layer; it is proven the way `silent_substitution` "
-            "proves a redundant gate -- with the first layer planted off in the same edit. "
-            "NAMED LIMIT: while the adapter gate stands, this check cannot fire."
+            "Give every NumberLine payload a content_type its schema's pattern rejects, just "
+            "before the adapter's runtime VisualSchemaRegistry.validate -- the gate left ON. "
+            "The adapter must refuse the payload with the named VisualSchemaViolation and the "
+            "matrix must report it as visual_schema_integrity by TYPE (owner ruling 65). The "
+            "plant sits in apply_formatter because every served problem passes it exactly once "
+            "(measured 2026-10-21) and no later step writes visual_params."
         ),
         edits={
             "backend/app/practice_gen/adapter.py": (
                 "    if problem.is_visual and problem.visual_params:\n"
                 "        VisualSchemaRegistry.validate(problem.visual_type, problem.visual_params)\n",
-                "    if problem.is_visual and problem.visual_params and problem.visual_type == \"NumberLine\":\n"
-                "        problem.visual_params[\"content_type\"] = \"planted_unknown\"  # planted mutation: gate off, schema broken\n",
+                "    if problem.visual_type == \"NumberLine\" and problem.visual_params:\n"
+                "        problem.visual_params[\"content_type\"] = \"planted_unknown\"  # planted mutation: payload broken, gate ON\n"
+                "    if problem.is_visual and problem.visual_params:\n"
+                "        VisualSchemaRegistry.validate(problem.visual_type, problem.visual_params)\n",
             )
         },
         command=["backend.app.practice_gen.validation.validate_matrix", "--node", "mat_g1_na_q1_0"],
-        expected_check="§4 visual payload schema (second layer behind the adapter's runtime gate)",
-        expect_output_contains=["visual_schema_integrity && Visual schema validation failed for 'NumberLine'"],
-        baseline_must_not_contain=["Visual schema validation failed"],
+        expected_check="§4 visual payload schema, enforced by the adapter's runtime gate (ruling 65)",
+        expect_output_contains=["visual_schema_integrity && gate refused a 'NumberLine' payload"],
+        baseline_must_not_contain=["gate refused a"],
     ),
 ]
 

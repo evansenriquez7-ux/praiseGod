@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, ValidationError
 from typing import List, Optional, Union, Dict, Any
 
 class BaseVisualParams(BaseModel):
@@ -209,6 +209,22 @@ class FillInTableParams(BaseModel):
                     "'rows': [{'category': str, 'count': int}]} — the stimulus to count",
     )
 
+class VisualSchemaViolation(ValueError):
+    """
+    A visual payload its visual type's schema refuses (or a visual type with no schema).
+
+    Raised by `VisualSchemaRegistry.validate`, which `adapter.apply_formatter` calls on every
+    served visual problem -- the runtime gate that IS §4 on the practice surface (owner
+    ruling 65, 2026-10-21). A named type so a harness can tell this refusal from any other
+    generation failure by TYPE, never by message text. A `ValueError`, as the pydantic
+    `ValidationError` it wraps is, so every caller that caught `ValueError` behaves as before.
+    """
+
+    def __init__(self, visual_type: Any, detail: str) -> None:
+        super().__init__(f"visual payload refused by the {visual_type!r} schema: {detail}")
+        self.visual_type = visual_type
+
+
 class VisualSchemaRegistry:
     """Registry to map visual types to their Pydantic schemas."""
     SCHEMAS = {
@@ -238,5 +254,8 @@ class VisualSchemaRegistry:
     @classmethod
     def validate(cls, visual_type: str, params: Dict[str, Any]):
         if visual_type not in cls.SCHEMAS:
-            raise ValueError(f"No schema defined for visual type: {visual_type}")
-        return cls.SCHEMAS[visual_type](**params)
+            raise VisualSchemaViolation(visual_type, f"No schema defined for visual type: {visual_type}")
+        try:
+            return cls.SCHEMAS[visual_type](**params)
+        except ValidationError as exc:
+            raise VisualSchemaViolation(visual_type, str(exc)) from exc

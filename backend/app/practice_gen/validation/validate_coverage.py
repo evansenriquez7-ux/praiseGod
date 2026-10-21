@@ -142,10 +142,11 @@ ASSERTIONS = (
 # exists to catch -- write the mutation instead.
 UNPROVEN_ASSERTIONS: Dict[str, str] = {
     # ---- §1* validate_matrix -------------------------------------------------------
-    # concept_gating, monotonicity, visual_schema_integrity (proven as the second layer
-    # behind the adapter's runtime gate) and coverage_regression_1H PAID 2026-10-17 (H-02):
-    # distractor_from_an_untaught_concept, log_axis_maps_backwards,
+    # concept_gating, monotonicity, visual_schema_integrity and coverage_regression_1H PAID
+    # 2026-10-17 (H-02): distractor_from_an_untaught_concept, log_axis_maps_backwards,
     # visual_payload_breaks_schema_behind_disabled_gate, visual_check_silently_stops_on_a_node.
+    # visual_schema_integrity is proven at the adapter's runtime gate since 2026-10-21 (owner
+    # ruling 65): visual_payload_refused_by_the_adapter_gate replaced the gate-off mutation.
     # reverse_compatibility_check_crash, reverse_curriculum_gate_check and its _crash PAID
     # 2026-10-17 (H-02) by excluded_variant_raises_wrong_exception and
     # curriculum_gate_lets_variant_through, both measured on mat_g2_mg_q4_3's real path.

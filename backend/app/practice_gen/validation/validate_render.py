@@ -88,23 +88,29 @@ ASSERTIONS = (
 #   non-practice-reachable not reachable from the practice obligation graph, but LIVE on
 #                          another student-facing surface, so the component is not dead
 #                          and deleting it would break that surface.
+#   dead-registration      the visual type IS emitted somewhere, but no surface renders
+#                          THIS registered component (added 2026-10-21, owner ruling 64:
+#                          TenFrame -- practice serves no ten_frame route, and the intro
+#                          surface draws TenFrame with App.jsx's own inline branch, which
+#                          calls renderVisualInner 0 times).
 #
 # Measured 2026-09-18 by execution, not by reading (see the H-08 evidence entry):
 # `generate_intro_content` over all 24 intro nodes at seeds 7/21/42, 0 errors, counting
 # every `visual_type` reachable from the live `/api/matatag/intro/{node_key}` route.
-_DISPOSITION_CLASSES = ("dead-route", "non-practice-reachable")
+_DISPOSITION_CLASSES = ("dead-route", "non-practice-reachable", "dead-registration")
 
 UNREACHABLE_REGISTRATION_DISPOSITIONS: Dict[str, str] = {
-    "BalanceScale": (
-        "non-practice-reachable -- 2026-09-18: fmt_balance_scale emits it, but §11 floors "
-        "`balance_scale` as an unreachable route (advertised on missing_number nodes, which "
-        "refuse every variant it offers). LIVE on the intro surface: 15 payloads on 1 intro "
-        "node, rendered by its own `vt === 'BalanceScale'` branch in App.jsx. Not dead."
-    ),
+    # BalanceScale's entry was removed 2026-10-21 (owner ruling 64): the corpus now draws
+    # served-but-unadvertised formatters too, and the student path serves balance_scale on
+    # 3 lcs, so the registered component is executed. The entry had also said the intro
+    # surface renders it; the intro surface draws its own inline branch instead.
     "TenFrame": (
-        "non-practice-reachable -- 2026-09-18: fmt_ten_frame emits it, but §11 floors "
-        "`ten_frame` as an unreachable route. LIVE on the intro surface: 18 payloads on 1 "
-        "intro node, rendered by its own `vt === 'TenFrame'` branch in App.jsx. Not dead."
+        "dead-registration -- 2026-10-21 (owner ruling 64): fmt_ten_frame emits TenFrame, "
+        "but no practice path serves the ten_frame route (0 renders over "
+        "validate_slots.paths()), and the intro surface (18 TenFrame payloads at seeds "
+        "7/21/42) draws it with App.jsx's own inline `vt === 'TenFrame'` branch -- App.jsx "
+        "calls renderVisualInner 0 times. No surface renders this registered component. "
+        "The 2026-09-18 entry called it live on the intro surface; the code says otherwise."
     ),
     "Categorize": (
         "dead-route -- 2026-09-18: no formatter emits visual_type 'Categorize'; it was "

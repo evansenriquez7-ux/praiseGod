@@ -47,7 +47,7 @@ from backend.app.practice_gen.validation._manifest import DNA_MODULE_MAP, load_d
 from backend.app.practice_gen.validation.validate_vocab import NOT_YET_KNOWN_FORMS, _text_contains_term
 from backend.app.practice_gen.validation.validate_dna import _are_values_equal
 from backend.app.services.scoring import validate_math_answer
-from backend.app.practice_gen.schemas.visuals import VisualSchemaRegistry
+from backend.app.practice_gen.schemas.visuals import VisualSchemaViolation
 
 # §8 inventory: the assertions this module can independently fail on. Each must be
 # proven by a mutation naming it in `Mutation.asserts`, or excused in
@@ -880,7 +880,8 @@ def run_matrix_for_node(node_id: str, fail_fast: bool) -> Tuple[List[Dict[str, A
                         p = run(node_id=node_id, difficulty_profile={axis_name: scalar}, seed=seed, forced_dna=dna_name)
                         generations[scalar].append(p)
                     except Exception as e:
-                        failures.append({
+                        if not _refused_by_schema(failures, dna_name, "unknown", seed, e):
+                          failures.append({
                             "dna": dna_name,
                             "formatter": "unknown",
                             "check": f"generate_scalar_{scalar}",
@@ -1057,7 +1058,8 @@ def run_matrix_for_node(node_id: str, fail_fast: bool) -> Tuple[List[Dict[str, A
                                 seed=seed, forced_dna=dna_name)
                         )
                     except Exception as exc:
-                        failures.append({
+                        if not _refused_by_schema(failures, dna_name, "unknown", seed, exc):
+                          failures.append({
                             "dna": dna_name,
                             "formatter": "unknown",
                             "check": f"reach_generation_{axis_name}",
@@ -1153,7 +1155,8 @@ def run_matrix_for_node(node_id: str, fail_fast: bool) -> Tuple[List[Dict[str, A
                         # Infeasible error rather than a bare RuntimeError.
                         pass
                     except Exception as e:
-                        failures.append({
+                        if not _refused_by_schema(failures, dna_name, "unknown", seed, e):
+                          failures.append({
                             "dna": dna_name,
                             "formatter": "unknown",
                             "check": f"discrete_gen_{axis_name}_{opt_val}",
@@ -1438,27 +1441,21 @@ def run_matrix_for_node(node_id: str, fail_fast: bool) -> Tuple[List[Dict[str, A
                         # model at runtime, not by this stage. Named because a check
                         # described as broader than it is stops the next agent looking.
                         #
-                        # NAMED LIMIT (2026-10-20): `visual_schema_integrity` CANNOT FIRE
-                        # while the adapter's runtime gate stands. adapter.py calls
-                        # VisualSchemaRegistry.validate on every generated problem, so a
-                        # schema-violating payload raises at generation and this loop sees
-                        # a failed generation, never a payload. Its proof,
-                        # `visual_payload_breaks_schema_behind_disabled_gate`, plants that
-                        # adapter call off in the same edit: it proves this second layer
-                        # works when reached, not that it is ever reached. Keep, move or
-                        # remove it is an open owner question (NEXT_AGENT_PROMPT.md §5).
+                        # §4 IS THE ADAPTER'S RUNTIME GATE (owner ruling 65, 2026-10-21).
+                        # `adapter.apply_formatter` validates every served visual payload with
+                        # VisualSchemaRegistry.validate, which raises the named
+                        # VisualSchemaViolation; `_refused_by_schema` reports that refusal as
+                        # `visual_schema_integrity` at every generation site of this matrix.
+                        # The second layer that re-validated `p` here is RETIRED: measured over
+                        # all 7,285 validate_slots.paths() renders, every served problem passes
+                        # the gate exactly once and 0 of 2,428 visual payloads change after it,
+                        # so a re-check of `p` could never fire. A visual problem that reached
+                        # here passed the gate, which is what executing §4 means.
+                        # NAMED LIMIT: the intro surface's payloads (891 at seeds 7/21/42, 29
+                        # visual types) are never schema-validated; App.jsx draws them with its
+                        # own inline renderer (H-08, owner ruling 64).
                         if p.get("is_visual"):
                             executed.add("§4")
-                            try:
-                                VisualSchemaRegistry.validate(p.get("visual_type"), p.get("visual_params"))
-                            except Exception as exc:
-                                failures.append({
-                                    "dna": dna_name,
-                                    "formatter": formatter,
-                                    "check": "visual_schema_integrity",
-                                    "seed": seed,
-                                    "error": f"Visual schema validation failed for '{p.get('visual_type')}': {exc}"
-                                })
 
                         # --- 1E. Answer-key integrity (formula checks) ---
                         if dna.dna_type == "formula" and dna.answer_formula:
@@ -1652,7 +1649,8 @@ def run_matrix_for_node(node_id: str, fail_fast: bool) -> Tuple[List[Dict[str, A
                                 })
 
                     except Exception as e:
-                        failures.append({
+                        if not _refused_by_schema(failures, dna_name, formatter, seed, e):
+                          failures.append({
                             "dna": dna_name,
                             "formatter": formatter,
                             "check": "pipeline_run",
@@ -1681,7 +1679,8 @@ def run_matrix_for_node(node_id: str, fail_fast: bool) -> Tuple[List[Dict[str, A
                                     "error": f"Interest invariance violation: correct answer changed from '{ref_ans}' to '{theme_p['correct_answer']}' under theme '{theme}'."
                                 })
                         except Exception as e:
-                            failures.append({
+                            if not _refused_by_schema(failures, dna_name, formatter, ref_p["seed"], e):
+                              failures.append({
                                 "dna": dna_name,
                                 "formatter": formatter,
                                 "check": "interest_theme_generation",
@@ -1859,6 +1858,11 @@ def run_matrix_for_node(node_id: str, fail_fast: bool) -> Tuple[List[Dict[str, A
                             "seed": 42,
                             "error": f"Boundary violation: requesting excluded variant {var_name}='{excluded_val}' did not raise an error."
                         })
+                    except VisualSchemaViolation as exc:
+                        # NOT a correct rejection (owner ruling 65): the variant generated and
+                        # the adapter's §4 gate refused its payload. Until 2026-10-21 this was a
+                        # pydantic ValidationError, a ValueError, and counted as a pass below.
+                        _refused_by_schema(failures, dna_name, formatter, 42, exc)
                     except ValueError:
                         # Success: correctly rejected the incompatible variant
                         # DISPOSITION: named-failure -- this IS the §1C-reverse contract
@@ -1889,6 +1893,10 @@ def run_matrix_for_node(node_id: str, fail_fast: bool) -> Tuple[List[Dict[str, A
                         "seed": 42,
                         "error": f"Curriculum-gate violation: requesting {var_name}='{excluded_val}' (not yet available at grade={grade}, quarter={quarter}) did not raise an error."
                     })
+                except VisualSchemaViolation as exc:
+                    # NOT the curriculum gate refusing: the adapter's §4 gate refused a payload
+                    # (owner ruling 65); see the reverse-compatibility check above.
+                    _refused_by_schema(failures, dna_name, formatter, 42, exc)
                 except ValueError:
                     # DISPOSITION: named-failure -- the curriculum gate refusing an
                     # unavailable variant is the pass condition; not raising is the
@@ -2294,6 +2302,27 @@ def main() -> int:
     else:
         print(f"\n§1H coverage regression: PASS ({len(_EXECUTED_BY_NODE)} node(s))")
     return code
+
+
+def _refused_by_schema(failures: list, dna_name: str, formatter: Any, seed: Any,
+                       exc: BaseException) -> bool:
+    """
+    Record a generation the adapter's §4 gate refused as `visual_schema_integrity`, by the
+    TYPE of what it raised (owner ruling 65). Every generation site calls this before its own
+    crash label, so a schema refusal is named the same way wherever it surfaces -- and in the
+    §1C-reverse checks it is no longer read as a correct `ValueError` rejection. False for
+    any other exception, which the caller reports under its own label.
+    """
+    if not isinstance(exc, VisualSchemaViolation):
+        return False
+    failures.append({
+        "dna": dna_name,
+        "formatter": formatter,
+        "check": "visual_schema_integrity",
+        "seed": seed,
+        "error": f"The adapter's §4 gate refused a {exc.visual_type!r} payload: {exc}",
+    })
+    return True
 
 
 def _record(report: dict, node_id: str, failures: list, executed: Optional[Set[str]] = None):

@@ -265,7 +265,7 @@ CONTRACT_CHECKS: Dict[str, str] = {
     "§2K": "validate_compat: the portal's batch feed (/practice/{id}/batch) serves exactly what the single-item student path serves, under the route's own default config",
     "§2H": "validate_compat: a competency naming BOTH cases of a dimension must not be bound to one of them — §2G proves bounds are well-formed, this proves they are faithful",
     "§3": "validate_dna: structural checks and difficulty profiles feasibility",
-    "§4": "validate_matrix: VISUAL payload schema validation (recorded only under is_visual, so ~67 of 151 nodes; non-visual response shape rests on the Pydantic model at runtime)",
+    "§4": "adapter runtime gate (VisualSchemaRegistry.validate on every served visual payload), observed by validate_matrix: a refusal is visual_schema_integrity at every generation site, by type (owner ruling 65); recorded only under is_visual, so ~67 of 151 nodes; non-visual response shape rests on the Pydantic model at runtime",
     "§5": "validate_carried PHASE 2 (H6, owner rulings 25/55): the retired §5 judgment records are frozen (carried_records_frozen), and every non-PASS verdict on a record that still replays is a content finding by lc + seed (or ruling 52's substitute) + owed build; validate_judgment's record checks are no longer a gate",
     "§6": "validate_capability PHASE 1: competency requirements declared, cited, covered, and provided — artifact-free, runs with validation_reports/attestation/ absent",
     "§6D": "validate_capability PHASE 1: a capability carried only by a generic textual formatter is not provided",

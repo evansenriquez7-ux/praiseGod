@@ -8,14 +8,20 @@ working-tree input digest used by mutation proofs.
 
 Known limits
 ------------
-* The current practice obligation graph reaches 15 of renderUtils' 20 registrations.
-  The other five are recorded in the artifact, not called covered, and each carries a
-  required disposition in `validate_render.UNREACHABLE_REGISTRATION_DISPOSITIONS`
-  (`renderer_registration_disposition_12`). CORRECTED 2026-09-18: this docstring used to
-  call all five "legacy/dead", which measurement contradicts. Three are dead routes
-  (Categorize, RuleDiscovery, SortOrder -- retired names no formatter emits); TWO are
-  live on the intro surface (BalanceScale 15 payloads, TenFrame 18) and deleting them
-  would break it.
+* The corpus is every reachable practice payload class: one per ADVERTISED obligation
+  (the manifest), plus every student-path payload at `validate_slots.SEEDS` (1-40) whose
+  formatter the lc SERVES without advertising it (owner ruling 64, 2026-10-21). Until then
+  only the manifest fed it, so BalanceScale -- served on the student path through the
+  unadvertised `balance_scale` route on mat_g1_na_q3_1, mat_g2_na_q3_7 and mat_g3_na_q4_2
+  (30 renders over paths(), ruling 57's served-but-unadvertised pairs) -- reached pupils
+  through the registered component and was never executed here.
+* The remaining unreachable registrations are recorded in the artifact, not called covered,
+  and each carries a required disposition in
+  `validate_render.UNREACHABLE_REGISTRATION_DISPOSITIONS` (`renderer_registration_disposition_12`).
+  CORRECTED 2026-10-21: the 2026-09-18 correction called BalanceScale and TenFrame "live on
+  the intro surface". The intro surface does not render the REGISTERED components at all:
+  App.jsx draws them with its own inline branches and calls `renderVisualInner` 0 times.
+  TenFrame is a dead registration (no surface renders it); BalanceScale is now reached.
 * THE INTRO SURFACE IS NOT COVERED BY THIS SUITE AT ALL, and that is the larger hole.
   `/api/matatag/intro/{node_key}` is a live student-facing route serving 24 nodes, and
   its cards are drawn by ~25 inline `vt === '...'` branches in `frontend/src/App.jsx`,
@@ -52,6 +58,18 @@ SCRATCH = ROOT / "local_only" / "scratch" / "frontend_static_render"
 _VALUE_SENSITIVE_CONDITIONALS = {
     "ClockSet": {"period": ("a.m.", "p.m.")},
 }
+
+
+class _ServedPath:
+    """A student-path render whose formatter the lc serves but does not advertise."""
+
+    def __init__(self, node_id: str, dna: Any, formatter: Any) -> None:
+        if not formatter:
+            raise RuntimeError(f"{node_id}: a student-path render carries no formatter_name")
+        self.node_id, self.dna, self.formatter = node_id, dna, formatter
+
+    def key(self) -> str:
+        return f"served|{self.node_id}|{self.formatter}"
 
 
 def _seed(key: str) -> int:
@@ -152,6 +170,19 @@ def build_corpus() -> Dict[str, Any]:
                     forced_dna=obligation.dna,
                 )
                 record_case(obligation, alternate_seed, alternate)
+
+    # SERVED, not only advertised (owner ruling 64, 2026-10-21): every student-path payload
+    # at validate_slots.SEEDS whose formatter is not one of the lc's advertised obligations.
+    from backend.app.practice_gen.registry import get_all_node_ids
+    from backend.app.practice_gen.validation.validate_slots import SEEDS
+
+    advertised = {(o.node_id, o.formatter) for o in triples.values()}
+    for node_id in get_all_node_ids():
+        for seed in SEEDS:
+            problem = run(node_id, seed=seed, is_student_path=True)
+            served = _ServedPath(node_id, problem.get("dna_name"), problem.get("formatter_name"))
+            if (node_id, served.formatter) not in advertised:
+                record_case(served, seed, problem)
 
     for visual_type, fields in _VALUE_SENSITIVE_CONDITIONALS.items():
         for field, expected_values in fields.items():
@@ -271,7 +302,9 @@ def run_suite(report_path: Path = REPORT) -> Dict[str, Any]:
         "unreachable_renderer_registrations": corpus["unreachable_renderer_registrations"],
         "corpus_rule": (
             "one real forced-student-path payload per reachable formatter x conditional-key "
-            "presence/value class x interaction/answer mode class"
+            "presence/value class x interaction/answer mode class, from the advertised "
+            "obligations plus every served-but-unadvertised student-path formatter at "
+            "seeds 1-40 (owner ruling 64)"
         ),
         "answer_roundtrips": emissions,
     }
