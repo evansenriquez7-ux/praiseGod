@@ -221,16 +221,18 @@ def generate_params(
         answer = ", ".join(map(str, sorted(numbers)))
         d1 = ", ".join(map(str, sorted(numbers, reverse=True)))
         
-        shuffles = set()
+        # An insertion-ordered list, not a set: iterating a set of strings follows
+        # PYTHONHASHSEED, so the same seed served a different distractor order in
+        # another process (§18, render_hash_order_dependent_18).
+        shuffles_list: List[str] = []
         for _ in range(50):
             shuf = list(numbers)
             rng.shuffle(shuf)
             shuf_str = ", ".join(map(str, shuf))
-            if shuf_str != answer and shuf_str != d1:
-                shuffles.add(shuf_str)
-            if len(shuffles) >= 2:
+            if shuf_str != answer and shuf_str != d1 and shuf_str not in shuffles_list:
+                shuffles_list.append(shuf_str)
+            if len(shuffles_list) >= 2:
                 break
-        shuffles_list = list(shuffles)
         while len(shuffles_list) < 2:
             shuffles_list.append(fill("{answer} (reversed)", _src=('task_type',), answer=derived(answer)))
             
