@@ -32,6 +32,15 @@ MONTHS_OF_YEAR = [
 DAYS_IN_MONTH = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
 
+# ─── composite scope sentinels (owner ruling 67; see DNA.scope_members) ──────
+_SCOPE_MEMBERS: Dict[str, Dict[str, Any]] = {
+    "task_type": {
+        "elapsed_days_or_weeks": ["elapsed_days", "elapsed_weeks"],
+        "day_and_month_calendar": ["read_day", "read_month", "find_date"],
+        "days_and_months": ["problem_days", "problem_months", "read_day"],
+    },
+}
+
 # ─── param bounds ─────────────────────────────────────────────────────────────
 _PARAM_BOUNDS: Dict[str, Any] = {
     "g1": {
@@ -111,20 +120,23 @@ def generate_params(
     g_key = f"g{max(1, min(grade, 2))}"
     bounds = _PARAM_BOUNDS[g_key]
     task_type = profile.get("task_type", "read_day")
+    # The Lab narrows a sentinel to the members its formatter can show (owner ruling 67).
+    if isinstance(task_type, list):
+        task_type = rng.choice(task_type)
     if task_type == "elapsed_days_or_weeks":
         # registry.py sentinel for "duration... in terms of number of days
         # and/or weeks" (mat_g2_mg_q4_0): the competency names both units,
         # so alternate between them per seed rather than locking to one.
-        task_type = rng.choice(["elapsed_days", "elapsed_weeks"])
+        task_type = rng.choice(_SCOPE_MEMBERS["task_type"]["elapsed_days_or_weeks"])
     elif task_type == "day_and_month_calendar":
         # registry.py sentinel for "Determine the day and month of the
         # year using a calendar" (mat_g1_mg_q4_3): rotate across day-of-week
         # reading, calendar-month reading, and date-lookup.
-        task_type = rng.choice(["read_day", "read_month", "find_date"])
+        task_type = rng.choice(_SCOPE_MEMBERS["task_type"]["day_and_month_calendar"])
     elif task_type == "days_and_months":
         # registry.py sentinel for "Solve problems involving time (...
         # days in a week, and months in a year)" (mat_g1_mg_q4_4):
-        task_type = rng.choice(["problem_days", "problem_months", "read_day"])
+        task_type = rng.choice(_SCOPE_MEMBERS["task_type"]["days_and_months"])
 
     month = rng.randint(bounds["month"][0], bounds["month"][1])
     year  = bounds.get("year", 2025)
@@ -461,8 +473,9 @@ CALENDAR_DNA = DNA(
     answer_formula=None,
     param_bounds=_PARAM_BOUNDS,
     error_patterns=_ERROR_PATTERNS,
-    compatible_formatters=["mcq", "fill_in_blank", "calendar_read"],
+    compatible_formatters=["mcq", "calendar_read"],
     requires_context=False,
     visual_home="Calendar",
     difficulty_axes=_DIFFICULTY_AXES,
+    scope_members=_SCOPE_MEMBERS,
 )

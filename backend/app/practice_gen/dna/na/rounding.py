@@ -254,7 +254,6 @@ ROUNDING_DNA = DNA(
     compatible_formatters=[
         "mcq",
         "cloze",
-        "numeric_input",
         "number_line_read",
     ],
     requires_context=False,

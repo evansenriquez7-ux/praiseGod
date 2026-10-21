@@ -77,12 +77,6 @@ FORMATTER_ROUTES: Dict[str, tuple] = {
         "format_cloze",
         {},
     ),
-    # numeric_input is now an alias for cloze (use context variant instead)
-    "numeric_input": (
-        "backend.app.practice_gen.formatters.textual.fmt_cloze",
-        "format_cloze",
-        {},
-    ),
     "ordering": (
         "backend.app.practice_gen.formatters.textual.fmt_ordering",
         "format_ordering",
@@ -96,12 +90,6 @@ FORMATTER_ROUTES: Dict[str, tuple] = {
     "error_detect": (
         "backend.app.practice_gen.formatters.textual.fmt_error_detect",
         "format_error_detect",
-        {},
-    ),
-    # fill_in_blank → cloze (same sentence-blank approach, different label)
-    "fill_in_blank": (
-        "backend.app.practice_gen.formatters.textual.fmt_cloze",
-        "format_cloze",
         {},
     ),
     # ── Visual – read ─────────────────────────────────────────────────────────
@@ -173,11 +161,6 @@ FORMATTER_ROUTES: Dict[str, tuple] = {
     "shape_board": (
         "backend.app.practice_gen.formatters.visual.fmt_shape_board",
         "format_shape_board",
-        {"interaction_mode": "read", "answer_collection": "mcq"},
-    ),
-    "ten_frame": (
-        "backend.app.practice_gen.formatters.visual.fmt_ten_frame",
-        "format_ten_frame",
         {"interaction_mode": "read", "answer_collection": "mcq"},
     ),
     "balance_scale": (

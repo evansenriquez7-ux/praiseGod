@@ -83,7 +83,6 @@ FORMATTER_NUMERIC_LIMITS: Dict[str, Dict[str, Any]] = {
     "place_value_blocks_set": {"max_val": 10000},
     "array_grid_read": {"max_val": 400},
     "array_grid_set": {"max_val": 400},
-    "ten_frame": {"max_val": 100},
 }
 
 
@@ -156,6 +155,13 @@ CURRICULUM_VARIANT_GATES: Dict[tuple, tuple] = {
     # the task_type must not reach G1 or G2 Q1-Q3.
     ("geometric_lines", "task_type", "explain_difference"): (2, 4),
 
+    # Elapsed time enters at mat_g2_mg_q4_2 ("Solve problems involving elapsed time
+    # (minutes in an hour, hours in a day, days in a week), including timetables"); the
+    # knowledge graph lists 'elapsed time' and 'minute' as NOT_YET_KNOWN at
+    # mat_g1_mg_q4_4. Ungated, a pinned timetable_read there pinned task_type to
+    # elapsed_time and served "how many minutes is the travel time for Bus 1?" to G1.
+    ("time_reading", "task_type", "elapsed_time"): (2, 4),
+
     # Word problems: available from G1Q1 per curriculum ("solve problems given orally or in pictures")
     # No gate entries (all LCs with word_problem context available from Q1)
 }
@@ -211,6 +217,13 @@ def is_variant_available_at(lc: str, variant_name: str, variant_value: str, grad
     if lc == "missing_number" and variant_name == "operation":
         if grade >= 3:
             return variant_value in ("multiplication", "division")
+        elif grade == 2 and quarter >= 3 and variant_value in ("multiplication", "division"):
+            # MATATAG mat_g2_na_q3_7: "Find the missing number in a number sentence
+            # involving multiplication or division by 2, 3, 4, 5, and 10." The DNA served
+            # it through the 'multiplication_division' composite, which this gate never
+            # saw; asked about the composite's members (owner ruling 67), the gate refused
+            # the competency's own operations.
+            return True
         else:
             # "equivalent" (equivalent-expressions task, e.g. mat_g1_na_q3_2)
             # is a G1 addition/subtraction-family variant, not a new
@@ -1240,7 +1253,6 @@ FORMATTER_VARIANT_SUPPORT: Dict[str, Dict[str, Dict[str, List[str]]]] = {
         # count_sequence.
         "mcq":           {"operation": ["identify_name", "compare", "add", "subtract", "add_subtract", "count_sequence", "order"], "fraction_task_mode": ["notation"]},
         "cloze":         {"operation": ["identify_name", "compare", "add", "subtract", "add_subtract", "count_sequence", "order"], "fraction_task_mode": ["notation"]},
-        "numeric_input": {"operation": ["identify_name", "compare", "add", "subtract", "add_subtract", "count_sequence", "order"]},
     },
 
     "money_peso": {

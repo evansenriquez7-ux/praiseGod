@@ -584,7 +584,6 @@ MONEY_PESO_DNA = DNA(
     compatible_formatters=[
         "mcq",
         "cloze",
-        "numeric_input",
         "peso_money_read",
         "peso_money_build",
     ],

@@ -23,6 +23,16 @@ from backend.app.practice_gen.dna.base import (
 from backend.app.practice_gen.slots import E, S, derived, fill
 
 
+# ─── composite scope sentinels (owner ruling 67; see DNA.scope_members) ──────
+# missing_number resolves these by operation-specific logic in generate_params (the
+# composite is a mode there, not a per-seed choice); the table states their members.
+_SCOPE_MEMBERS: Dict[str, Dict[str, Any]] = {
+    "operation": {
+        "addition_subtraction": ["addition", "subtraction"],
+        "multiplication_division": ["multiplication", "division"],
+    },
+}
+
 # ─── param bounds ─────────────────────────────────────────────────────────────
 _PARAM_BOUNDS: Dict[str, Dict[str, Any]] = {
     "g1": {
@@ -180,6 +190,9 @@ def generate_params(
         }
 
     op_axis        = profile.get("operation")
+    # The Lab narrows a sentinel to the members its formatter can show (owner ruling 67).
+    if isinstance(op_axis, list):
+        op_axis = rng.choice(op_axis)
     explicit_op_requested = op_axis is not None
     if op_axis is None:
         op_axis = rng.choice(allowed_ops) if allowed_ops else "addition_subtraction"
@@ -491,11 +504,11 @@ MISSING_NUMBER_DNA = DNA(
     compatible_formatters=[
         "mcq",
         "cloze",
-        "numeric_input",
         "true_false",
         "balance_scale",
     ],
     requires_context=True,
     visual_home="BalanceScale",
     difficulty_axes=_DIFFICULTY_AXES,
+    scope_members=_SCOPE_MEMBERS,
 )

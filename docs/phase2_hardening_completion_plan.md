@@ -1907,6 +1907,83 @@ that points at it break every time the section is refreshed.
 >     H-08/H-11." Rejected: validating intro payloads against practice schemas (240 content findings that may be
 >     contract mismatches); building intro schemas; keeping the second layer.
 >
+> **Owner rulings recorded 2026-10-21 (66-67), binding.** Asked by the generator-work session that took `run_all`
+> toward exit 0 (Claude Opus 5.5), while clearing §2C `formatters_served_are_advertised` (ruling 57). Both questions
+> asked together; the owner chose the recommended option on both. The answer chosen is quoted verbatim; the option
+> text follows.
+>
+> 66. **mat_g1_na_q1_9 and mat_g1_na_q2_6: pictured items are "problems given in pictures"** (owner, 2026-10-21).
+>     Measured over student seeds 1-40: number_bond / number_line_read / number_line_set served on 19 and 16 seeds;
+>     the registry binds context='word_problem' but addition's putting_together/counting_up branches return
+>     context 'pure', so 0 of 40 renders on either lc carry it. Chosen: "Yes, advertise them (Recommended)" -- "Under
+>     R-2 the picture arm is satisfied by number bonds and number lines. Bind context as ['word_problem','pure'] so
+>     the Lab can serve these formatters with context narrowed to 'pure'; the 6 pairs become advertised and are then
+>     validated by §1C/§11/§14/§15." Rejected: stop serving them; advertise and also build story problems in those
+>     branches.
+> 67. **A composite scope sentinel is expanded through one table, on both paths** (owner, 2026-10-21). Measured: the
+>     other 24 served-but-unadvertised pairs (14 lcs) share one cause -- a registry scope sentinel the DNA expands
+>     at generation; the student path checks the expanded value, the explicit/Lab path checks the sentinel literally
+>     and refuses, so the exclusion regen never advertises the pair. Chosen: "One expansion table (Recommended)" --
+>     "Each DNA declares its sentinel→members table once and its own resolution reads that table (student-path renders
+>     unchanged byte for byte). The orchestrator's explicit path expands a sentinel through the same table and narrows
+>     to the members the formatter supports, as it already does for list-valued scopes. All 24 pairs become advertised,
+>     and new grades get the same rule." Rejected: a student-path guard that serves only advertised formatters.
+>
+> **Owner rulings recorded 2026-10-21 (68-69), binding.** Asked by the same session after two harness blind spots
+> were found by execution while clearing §2C; both asked together; the owner chose the recommended option on both.
+>
+> 68. **§1D matches the inflected forms of a NOT_YET_KNOWN term** (owner, 2026-10-21; authorises a harness edit in
+>     this generator session). Measured: `validate_vocab._text_contains_term` (also read by validate_matrix) matches
+>     whole words only, so 'minute' does not match 'minutes'; over student seeds 1-40 (question + hints) 298 hits on
+>     8 lcs -- real on 6 (minutes: mat_g1_mg_q4_0 40, mat_g1_mg_q4_4 11; digits: mat_g1_na_q1_7 40, q1_9 33, q1_8 22;
+>     sides: mat_g1_na_q1_8 10; centavos: mat_g1_na_q4_3 40, "centavos can be written as a decimal"), false on 3
+>     ('points' as a verb). Chosen: "Fix the gate now (Recommended)" -- "You authorise a harness edit in this
+>     session as its own commit: §1D also matches the inflected forms (-s/-es) of every NOT_YET_KNOWN term and its
+>     synonyms, proven by a new mutation caught by name, with the contract row and evidence log updated. The real
+>     hits become content findings by lc + seed, which I then fix in the generators. Verb-sense collisions like
+>     'points' are written as a NAMED LIMIT (or handled by a reviewed exemption list)." Rejected: fix content only
+>     and log the gap; leave both.
+> 69. **§2C `formatters_reachable` covers single-formatter lcs** (owner, 2026-10-21). Measured: `validate_compat`
+>     skips any lc advertising fewer than 2 formatters, which hid mat_g1_mg_q2_1 (advertised only ruler_measure,
+>     which the student path never served). Chosen: "Remove the skip now (Recommended)" -- "Same harness commit as
+>     above: the check also covers single-formatter lcs, proven by a mutation on a single-formatter lc, with the
+>     contract row updated. Measured before the edit and after, so any new finding is reported by name." Rejected:
+>     a NAMED LIMIT only.
+> 70. **`formatter_refused_at_node` asks what the orchestrator asks** (owner, 2026-10-21; authorises the harness
+>     edit and the Q-B re-point it needs). Measured after ruling 67: the predicate (read by §1C-reverse, the §11
+>     obligation manifest and `lab_portal_equivalence`) and the orchestrator disagreed on 28 routes -- 26 the
+>     predicate called refused that the orchestrator serves and advertises (a composite sentinel compared
+>     literally), 2 it called obligations that the orchestrator refuses (mat_g1_mg_q4_4 time_reading/cloze and
+>     /mcq: caps task_type=['elapsed_time'], gated to G2 Q4). Chosen: "Authorise, read the DNA table
+>     (Recommended)" -- "In the same harness commit as rulings 68-69: the predicate expands a sentinel through the
+>     DNA's own scope_members table (no re-derived copy), keeps ANY-overlap, and takes the node's grade/quarter to
+>     refuse a formatter whose caps on an undecided axis are all curriculum-unreached. Call sites pass node
+>     grade/quarter; the 5612 anchor is re-pointed at the changed line and the mutation is re-proven by name. Before/
+>     after obligation counts are measured and pinned counts in test_obligation_executor.py updated only after
+>     confirming the new routes are served." Rejected: avoiding the harness edit (§2C stays red until a harness
+>     session).
+> 71. **The three dead practice routes are deregistered** (owner, 2026-10-21; settles the curriculum question the
+>     2026-09-12 evidence entry left open). Measured after ruling 67: §11 `obligation_routes_reachable` names 3 (was
+>     5) -- numeric_input (declared by 16 DNAs, omitted from COMPATIBILITY, 0 lcs), fill_in_blank the route
+>     (time_reading, calendar; omitted from COMPATIBILITY; 0 lcs), ten_frame (no DNA; 0 practice renders, ruling 64);
+>     no G1-3 competency names a ten frame or a separate numeric-entry presentation. Chosen: "Deregister all three
+>     (Recommended)" -- "Remove the three entries from adapter.FORMATTER_ROUTES (practice routes only; the
+>     fill_in_blank answer_collection value, the formatter modules and intro_gen's ten frames are untouched) and drop
+>     numeric_input/fill_in_blank from the DNA-level compatible_formatters lists that COMPATIBILITY already omits. A
+>     later grade whose competency needs one re-registers it with a DNA. Unit tests that call these routes directly
+>     are fixed or report their failure to you." Rejected: wiring numeric_input in; leaving them as findings.
+> 72. **Every predicate rejection is executed: a gate at zero** (owner, 2026-10-21; harness work). Measured: ruling
+>     70's curriculum branch is provable by an existing check (`lab_portal_equivalence`), its sentinel-expansion
+>     branch by none -- a predicate that wrongly refuses an advertised, served route only narrows what §1 and §11
+>     sweep, and nothing executes a rejection; the predicate rejects 3 advertised routes (mat_g1_mg_q4_4
+>     time_reading/cloze and /mcq; mat_g2_na_q2_2 addition/number_line_read) and production refuses all 3 at seeds
+>     3, 17 and 29. Chosen: "Build it at zero (Recommended)" -- "Add an INTEGRITY check to §11
+>     (validate_obligations): every FORMATTER_VARIANT_SUPPORT rejection is executed with forced_dna at seeds 3, 17,
+>     29 and must be refused by production; a served rejection fails by (lc, dna, formatter, seed). Proven by a
+>     mutation that makes the predicate compare sentinels literally again (caught on mat_g1_na_q1_7
+>     addition/number_bond). Its run-all stub, contract row and evidence entry included (ruling 52 naming)."
+>     Rejected: a NAMED LIMIT only.
+>
 > **Owner rulings recorded 2026-09-22, binding on the next session:**
 >
 > 1. **The medium test.** When a clause names a medium, decide from the competency's grammar

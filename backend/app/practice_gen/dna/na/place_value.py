@@ -31,6 +31,11 @@ PLACE_NAMES  = ["ones", "tens", "hundreds", "thousands"]
 PLACE_VALUES = [1, 10, 100, 1000]
 
 
+# ─── composite scope sentinels (owner ruling 67; see DNA.scope_members) ──────
+_SCOPE_MEMBERS: Dict[str, Dict[str, Any]] = {
+    "task_type": {"any_place_value_skill": ["identify_place", "identify_value", "identify_digit"]},
+}
+
 # ─── param bounds ─────────────────────────────────────────────────────────────
 # target_digit_position is 0-indexed from the right (0=ones, 1=tens, …)
 _PARAM_BOUNDS: Dict[str, Dict[str, Any]] = {
@@ -162,6 +167,9 @@ def generate_params(
     # Map difficulty axes to constraints
     digit_count_level = profile.get("digit_count", "2_digit")
     task_type         = profile.get("task_type", "identify_place")
+    # The Lab narrows a sentinel to the members its formatter can show (owner ruling 67).
+    if isinstance(task_type, list):
+        task_type = rng.choice(task_type)
     if task_type == "any_place_value_skill":
         # Composite scope value (registry.py binds this for competencies
         # that explicitly name all three sub-skills: place-value naming,
@@ -169,7 +177,7 @@ def generate_params(
         # generation seed, same pattern as missing_number.py's
         # "addition_subtraction" and patterns.py's
         # "increasing_or_decreasing" composite scope values.
-        task_type = rng.choice(["identify_place", "identify_value", "identify_digit"])
+        task_type = rng.choice(_SCOPE_MEMBERS["task_type"]["any_place_value_skill"])
     include_zeros     = profile.get("include_zeros", "no_zeros") == "with_zeros"
 
     # Override range when digit_count axis is explicit
@@ -452,7 +460,6 @@ PLACE_VALUE_DNA = DNA(
     compatible_formatters=[
         "mcq",
         "cloze",
-        "numeric_input",
         "true_false",
         "place_value_blocks_read",
         "place_value_blocks_set",
@@ -460,4 +467,5 @@ PLACE_VALUE_DNA = DNA(
     requires_context=False,
     visual_home="PlaceValueBlocks",
     difficulty_axes=_DIFFICULTY_AXES,
+    scope_members=_SCOPE_MEMBERS,
 )

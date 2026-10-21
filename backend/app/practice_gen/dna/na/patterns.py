@@ -641,7 +641,6 @@ PATTERNS_DNA = DNA(
     compatible_formatters=[
         "mcq",
         "cloze",
-        "numeric_input",
         "pattern_sequence",
         # "fill_in_table" removed: that formatter is a categorical
         # count table (categories + counts, e.g. for pictographs) --

@@ -227,10 +227,19 @@ def generate_context(
                 # Verified at the DNA rather than at this function's output: the
                 # orchestrator's narrowing looked correct on the profile it
                 # passed and was silently undone one frame later.
+                #
+                # A composite SENTINEL bound narrows the same way, as the set of its
+                # members (owner ruling 67): the Lab v2 route serves a pinned formatter on
+                # the student path, so on mat_g1_mg_q4_4 the orchestrator's
+                # task_type=['read_day'] for calendar_read was replaced here by
+                # 'days_and_months', the DNA drew 'problem_days', and the formatter raised
+                # KeyError 'correct_duration' (§2 lab_portal_equivalence).
                 _incoming = profile_to_use.get(dim)
-                if (isinstance(bound_val, list)
+                _bound_members = (bound_val if isinstance(bound_val, list)
+                                  else dna.expand_scope(dim, bound_val, grade))
+                if (_bound_members is not None
                         and isinstance(_incoming, (list, tuple)) and _incoming
-                        and {str(v) for v in _incoming} <= {str(b) for b in bound_val}):
+                        and {str(v) for v in _incoming} <= {str(b) for b in _bound_members}):
                     profile_to_use[dim] = list(_incoming)
                 else:
                     profile_to_use[dim] = bound_val

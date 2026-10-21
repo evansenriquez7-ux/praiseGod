@@ -28,6 +28,11 @@ from backend.app.practice_gen.dna.base import (
 )
 
 
+# ─── composite scope sentinels (owner ruling 67; see DNA.scope_members) ──────
+_SCOPE_MEMBERS: Dict[str, Dict[str, Any]] = {
+    "structure": {"divisor_or_dividend_unknown": ["divisor_unknown", "dividend_unknown"]},
+}
+
 # ─── param bounds ─────────────────────────────────────────────────────────────
 # a = dividend, b = divisor (always 1-digit, from allowed tables)
 _PARAM_BOUNDS: Dict[str, Dict[str, Any]] = {
@@ -199,11 +204,15 @@ def generate_params(
     rem_level    = extract_discrete_level(profile, "remainder", ["none", "with_remainder"], "none")
     table_level  = extract_discrete_level(profile, "table", ["2_3_4_5_10", "6_7_8_9", "one_digit_2_9"], "2_3_4_5_10")
     structure    = profile.get("structure")
+    # The Lab narrows a sentinel to the members its formatter can show (owner ruling 67).
+    # A list must be resolved here: extract_discrete_level below returns its default for one.
+    if isinstance(structure, list):
+        structure = rng.choice(structure)
     if structure == "divisor_or_dividend_unknown":
         # "Find the missing number in a ... sentence" (mat_g3_na_q4_2/
         # mat_g2_na_q3_7): the missing number can be in ANY position --
         # alternate between divisor_unknown and dividend_unknown.
-        structure = rng.choice(["divisor_unknown", "dividend_unknown"])
+        structure = rng.choice(_SCOPE_MEMBERS["structure"]["divisor_or_dividend_unknown"])
     elif structure not in ("result_unknown", "divisor_unknown", "dividend_unknown"):
         structure = extract_discrete_level(profile, "structure", ["result_unknown", "divisor_unknown", "dividend_unknown"], "result_unknown")
     context      = extract_discrete_level(profile, "context", ["pure", "word_problem"], "pure")
@@ -694,7 +703,6 @@ DIVISION_DNA = DNA(
     compatible_formatters=[
         "mcq",
         "cloze",
-        "numeric_input",
         "ordering",
         "true_false",
         "error_detect",
@@ -704,4 +712,5 @@ DIVISION_DNA = DNA(
     requires_context=True,
     visual_home="ArrayGrid",
     difficulty_axes=_DIFFICULTY_AXES,
+    scope_members=_SCOPE_MEMBERS,
 )

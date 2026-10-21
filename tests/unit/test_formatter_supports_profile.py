@@ -249,22 +249,28 @@ class TestListValuedVariantScopes:
         """
         The end-to-end consequence, pinned by node id: these are the pairs the
         membership bug excluded even though the formatter supports every member of
-        the node's scope. Excludes the pairs that are legitimately refused --
-        mat_g3_na_q3_4's arrays (no 'two_step') and q1_9's number_bond/number_line_*
-        (no 'counting_up' or no 'putting_together') -- so a regression that simply
+        the node's scope. Excludes the pair that is legitimately refused --
+        mat_g3_na_q3_4's arrays (no 'two_step') -- so a regression that simply
         widened everything would fail this too.
+
+        MOVED 2026-10-21 (owner ruling 66): q1_9's and q2_6's number_bond/number_line_*
+        were pinned refused here. Under ANY-overlap (2026-09-19) task_type no longer
+        refused them; what did was context='word_problem' against their caps ('pure').
+        Ruling 66 binds context=['word_problem', 'pure'] for "given orally or in
+        pictures" (a pictured item is a problem given in pictures, R-2), so the pairs
+        are advertised and owed here.
         """
         from backend.app.practice_gen.registry import get_node_formatters
         expected = {
-            "mat_g1_na_q1_9": {"cloze", "emoji_pictorial", "error_detect", "true_false"},
-            "mat_g1_na_q2_6": {"cloze", "emoji_pictorial", "error_detect", "true_false"},
+            "mat_g1_na_q1_9": {"cloze", "emoji_pictorial", "error_detect", "true_false",
+                               "number_bond", "number_line_read", "number_line_set"},
+            "mat_g1_na_q2_6": {"cloze", "emoji_pictorial", "error_detect", "true_false",
+                               "number_bond", "number_line_read", "number_line_set"},
             "mat_g2_na_q3_1": {"array_grid_read", "array_grid_set", "cloze",
                                "error_detect", "true_false"},
             "mat_g3_na_q3_4": {"cloze", "error_detect", "true_false"},
         }
         still_refused = {
-            "mat_g1_na_q1_9": {"number_bond", "number_line_read", "number_line_set"},
-            "mat_g1_na_q2_6": {"number_bond", "number_line_read", "number_line_set"},
             "mat_g3_na_q3_4": {"array_grid_read", "array_grid_set"},
         }
         # Owner ruling 15 (2026-10-02) composes text formatters AWAY from nodes whose

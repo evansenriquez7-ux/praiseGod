@@ -986,7 +986,6 @@ SUBTRACTION_DNA = DNA(
     compatible_formatters=[
         "mcq",
         "cloze",
-        "numeric_input",
         "ordering",
         "true_false",
         "error_detect",

@@ -42,6 +42,18 @@ _PARAM_BOUNDS: Dict[str, Dict[str, Any]] = {
 }
 
 
+# ─── composite scope sentinels (owner ruling 67; see DNA.scope_members) ──────
+# "properties" is grade-gated: G1 names the zero identity and commutativity, G2 adds
+# associativity ("changing the grouping of the addends"), which is not a G1 concept.
+_SCOPE_MEMBERS: Dict[str, Dict[str, Any]] = {
+    "task_type": {
+        "models_strategies": ["counting_up", "putting_together"],
+        "properties": lambda grade: (["zero_identity", "commutative"]
+                                     + (["associative"] if grade >= 2 else [])),
+    },
+}
+
+
 # ─── error patterns ───────────────────────────────────────────────────────────
 _ERROR_PATTERNS: List[ErrorPattern] = [
     ErrorPattern(
@@ -360,6 +372,16 @@ def generate_params(
 
     # Contextual variants
     context = profile.get("context", "pure")
+    # A competency can bind context to BOTH values (registry.py, owner ruling 66:
+    # "given orally or in pictures" admits a story or a picture), and the Lab narrows
+    # that list to what its formatter can show. Resolved per seed on its own stream,
+    # so binding a list does not move `rng` and change every other draw.
+    if isinstance(context, (list, tuple)):
+        if not context:
+            raise ValueError(
+                f"generate_params (addition): empty context scope (grade={grade}, seed={seed})."
+            )
+        context = random.Random(seed).choice(list(context))
 
     # Since this DNA specifically maps to the basic addition competency
     # (result unknown), we only use the default structure.
@@ -399,7 +421,7 @@ def generate_params(
         task_type = task_type[rng.randrange(len(task_type))]
 
     if task_type == "models_strategies":
-        task_type = rng.choice(["counting_up", "putting_together"])
+        task_type = rng.choice(_SCOPE_MEMBERS["task_type"]["models_strategies"])
 
     if task_type == "properties":
         # The registry binds this sentinel for the two "properties of addition"
@@ -413,9 +435,7 @@ def generate_params(
         # is not a G1 concept -- the associative branch below already refuses
         # grade < 2, so offering it here would silently fall through to plain
         # addition and reintroduce exactly the defect this fixes.
-        property_tasks = ["zero_identity", "commutative"]
-        if grade >= 2:
-            property_tasks.append("associative")
+        property_tasks = _SCOPE_MEMBERS["task_type"]["properties"](grade)
         task_type = property_tasks[rng.randrange(len(property_tasks))]
 
     def _different_addend(value: int, lo: int = 0, hi: int = 0) -> int:
@@ -1204,7 +1224,6 @@ ADDITION_DNA = DNA(
     compatible_formatters=[
         "mcq",
         "cloze",
-        "numeric_input",
         "ordering",
         "true_false",
         "error_detect",
@@ -1216,4 +1235,5 @@ ADDITION_DNA = DNA(
     requires_context=True,
     visual_home="NumberLine",
     difficulty_axes=_DIFFICULTY_AXES,
+    scope_members=_SCOPE_MEMBERS,
 )

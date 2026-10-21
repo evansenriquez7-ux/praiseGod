@@ -19,6 +19,11 @@ from backend.app.practice_gen.dna.base import (
 from backend.app.practice_gen.slots import E, R, S, derived, fill, join
 
 
+# ─── composite scope sentinels (owner ruling 67; see DNA.scope_members) ──────
+_SCOPE_MEMBERS: Dict[str, Dict[str, Any]] = {
+    "task_type": {"find_area_or_missing_dimension": ["find_area", "find_missing_dimension"]},
+}
+
 # ─── param bounds ─────────────────────────────────────────────────────────────
 _PARAM_BOUNDS: Dict[str, Dict[str, Any]] = {
     # Minimum side is 2, not 1: a 1x1 square has an area numerically equal to its
@@ -247,8 +252,11 @@ def generate_params(
     # computes bounds once per node; resolving the choice there would freeze every
     # seed to one task forever. Resolved here against this call's own rng so the
     # split is deterministic per seed.
+    if isinstance(task_type, list):
+        # The Lab narrows a sentinel to the members its formatter can show (owner ruling 67).
+        task_type = rng.choice(task_type)
     if task_type == "find_area_or_missing_dimension":
-        task_type = rng.choice(["find_area", "find_missing_dimension"])
+        task_type = rng.choice(_SCOPE_MEMBERS["task_type"]["find_area_or_missing_dimension"])
 
     context   = profile.get("context", "pure")
     scalar    = float(profile.get("difficulty_scalar", profile.get("number_difficulty", 0.5)))
@@ -780,8 +788,9 @@ AREA_DNA = DNA(
     answer_formula="answer",
     param_bounds=_PARAM_BOUNDS,
     error_patterns=_ERROR_PATTERNS,
-    compatible_formatters=["mcq", "cloze", "numeric_input", "grid_area"],
+    compatible_formatters=["mcq", "cloze", "grid_area"],
     requires_context=True,
     visual_home="GridArea",
     difficulty_axes=_DIFFICULTY_AXES,
+    scope_members=_SCOPE_MEMBERS,
 )

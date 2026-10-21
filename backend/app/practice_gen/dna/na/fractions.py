@@ -703,7 +703,6 @@ FRACTIONS_DNA = DNA(
     compatible_formatters=[
         "mcq",
         "cloze",
-        "numeric_input",
         "fraction_model_read",
         "fraction_shade",
         # "ordering" is NOT listed here even though fractions.py has a

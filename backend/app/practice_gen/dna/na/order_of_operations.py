@@ -267,7 +267,6 @@ ORDER_OF_OPERATIONS_DNA = DNA(
     compatible_formatters=[
         "mcq",
         "cloze",
-        "numeric_input",
     ],
     requires_context=False,
     visual_home=None,

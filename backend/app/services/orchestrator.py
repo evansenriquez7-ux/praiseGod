@@ -184,9 +184,32 @@ class PracticeOrchestrator:
                             if str(v) != str(bound_val):
                                 raise ValueError(f"Boundary violation: requesting out-of-bounds discrete variant {k}='{v}' on non-student path.")
 
+        _bound_injected = set()      # keys filled from the PRIMARY concept's bounds just below
         for k, v in competency_bounds.items():
             if not isinstance(v, tuple) and k not in local_difficulty_profile:
                 local_difficulty_profile[k] = v
+                _bound_injected.add(k)
+
+        def _own_profile(d: str):
+            """The profile and competency bounds DNA `d` is judged against when a formatter
+            is named: `d`'s OWN discrete bounds in place of the primary concept's.
+
+            Competency bounds are per (lc, DNA), but the profile above is filled from the
+            primary concept's only. On mat_g1_mg_q4_4 (time_reading, calendar) that put
+            time_reading's context='word_problem' in front of `calendar`, which declares no
+            context axis, so a named formatter refused calendar while the student path
+            served it; and calendar's own sentinel 'days_and_months' was never in the
+            profile to narrow (§2C formatters_served_are_advertised, owner ruling 67).
+            Used only where a formatter is named, so the student path is unchanged.
+            """
+            if d == primary_concept:
+                return local_difficulty_profile, competency_bounds
+            own = get_node_competency_bounds(node_id, d)
+            prof = {k: v for k, v in local_difficulty_profile.items() if k not in _bound_injected}
+            for k, v in own.items():
+                if not isinstance(v, tuple) and k not in prof:
+                    prof[k] = v
+            return prof, own
 
         # Single source of truth for normalizing scalars (0.0-1.0) into proper dimension values
         axes = get_axes_for_concept(primary_concept)
@@ -383,7 +406,8 @@ class PracticeOrchestrator:
                         break
             if dna_compatible and formatter:
                 dim_names = {axis["name"] for axis in get_axes_for_concept(d)}
-                for var_name, var_val in local_difficulty_profile.items():
+                d_profile, d_bounds = _own_profile(d)
+                for var_name, var_val in d_profile.items():
                     if var_name in dim_names:
                         continue  # Skip difficulty dimensions
                     
@@ -421,7 +445,7 @@ class PracticeOrchestrator:
                         # sending operation='add' to `fractions` at G1Q4) is still
                         # checked, so a sibling DNA can serve the request rather
                         # than the pipeline raising further downstream.
-                        bound_val = competency_bounds.get(var_name)
+                        bound_val = d_bounds.get(var_name)
                         is_registry_scope = (
                             bound_val is not None
                             and str(var_val) == str(bound_val)
@@ -429,6 +453,19 @@ class PracticeOrchestrator:
                         )
                         if is_registry_scope and not explicitly_restricted:
                             continue
+                        # A composite sentinel the DNA expands per seed is asked as the
+                        # set of its members (owner ruling 67), through the table the
+                        # DNA's own resolution reads. Compared literally, it is supported
+                        # by no formatter that restricts the axis, so this path refused
+                        # pairs the student path serves -- it checks the EXPANDED value
+                        # -- and 30 such pairs were never advertised (§2C). Expanded even
+                        # where a formatter's caps list the sentinel itself
+                        # (ruler_measure lists 'compare_length_or_distance'): the DNA
+                        # never hands the formatter the sentinel, only a member, and the
+                        # student path refuses a member the caps omit.
+                        _members = _get_dna_instance(d).expand_scope(var_name, var_val, _node_grade)
+                        if _members is not None:
+                            var_val = _members
                         # A competency naming SEVERAL values of one variant binds the
                         # list of them (registry._parse_competency_bounds: counting's
                         # `direction`, fractions' `fraction_model`, multiplication's
@@ -473,6 +510,35 @@ class PracticeOrchestrator:
                         if var_name == "context" and var_val != "pure":
                             dna_compatible = False
                             break
+                        # An axis the formatter RESTRICTS that VARIANTS_BY_DNA does not
+                        # declare. The student path's filter checks it (on the resolved
+                        # value) and refuses; this path skipped it and served the pair,
+                        # so mat_g3_na_q4_0 advertised array_grid_read -- caps
+                        # task_type=['find_quotient'] -- for task_type=['number_line_jumps',
+                        # 'inverse_of_multiplication'] and rendered quotient arrays the
+                        # competency does not name, and no student seed ever served it
+                        # (§2C formatters_reachable). Same rule, asked of the bound: does
+                        # the formatter show at least one value it names?
+                        _caps_vals = (FORMATTER_VARIANT_SUPPORT.get(d, {}).get(formatter) or {}).get(var_name)
+                        if isinstance(_caps_vals, list) and _caps_vals and var_val is not None:
+                            _vals = (_get_dna_instance(d).expand_scope(var_name, var_val, _node_grade)
+                                     or (list(var_val) if isinstance(var_val, (list, tuple)) else [var_val]))
+                            if not any(str(v) in {str(c) for c in _caps_vals} for v in _vals):
+                                dna_compatible = False
+                                break
+                # An axis the formatter restricts and nothing has decided gets pinned to
+                # one of the caps' values further down -- but only to a value the
+                # curriculum has reached here. When it has reached none, the formatter
+                # cannot serve this DNA at this node: time_reading's timetable_read, cloze
+                # and mcq draw only task_type='elapsed_time' (G2 Q4), and at
+                # mat_g1_mg_q4_4 they served G2 elapsed-time items or raised.
+                if dna_compatible:
+                    for _cn, _cv in (FORMATTER_VARIANT_SUPPORT.get(d, {}).get(formatter) or {}).items():
+                        if (isinstance(_cv, list) and _cv and d_profile.get(_cn) is None
+                                and not any(is_variant_available_at(d, _cn, str(v), _node_grade, _node_quarter)
+                                            for v in _cv)):
+                            dna_compatible = False
+                            break
             if not dna_compatible:
                 continue
 
@@ -487,6 +553,9 @@ class PracticeOrchestrator:
 
         dna_name = rng.choice(valid_dnas)
         dna = _get_dna_instance(dna_name)
+        if formatter and dna_name != primary_concept:
+            # Generate from the profile this DNA was admitted on (see _own_profile).
+            local_difficulty_profile = dict(_own_profile(dna_name)[0])
 
         if not formatter and allowed_formatters and len(allowed_formatters) == 1:
             formatter = allowed_formatters[0]
@@ -505,9 +574,17 @@ class PracticeOrchestrator:
         # provision honest instead of quietly dropping half an LC.
         if formatter:
             for _var_name, _var_val in list(local_difficulty_profile.items()):
+                # A composite sentinel narrows exactly like a list of its members
+                # (owner ruling 67); left whole when the formatter shows them all.
+                _members = dna.expand_scope(_var_name, _var_val, _node_grade)
+                if _members is not None:
+                    _var_val = _members
                 if not isinstance(_var_val, (list, tuple)):
                     continue
-                if VARIANTS_BY_DNA.get(dna_name, {}).get(_var_name) is None:
+                # An undeclared axis the formatter restricts narrows too (see the
+                # candidate filter above); any other undeclared axis is left alone.
+                if (VARIANTS_BY_DNA.get(dna_name, {}).get(_var_name) is None
+                        and not (FORMATTER_VARIANT_SUPPORT.get(dna_name, {}).get(formatter) or {}).get(_var_name)):
                     continue          # not a declared variant axis; e.g. skip_pool
                 _supported = [
                     v for v in _var_val
@@ -537,8 +614,21 @@ class PracticeOrchestrator:
                     # Pinning an UNDECIDED axis is not the silent substitution §1C-reverse
                     # forbids: a value the competency actually names stays in the profile
                     # and is narrowed, not replaced, by the list-valued block above.
+                    #
+                    # Only values the curriculum has reached at this node are pinned. The
+                    # caps list what the formatter can draw, not what the grade has been
+                    # taught: on mat_g2_mg_q4_3 mcq pinned geometric_lines'
+                    # task_type='draw_construct' (gated to G3 Q1) and the render raised
+                    # (§14 slot_path_refused_14, seeds 17 and 29); on mat_g1_mg_q4_4
+                    # cloze/mcq pinned time_reading's 'elapsed_time' and served G2
+                    # elapsed-time items to G1. No reachable value leaves the axis undecided,
+                    # for the DNA to resolve, exactly as when the formatter has no caps.
                     if allowed_vals and local_difficulty_profile.get(variant_name) is None:
-                        local_difficulty_profile[variant_name] = rng.choice(allowed_vals)
+                        _reached = [v for v in allowed_vals
+                                    if is_variant_available_at(dna_name, variant_name, str(v),
+                                                               _node_grade, _node_quarter)]
+                        if _reached:
+                            local_difficulty_profile[variant_name] = rng.choice(_reached)
 
             # Feed the formatter's display ceiling to the DNA so it clamps its
             # generated magnitudes to what the formatter can actually render.

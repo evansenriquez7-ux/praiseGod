@@ -22,6 +22,15 @@ from backend.app.practice_gen.dna.base import (
 from backend.app.practice_gen.slots import E, R, S, derived, fill
 
 
+# ─── composite scope sentinels (owner ruling 67; see DNA.scope_members) ──────
+_SCOPE_MEMBERS: Dict[str, Dict[str, Any]] = {
+    "task_type": {
+        "length_or_distance": ["read_measurement", "distance_between"],
+        "measure_compare_or_distance": ["read_measurement", "compare", "distance_between"],
+        "compare_length_or_distance": ["compare", "compare_distance"],
+    },
+}
+
 # ─── param bounds ─────────────────────────────────────────────────────────────
 _PARAM_BOUNDS: Dict[str, Dict[str, Any]] = {
     "g1": {
@@ -197,6 +206,9 @@ def generate_params(
         )
 
     task_type = profile.get("task_type", "read_measurement")
+    # The Lab narrows a sentinel to the members its formatter can show (owner ruling 67).
+    if isinstance(task_type, list):
+        task_type = random.Random(seed).choice(task_type)
     if task_type not in (
         "read_measurement", "compare", "convert", "estimate", "choose_unit",
         "distance_between", "equal_length", "length_or_distance",
@@ -211,18 +223,18 @@ def generate_params(
         # the distance between two objects" (mat_g1_mg_q2_0): the
         # competency names two sub-tasks, so alternate between them per
         # seed rather than locking to one.
-        task_type = random.Random(seed).choice(["read_measurement", "distance_between"])
+        task_type = random.Random(seed).choice(_SCOPE_MEMBERS["task_type"]["length_or_distance"])
     if task_type == "measure_compare_or_distance":
         # registry.py sentinel for "Measure AND compare lengths ... and distance in
         # meters" (mat_g2_mg_q2_0): three named sub-tasks, so rotate across all
         # three per seed rather than locking to the read_measurement default.
         task_type = random.Random(seed).choice(
-            ["read_measurement", "compare", "distance_between"]
+            _SCOPE_MEMBERS["task_type"]["measure_compare_or_distance"]
         )
     if task_type == "compare_length_or_distance":
         # registry.py sentinel for "Compare lengths AND distances"
         # (mat_g1_mg_q2_1): alternate between the two framings per seed.
-        task_type = random.Random(seed).choice(["compare", "compare_distance"])
+        task_type = random.Random(seed).choice(_SCOPE_MEMBERS["task_type"]["compare_length_or_distance"])
     # MOVED UP from below the compare_distance branch, where it could never take
     # effect: the redirect ran *after* the branch that handles compare_distance, so a
     # redirected distance_between fell past every handler to the read_measurement
@@ -1114,8 +1126,9 @@ LENGTH_MEASUREMENT_DNA = DNA(
     answer_formula="answer",
     param_bounds=_PARAM_BOUNDS,
     error_patterns=_ERROR_PATTERNS,
-    compatible_formatters=["mcq", "cloze", "numeric_input", "ruler_measure"],
+    compatible_formatters=["mcq", "cloze", "ruler_measure"],
     requires_context=True,
     visual_home="RulerMeasure",
     difficulty_axes=_DIFFICULTY_AXES,
+    scope_members=_SCOPE_MEMBERS,
 )

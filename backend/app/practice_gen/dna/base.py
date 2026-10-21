@@ -548,6 +548,30 @@ class DNA:
     # Derived at registration (populated by registry.py)
     node_ids: List[str] = field(default_factory=list)
 
+    # Composite scope sentinels (owner ruling 67): {axis: {sentinel: members}}.
+    # registry.py binds some competency scopes as ONE sentinel that the DNA expands
+    # per seed ('models_strategies' -> 'counting_up' or 'putting_together'). The
+    # members are declared here once; `members` may be a callable taking the grade
+    # when the expansion is grade-gated. The DNA's own resolution reads this table,
+    # and so does the orchestrator's explicit-formatter path, which narrows a
+    # sentinel to the members the formatter supports. Before this, that path
+    # compared the sentinel literally against the formatter's supported values,
+    # refused, and 30 (lc, formatter) pairs the student path served were never
+    # advertised (§2C formatters_served_are_advertised).
+    scope_members: Dict[str, Dict[str, Any]] = field(default_factory=dict)
+
+    def expand_scope(self, axis: str, value: Any, grade: int) -> Optional[List[str]]:
+        """The members a sentinel `value` of `axis` expands to at `grade`, or None
+        when `value` is not a sentinel this DNA declares."""
+        if not isinstance(value, str):
+            return None
+        members = self.scope_members.get(axis, {}).get(value)
+        if members is None:
+            return None
+        if callable(members):
+            members = members(grade)
+        return list(members)
+
     def param_bounds_for_grade(self, grade: int) -> Dict[str, Tuple]:
         """Return param_bounds for grade, falling back to nearest defined grade."""
         key = f"g{grade}"

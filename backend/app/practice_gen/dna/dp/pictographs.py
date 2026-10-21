@@ -19,6 +19,16 @@ from backend.app.practice_gen.dna.base import (
 from backend.app.practice_gen.slots import E, G, S, bank_fields, derived, fill
 
 
+# ─── composite scope sentinels (owner ruling 67; see DNA.scope_members) ──────
+_SCOPE_MEMBERS: Dict[str, Dict[str, Any]] = {
+    "scale_type": {"with_or_without_scale": ["no_scale", "scale_2", "scale_5", "scale_10"]},
+    "task_type": {
+        "present_or_organize": ["present_data", "organize_table"],
+        "tabular_and_pictograph": ["read_table", "read_value", "compare_two", "find_total", "find_difference"],
+        "read_or_compare": ["read_value", "compare_two", "find_total", "find_difference"],
+    },
+}
+
 # ─── param bounds ─────────────────────────────────────────────────────────────
 _PARAM_BOUNDS: Dict[str, Dict[str, Any]] = {
     "g1": {
@@ -279,15 +289,21 @@ def generate_params(
     if isinstance(profile.get("scale_type"), list):
         scale_type = rng.choice(profile["scale_type"])
     if scale_type == "with_or_without_scale":
-        scale_type = rng.choice(["no_scale", "scale_2", "scale_5", "scale_10"])
+        scale_type = rng.choice(_SCOPE_MEMBERS["scale_type"]["with_or_without_scale"])
 
-    task_type = extract_discrete_level(profile, "task_type", ["read_single", "compare_two", "find_total", "find_difference", "organize_table", "present_data", "collect_interview"], "read_value")
+    # A list is resolved here, NOT handed to extract_discrete_level, which returns its
+    # default for any non-string, non-numeric value. The Lab narrows a sentinel to the
+    # members its formatter can show (owner ruling 67).
+    if isinstance(profile.get("task_type"), list):
+        task_type = rng.choice(profile["task_type"])
+    else:
+        task_type = extract_discrete_level(profile, "task_type", ["read_single", "compare_two", "find_total", "find_difference", "organize_table", "present_data", "collect_interview"], "read_value")
     if task_type == "present_or_organize":
-        task_type = rng.choice(["present_data", "organize_table"])
+        task_type = rng.choice(_SCOPE_MEMBERS["task_type"]["present_or_organize"])
     if task_type == "tabular_and_pictograph":
-        task_type = rng.choice(["read_table", "read_value", "compare_two", "find_total", "find_difference"])
+        task_type = rng.choice(_SCOPE_MEMBERS["task_type"]["tabular_and_pictograph"])
     if task_type == "read_or_compare":
-        task_type = rng.choice(["read_value", "compare_two", "find_total", "find_difference"])
+        task_type = rng.choice(_SCOPE_MEMBERS["task_type"]["read_or_compare"])
 
     if task_type == "collect_interview":
         # Structured slots (H3-R2): the bank's own text, recorded with the bank as its domain.
@@ -606,4 +622,5 @@ PICTOGRAPHS_DNA = DNA(
     requires_context=False,
     visual_home="BarChart",
     difficulty_axes=_DIFFICULTY_AXES,
+    scope_members=_SCOPE_MEMBERS,
 )

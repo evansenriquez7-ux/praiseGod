@@ -308,6 +308,12 @@ def _parse_competency_bounds(
             bounds["max_sum"] = (11, cur_hi)
         if "given orally or in pictures" in text:
             bounds["task_type"] = ["putting_together", "counting_up"]
+            # Owner ruling 66 (under R-2): a pictured item -- a number bond, a number
+            # line -- is a problem "given in pictures", so both contexts are in scope.
+            # Bound as a list, the Lab narrows it to 'pure' for the picture-only
+            # formatters instead of refusing them; the cross-cutting "solve ...
+            # problem" default below (setdefault) then leaves it alone.
+            bounds["context"] = ["word_problem", "pure"]
 
     # Subtraction: operand bound is enforced by the DNA's per-grade
     # _PARAM_BOUNDS[grade] (g1: a<100, g2: a<1000, g3: a<10000). All

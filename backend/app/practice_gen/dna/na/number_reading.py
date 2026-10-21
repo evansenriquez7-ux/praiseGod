@@ -20,6 +20,14 @@ from backend.app.practice_gen.dna.base import (
 from backend.app.practice_gen.slots import E, G, S, derived, fill, join, transform
 
 
+# ─── composite scope sentinels (owner ruling 67; see DNA.scope_members) ──────
+_SCOPE_MEMBERS: Dict[str, Dict[str, Any]] = {
+    "task_type": {
+        "read_and_write": ["numeral_to_word", "word_to_numeral"],
+        "model_representation": ["identify_value", "number_line"],
+    },
+}
+
 # ─── param bounds ─────────────────────────────────────────────────────────────
 _PARAM_BOUNDS: Dict[str, Dict[str, Any]] = {
     "g1": {"min_value": 1,  "max_value": 100},
@@ -183,10 +191,13 @@ def generate_params(
         # auto-resolves CALLER-supplied difficulty_profile list values,
         # not ones injected later from registry bounds.
         task_type = rng.choice(task_type)
+    if isinstance(task_type, list):
+        # The Lab narrows a sentinel to the members its formatter can show (owner ruling 67).
+        task_type = rng.choice(task_type)
     if task_type == "read_and_write":
-        task_type = rng.choice(["numeral_to_word", "word_to_numeral"])
+        task_type = rng.choice(_SCOPE_MEMBERS["task_type"]["read_and_write"])
     elif task_type == "model_representation":
-        task_type = rng.choice(["identify_value", "number_line"])
+        task_type = rng.choice(_SCOPE_MEMBERS["task_type"]["model_representation"])
     if grade == 1 and task_type == "numeral_to_expanded":
         task_type = "numeral_to_word"
 
@@ -365,11 +376,11 @@ NUMBER_READING_DNA = DNA(
     compatible_formatters=[
         "mcq",
         "cloze",
-        "numeric_input",
         "place_value_blocks_read",
         "place_value_blocks_set",
     ],
     requires_context=False,
     visual_home=None,
     difficulty_axes=_DIFFICULTY_AXES,
+    scope_members=_SCOPE_MEMBERS,
 )

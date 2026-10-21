@@ -21,6 +21,11 @@ from backend.app.practice_gen.dna.base import (
 from backend.app.practice_gen.slots import E, R, S, derived, fill
 
 
+# ─── composite scope sentinels (owner ruling 67; see DNA.scope_members) ──────
+_SCOPE_MEMBERS: Dict[str, Dict[str, Any]] = {
+    "task_type": {"identify_and_measure": ["identify_definition", "measure_tools", "find_perimeter"]},
+}
+
 # ─── param bounds ─────────────────────────────────────────────────────────────
 _PARAM_BOUNDS: Dict[str, Dict[str, Any]] = {
     "g2": {"side_min": 1, "side_max": 50},
@@ -92,8 +97,11 @@ def generate_params(
     num_size  = profile.get("number_size", "small_numbers")
     scalar    = float(profile.get("difficulty_scalar", profile.get("number_difficulty", 0.5)))
 
+    if isinstance(task_type, list):
+        # The Lab narrows a sentinel to the members its formatter can show (owner ruling 67).
+        task_type = rng.choice(task_type)
     if task_type == "identify_and_measure":
-        task_type = rng.choice(["identify_definition", "measure_tools", "find_perimeter"])
+        task_type = rng.choice(_SCOPE_MEMBERS["task_type"]["identify_and_measure"])
 
     if task_type == "identify_definition":
         item = rng.choice([
@@ -406,8 +414,9 @@ PERIMETER_DNA = DNA(
     answer_formula="answer",
     param_bounds=_PARAM_BOUNDS,
     error_patterns=_ERROR_PATTERNS,
-    compatible_formatters=["mcq", "cloze", "numeric_input"],
+    compatible_formatters=["mcq", "cloze"],
     requires_context=True,
     visual_home=None,
     difficulty_axes=_DIFFICULTY_AXES,
+    scope_members=_SCOPE_MEMBERS,
 )
