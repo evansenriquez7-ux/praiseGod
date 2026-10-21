@@ -1877,6 +1877,36 @@ that points at it break every time the section is refreshed.
 >     never-existed names fail. The next agent first examines the 5 never-existed names and fixes or justifies each,
 >     so the gate lands at zero." Rejected: an explicit removal marker; current code only.
 >
+> **Owner rulings recorded 2026-10-21 (64-65), binding.** Asked by the session continuing Phase 2
+> (`claude-opus-5-5-p2c-20261021`) after measuring the premises of rulings 60 and 61; one question each, asked
+> together while the A+B chain ran. The answer chosen is quoted verbatim; the option text the owner chose follows.
+>
+> 64. **H-08 is closed on practice payloads; the intro surface is a NAMED LIMIT** (owner, 2026-10-21; refines ruling
+>     60, whose premise the code contradicts). Measured: the intro surface (`frontend/src/App.jsx`) draws
+>     BalanceScale and TenFrame with its own inline `vt === ...` branches -- it imports `renderVisualInner` but calls
+>     it 0 times -- so the registered BalanceScale/TenFrame components never render there; practice serves
+>     BalanceScale on the student path, 30 renders over `validate_slots.paths()` on mat_g1_na_q3_1, mat_g2_na_q3_7
+>     and mat_g3_na_q4_2 through the served-but-unadvertised `balance_scale` route, which the static-render suite
+>     missed because its corpus came from advertised formatters only; TenFrame has 0 practice renders. Chosen:
+>     "Practice payloads (Recommended)" -- "Feed the 30 real practice student-path BalanceScale payloads into the
+>     suite (corpus also drawn from SERVED formatters), prove with a planted defect in the registered BalanceScale
+>     component, record TenFrame as a dead registration (no surface renders it), correct the record that said both
+>     'serve the intro surface', and close H-08. App.jsx's inline intro renderer (29 visual types, 891 payloads)
+>     stays unexecuted, written as a NAMED LIMIT." Rejected: the same plus opening H-11; ruling 60 literally (intro
+>     payloads into the registered components, code no intro learner runs); executing App.jsx's intro renderer now.
+> 65. **§4 is proven at the adapter gate; the matrix's unreachable second layer retires** (owner, 2026-10-21;
+>     refines ruling 61). Measured on all 7,285 `paths()`: every served problem passes `adapter.apply_formatter`
+>     once; 0 of 2,428 visual payloads change after its `VisualSchemaRegistry.validate`; experience wrappers and the
+>     practice route never write `visual_params`; 0 served payloads are invalid. The only learner-facing payloads
+>     never schema-validated are the intro surface's: 891 payloads, 29 types over 24 intro nodes at seeds 7, 21
+>     and 42; 20 types have no schema; of the 8 that share a name with a practice schema, 240 fail it and 42 pass,
+>     but App.jsx's inline renderer reads different keys by design. Chosen: "Prove the adapter gate (Recommended)"
+>     -- "The adapter's runtime validate IS §4's enforcement on practice. Retire the matrix's unreachable second
+>     layer and prove the adapter gate directly: a mutation planting an invalid payload with the gate ON, caught by
+>     name as a refused generation. Write 'intro payloads are never schema-validated' as a NAMED LIMIT tied to
+>     H-08/H-11." Rejected: validating intro payloads against practice schemas (240 content findings that may be
+>     contract mismatches); building intro schemas; keeping the second layer.
+>
 > **Owner rulings recorded 2026-09-22, binding on the next session:**
 >
 > 1. **The medium test.** When a clause names a medium, decide from the competency's grammar
