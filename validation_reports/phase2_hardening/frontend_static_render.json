@@ -1,9 +1,10 @@
 {
   "schema_version": 1,
   "assertion": "frontend_static_render_12",
-  "cases_executed": 34,
-  "renders_executed": 68,
+  "cases_executed": 36,
+  "renders_executed": 72,
   "production_visual_types": [
+    "BalanceScale",
     "BarChart",
     "Calendar",
     "ClockSet",
@@ -180,6 +181,70 @@
         "role_counts": {
           "grid-cell": 10
         }
+      }
+    },
+    {
+      "case_id": "balance_scale:mat_g1_na_q3_1:1",
+      "visual_type": "BalanceScale",
+      "formatter": "balance_scale",
+      "node_id": "mat_g1_na_q3_1",
+      "seed": 1,
+      "interaction_mode": "read",
+      "answer_collection": "mcq",
+      "mode": "active",
+      "markup_bytes": 978,
+      "description": {
+        "source": "rendered_static_markup",
+        "visual_type": "BalanceScale",
+        "element_count": 6,
+        "svg_count": 0,
+        "table_row_count": 0,
+        "table_cell_count": 0,
+        "button_count": 0,
+        "input_count": 0,
+        "text_labels": [
+          "20 - 4",
+          "?"
+        ],
+        "distinct_colours": [
+          "#94a3b8",
+          "#3b82f6",
+          "#fff",
+          "#64748b"
+        ],
+        "role_counts": {}
+      }
+    },
+    {
+      "case_id": "balance_scale:mat_g1_na_q3_1:1",
+      "visual_type": "BalanceScale",
+      "formatter": "balance_scale",
+      "node_id": "mat_g1_na_q3_1",
+      "seed": 1,
+      "interaction_mode": "read",
+      "answer_collection": "mcq",
+      "mode": "disabled",
+      "markup_bytes": 978,
+      "description": {
+        "source": "rendered_static_markup",
+        "visual_type": "BalanceScale",
+        "element_count": 6,
+        "svg_count": 0,
+        "table_row_count": 0,
+        "table_cell_count": 0,
+        "button_count": 0,
+        "input_count": 0,
+        "text_labels": [
+          "20 - 4",
+          "?"
+        ],
+        "distinct_colours": [
+          "#94a3b8",
+          "#3b82f6",
+          "#fff",
+          "#64748b"
+        ],
+        "role_counts": {}
       }
     },
     {
@@ -2645,6 +2710,88 @@
       }
     },
     {
+      "case_id": "table_read:mat_g2_dp_q3_1:2",
+      "visual_type": "FillInTable",
+      "formatter": "table_read",
+      "node_id": "mat_g2_dp_q3_1",
+      "seed": 2,
+      "interaction_mode": "read",
+      "answer_collection": "mcq",
+      "mode": "active",
+      "markup_bytes": 1874,
+      "description": {
+        "source": "rendered_static_markup",
+        "visual_type": "FillInTable",
+        "element_count": 25,
+        "svg_count": 0,
+        "table_row_count": 5,
+        "table_cell_count": 10,
+        "button_count": 0,
+        "input_count": 0,
+        "text_labels": [
+          "Category",
+          "Count",
+          "cats",
+          "4",
+          "dogs",
+          "8",
+          "birds",
+          "3",
+          "fish",
+          "7",
+          "Fill in the missing values in the table"
+        ],
+        "distinct_colours": [
+          "hsl(var(--card-bg)",
+          "hsl(var(--border-color)",
+          "hsl(var(--text)",
+          "hsl(var(--primary)",
+          "hsl(var(--text-muted)"
+        ],
+        "role_counts": {}
+      }
+    },
+    {
+      "case_id": "table_read:mat_g2_dp_q3_1:2",
+      "visual_type": "FillInTable",
+      "formatter": "table_read",
+      "node_id": "mat_g2_dp_q3_1",
+      "seed": 2,
+      "interaction_mode": "read",
+      "answer_collection": "mcq",
+      "mode": "disabled",
+      "markup_bytes": 1738,
+      "description": {
+        "source": "rendered_static_markup",
+        "visual_type": "FillInTable",
+        "element_count": 24,
+        "svg_count": 0,
+        "table_row_count": 5,
+        "table_cell_count": 10,
+        "button_count": 0,
+        "input_count": 0,
+        "text_labels": [
+          "Category",
+          "Count",
+          "cats",
+          "4",
+          "dogs",
+          "8",
+          "birds",
+          "3",
+          "fish",
+          "7"
+        ],
+        "distinct_colours": [
+          "hsl(var(--card-bg)",
+          "hsl(var(--border-color)",
+          "hsl(var(--text)",
+          "hsl(var(--primary)"
+        ],
+        "role_counts": {}
+      }
+    },
+    {
       "case_id": "timetable_read:mat_g1_mg_q4_4:1131160061",
       "visual_type": "Timetable",
       "formatter": "timetable_read",
@@ -2736,7 +2883,7 @@
     "jsdom has no layout engine: NumberLine and BarChart pointer-drag geometry is unproven",
     "static markup cannot prove crowding, overlap, colour contrast, or touch-target size"
   ],
-  "source_input_digest": "faf98b4af3ad6ccbcd0425b45822a9b64bdf0e9ba2965128e0a2fac6a2896017",
+  "source_input_digest": "af81fd104e626bf004f102336d57ae675b6fa6d49d1d4110296af4a3f8715446",
   "registered_visual_types": [
     "BalanceScale",
     "BarChart",
@@ -2763,13 +2910,12 @@
     "Timetable"
   ],
   "unreachable_renderer_registrations": [
-    "BalanceScale",
     "Categorize",
     "RuleDiscovery",
     "SortOrder",
     "TenFrame"
   ],
-  "corpus_rule": "one real forced-student-path payload per reachable formatter x conditional-key presence/value class x interaction/answer mode class",
+  "corpus_rule": "one real forced-student-path payload per reachable formatter x conditional-key presence/value class x interaction/answer mode class, from the advertised obligations plus every served-but-unadvertised student-path formatter at seeds 1-40 (owner ruling 64)",
   "answer_roundtrips": [
     {
       "case_id": "array_grid_set:mat_g2_na_q3_0:884667713",
