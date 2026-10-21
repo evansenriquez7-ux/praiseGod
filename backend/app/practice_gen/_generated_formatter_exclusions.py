@@ -42,7 +42,7 @@ NODE_FORMATTER_EXCLUSIONS: Dict[str, List[str]] = {
     'mat_g1_mg_q4_1': ['cloze', 'mcq', 'timetable_read'],
     'mat_g1_mg_q4_2': ['calendar_read'],
     'mat_g1_mg_q4_3': ['cloze', 'mcq'],
-    'mat_g1_mg_q4_4': ['timetable_read'],
+    'mat_g1_mg_q4_4': ['cloze', 'timetable_read'],
     'mat_g1_na_q1_1': ['number_line_read', 'number_line_set', 'place_value_blocks_read', 'place_value_blocks_set'],
     'mat_g1_na_q1_2': ['cloze', 'mcq', 'true_false'],
     'mat_g1_na_q1_3': ['ordering', 'sort_order'],

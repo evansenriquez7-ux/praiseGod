@@ -1366,7 +1366,10 @@ FORMATTER_VARIANT_SUPPORT: Dict[str, Dict[str, Dict[str, List[str]]]] = {
         # date-lookup grid instead).
         "calendar_read": {"task_type": ["read_day", "read_month", "find_date", "elapsed_days", "elapsed_weeks", "day_and_month_calendar", "elapsed_days_or_weeks"]},
         "mcq": {"task_type": ["sequence", "problem_days", "problem_months"]},
-        "cloze": {"task_type": ["sequence", "problem_days", "problem_months"]},
+        # Not the day/month word problems (owner ruling 77): their cloze item is a display
+        # calendar beside a typed blank, and the component cannot emit the typed answer
+        # ("Saturday") that frontend_answer_roundtrip_13 requires. mcq still serves them.
+        "cloze": {"task_type": ["sequence"]},
     },
 
     "area": {

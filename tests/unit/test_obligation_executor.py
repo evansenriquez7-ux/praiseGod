@@ -104,11 +104,14 @@ def test_current_finite_product_is_the_corrected_reachable_count():
     # served them), and mat_g1_mg_q4_4 time_reading/cloze, /mcq, /timetable_read (G2
     # elapsed time at G1). finite 415_692 -> 430_704, represented 2_078_460 -> 2_153_520,
     # measured on the same tree.
-    assert len(_base_obligations()) == 3988
+    # 3988 -> 3984 on 2026-10-22 (owner ruling 77): mat_g1_mg_q4_4 calendar/cloze leaves
+    # the obligations -- its 4 assignments (calendar_feature dates/days/months/weeks), and
+    # no other key. finite 430_704 -> 430_272, represented 2_153_520 -> 2_151_360.
+    assert len(_base_obligations()) == 3984
     assert len(interest_request_values()) == 27
     assert len(experience_values()) == 4
-    assert finite_obligation_count() == 430_704
-    assert represented_execution_count() == 2_153_520
+    assert finite_obligation_count() == 430_272
+    assert represented_execution_count() == 2_151_360
 
 
 def test_seed_slots_cover_boundaries_and_extra_interiors():

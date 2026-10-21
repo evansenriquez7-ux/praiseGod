@@ -2015,6 +2015,14 @@ that points at it break every time the section is refreshed.
 >     '401 prayer journal' again and the real §1J check emits the real finding; then assert it is named as before.
 >     Same lc, same site, same check; the plant is undone when the test ends. Documented in the test's docstring."
 >     Rejected: a synthetic finding string.
+> 77. **mat_g1_mg_q4_4 does not serve calendar/cloze** (owner, 2026-10-22; asked after chain g1's frontend step
+>     failed). Measured: `frontend_answer_roundtrip_13` requires the visual component to emit the keyed answer for every
+>     payload with interaction_mode 'set' or answer_collection != 'mcq'; calendar/cloze on mat_g1_mg_q4_4 (an
+>     obligation since ruling 67) is a display Calendar beside a typed blank ("If today is Monday, what day of the week
+>     was it 2 days ago?", key 'Saturday'), and CalendarInteractive can emit only a date or a day count. Chosen: "Stop
+>     serving calendar cloze here" -- "No harness edit: make calendar/cloze ineligible on mat_g1_mg_q4_4 so the route
+>     leaves the obligations. Removes a typed day-of-week problem that the competency (\"days in a week\") covers."
+>     Rejected: declaring which components collect a typed answer (a harness edit); building a Calendar weekday input.
 >
 > **Owner rulings recorded 2026-09-22, binding on the next session:**
 >

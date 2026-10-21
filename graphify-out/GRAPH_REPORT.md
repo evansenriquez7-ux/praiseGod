@@ -1,16 +1,16 @@
 # Graph Report - ccmed  (2026-10-22)
 
 ## Corpus Check
-- 2451 files · ~8,194,529 words
+- 2451 files · ~8,194,782 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 7558 nodes · 13044 edges · 521 communities (456 shown, 65 thin omitted)
+- 7558 nodes · 13044 edges · 522 communities (457 shown, 65 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 213 edges (avg confidence: 0.56)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `2416c08f`
+- Built from commit: `3090055a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -515,6 +515,7 @@
 - [[_COMMUNITY_test_an_unparseable_timestamp_on_a_held_row_is_caught|test_an_unparseable_timestamp_on_a_held_row_is_caught]]
 - [[_COMMUNITY_test_an_artifact_no_row_claims_is_caught|test_an_artifact_no_row_claims_is_caught]]
 - [[_COMMUNITY_test_a_session_identifier_with_no_row_token_is_accepted|test_a_session_identifier_with_no_row_token_is_accepted]]
+- [[_COMMUNITY_2026-08-28 — D0 (§6H) and the first D1 blind re-review batch|2026-08-28 — D0 (§6H) and the first D1 blind re-review batch]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `Hardening ledger archive` - 414 edges
@@ -543,7 +544,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (521 total, 65 thin omitted)
+## Communities (522 total, 65 thin omitted)
 
 ### Community 0 - "Community 0"
 Cohesion: 0.12
@@ -959,7 +960,7 @@ Nodes (29): _generate_addition_examples(), _generate_comparing_examples(), _gene
 
 ### Community 103 - "Community 103"
 Cohesion: 0.03
-Nodes (79): 1. Distractor Non-Determinism Fix in `place_value.py`, 1. Fractions answer-key false positive — `mat_g2_na_q4_0`/`_1`/`_2`, 2026-08-13 — length_measurement: the largest FAIL cluster in the tree, 2026-08-14 — "or vice versa" names two directions; the node was bound to one, 2026-08-19 — Hardening Unit 3: mutation coverage for §5 and §6, 2026-08-19 — Unit 3 completion + full `run_all` verification, 2026-08-20 (tick 7) — The harness now runs its own tests, 2026-08-23 — §6G: an attestation must show its work (+71 more)
+Nodes (75): 1. Distractor Non-Determinism Fix in `place_value.py`, 1. Fractions answer-key false positive — `mat_g2_na_q4_0`/`_1`/`_2`, 2026-08-14 — "or vice versa" names two directions; the node was bound to one, 2026-08-19 — Hardening Unit 3: mutation coverage for §5 and §6, 2026-08-19 — Unit 3 completion + full `run_all` verification, 2026-08-20 (tick 6) — There is no pytest deadlock, and three tests I broke in tick 3, 2026-08-23 — §6G: an attestation must show its work, 2026-08-23 — tick 24 — 90 clauses attested; the medium clauses are where the tree is thinnest (+67 more)
 
 ### Community 104 - "Community 104"
 Cohesion: 0.07
@@ -1275,7 +1276,7 @@ Nodes (34): indefinite_article(), _number_takes_an(), True when the spoken numbe
 
 ### Community 203 - "get_interest_themes"
 Cohesion: 0.08
-Nodes (35): get_dnas_for_formatter(), node_grade_quarter(), The (grade, quarter) a node sits at, parsed from its id.      One copy, because, Return all DNA concept names that support a given formatter.      Performs a rev, formatter_refused_at_node(), Does this node's competency bind a variant to values this formatter cannot rende, experience_values(), finite_obligation_count() (+27 more)
+Nodes (32): get_dnas_for_formatter(), node_grade_quarter(), The (grade, quarter) a node sits at, parsed from its id.      One copy, because, Return all DNA concept names that support a given formatter.      Performs a rev, formatter_refused_at_node(), Does this node's competency bind a variant to values this formatter cannot rende, experience_values(), represented_execution_count() (+24 more)
 
 ### Community 207 - "fmt_array_grid.py"
 Cohesion: 0.25
@@ -1679,7 +1680,7 @@ Nodes (14): 2026-09-24 — §5 campaign started, and the gate that was punishing
 
 ### Community 308 - "load_matatag_curriculum_endpoint"
 Cohesion: 0.50
-Nodes (4): 2026-08-20 (tick 6) — There is no pytest deadlock, and three tests I broke in tick 3, New finding, quantified: the node formatter list advertises what the orchestrator refuses, The "deadlock" was a misdiagnosis, carried for five ticks, Three tests I broke in tick 3, invisible because run_all does not run pytest
+Nodes (4): 2026-08-13 — length_measurement: the largest FAIL cluster in the tree, Three defects, all in the `estimate` branch, Verification, Why this cluster
 
 ### Community 309 - "_combined_interests"
 Cohesion: 0.08
@@ -1799,7 +1800,7 @@ Nodes (10): 2026-10-10 — H3: structured slots (ruling 28) and the §14 field-d
 
 ### Community 357 - "_numeric_payload_values"
 Cohesion: 0.09
-Nodes (59): range, base_manifest_digest(), _base_obligations(), benchmark(), cache_key_count(), CacheResult, changed_base_indices(), decode_cache_index() (+51 more)
+Nodes (62): range, base_manifest_digest(), _base_obligations(), benchmark(), cache_key_count(), CacheResult, changed_base_indices(), decode_cache_index() (+54 more)
 
 ### Community 360 - "PG Pipeline Judgment Guide"
 Cohesion: 0.19
@@ -2155,7 +2156,7 @@ Nodes (5): 2026-09-10 — the full-table run caught a mutation my own content wo
 
 ### Community 454 - "validate_hint_contract.py"
 Cohesion: 0.50
-Nodes (4): 2026-09-23 — lossless §5 filing repair, first genuine v2 review, and complete re-proof, Blind dispatch outcome and named limitation, Re-proof and interruption-safe recovery, Root cause and repair
+Nodes (4): 2026-08-20 (tick 7) — The harness now runs its own tests, Proved, not assumed, What shipped, Why
 
 ### Community 455 - "test_in_progress_may_not_be_unclaimed"
 Cohesion: 0.40
@@ -2284,6 +2285,10 @@ Nodes (16): _clear_marker(), _install_kill_safety(), main(), _pid_is_live(), _pl
 ### Community 516 - "test_an_open_row_may_not_keep_a_closing_revision"
 Cohesion: 0.40
 Nodes (5): 2026-08-21 (tick 12) — An array cannot depict a zero factor, A wrong first attempt, and why the second is better, One remaining §1G finding, newly diagnosed, The defect was a false declaration, not code, What remains, and it is informative rather than broken
+
+### Community 521 - "2026-08-28 — D0 (§6H) and the first D1 blind re-review batch"
+Cohesion: 0.50
+Nodes (4): 2026-08-28 — D0 (§6H) and the first D1 blind re-review batch, §6H — Attester identity and plurality (the blocker before any Attester campaign), Carried forward, D1 batch 1 — three nodes re-reviewed blind
 
 ## Knowledge Gaps
 - **2461 isolated node(s):** `graphify`, `PackageDescription`, `Foundation`, `PathKit`, `graphify-mcp` (+2456 more)
