@@ -16,7 +16,6 @@ from typing import Any, Dict, List, Optional, Set
 from backend.app.practice_gen.dna.base import (
     DNA,
     ErrorPattern,
-    VocabGated,
 )
 from backend.app.practice_gen.slots import E, G, S, bank_fields, derived, fill
 
@@ -45,9 +44,11 @@ _DIFFICULTY_AXES: Dict[str, Any] = {
 
 
 # ─── vocab-gated terms ────────────────────────────────────────────────────────
-VOCAB_SIDES    = VocabGated(requires_vocab="side",    preferred="sides",    fallback="straight edges")
-VOCAB_CORNERS  = VocabGated(requires_vocab="corner",  preferred="corners",  fallback="corners")
-VOCAB_VERTICES = VocabGated(requires_vocab="vertices", preferred="vertices", fallback="corners")
+# VOCAB_SIDES / VOCAB_CORNERS / VOCAB_VERTICES were removed 2026-10-21: nothing resolved
+# them (the bank's corner and side items are bound per lc by task_type), and two declared
+# a gate that could not gate -- fallback="corners" with 'corner' NOT_YET_KNOWN at
+# mat_g1_mg_q1_0, which the static VocabGated lint reports once §1D matches plurals
+# (owner ruling 68).
 
 
 # ─── static item pool ─────────────────────────────────────────────────────────

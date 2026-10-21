@@ -431,10 +431,16 @@ def generate_params(
             wrong_total2 = total_rw - rng.choice([10, 5, 2, 50])
             if wrong_total2 <= 0:
                 wrong_total2 = total_rw + 50
+            # The centavos trap only where centavos are taught: Grade 1 "Recognize coins
+            # (excluding centavo coins)" lists 'centavo' NOT_YET_KNOWN (§1D, owner ruling
+            # 68), so it gets an off-by-one peso amount instead.
+            third = (fill("{words} centavos", _src=('operation',), words=S(words, "fill"))
+                     if allow_centavos else
+                     fill("{num_to_words} pesos", _src=('operation',), num_to_words=S(num_to_words(total_rw + 1), "fill")))
             distractors = [
                 fill("{num_to_words} pesos", _src=('operation',), num_to_words=S(num_to_words(wrong_total1), "fill")),
                 fill("{num_to_words} pesos", _src=('operation',), num_to_words=S(num_to_words(wrong_total2), "fill")),
-                fill("{words} centavos", _src=('operation',), words=S(words, "fill"))
+                third,
             ]
         elif task == "words_to_numeral":
             words = num_to_words(total_rw)
@@ -549,7 +555,12 @@ def generate_hints(
     if operation == "read_write":
         hints.append(fill("Read the number or words given in the question carefully.", _src=('operation',)))
         hints.append(fill("Think about the spelling of number words or the position of the currency symbol.", _src=('operation',)))
-        hints.append(fill("Remember that pesos use ₱ or PhP, and centavos can be written as a decimal.", _src=('operation',)))
+        # Centavos only once the node knows the word: mat_g1_na_q4_3 "Recognize coins
+        # (excluding centavo coins)" lists 'centavo' NOT_YET_KNOWN (§1D, owner ruling 68).
+        if "centavo" in cumulative_vocab:
+            hints.append(fill("Remember that pesos use ₱ or PhP, and centavos can be written as a decimal.", _src=('operation',)))
+        else:
+            hints.append(fill("Remember that pesos use ₱ or PhP.", _src=('operation',)))
         return hints
 
     hints.append(fill("You have these amounts: {v}.", v=derived([f'{peso_label}{a}' for a in amounts], src=('amounts',))))

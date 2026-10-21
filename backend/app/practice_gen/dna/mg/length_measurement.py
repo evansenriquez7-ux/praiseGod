@@ -153,6 +153,18 @@ VOCAB_METER = VocabGated(
     preferred="meter (m)",
     fallback="larger unit of length",
 )
+# The counted forms of the two labels above (count_noun takes the PLURAL and singularises
+# it after 1). Counting with the singular label printed "14 meter (m)" (§1J).
+VOCAB_CENTIMETERS = VocabGated(
+    requires_vocab="centimeter",
+    preferred="centimeters (cm)",
+    fallback="small units of length",
+)
+VOCAB_METERS = VocabGated(
+    requires_vocab="meter",
+    preferred="meters (m)",
+    fallback="larger units of length",
+)
 VOCAB_ESTIMATE = VocabGated(
     requires_vocab="estimate",
     preferred="estimate",
@@ -949,6 +961,8 @@ def generate_hints(
     cm_label = VOCAB_CENTIMETER.resolve(cumulative_vocab)
     m_label  = VOCAB_METER.resolve(cumulative_vocab)
     unit_label = {"cm": cm_label, "m": m_label}
+    unit_plural = {"cm": VOCAB_CENTIMETERS.resolve(cumulative_vocab),
+                   "m": VOCAB_METERS.resolve(cumulative_vocab)}
 
     # A local `_sing(unit, count)` used to live here: `unit[:-1]` when the count was 1,
     # with a hand-rolled exception for "cm"/"m". That is the shared inflection rule written
@@ -969,6 +983,10 @@ def generate_hints(
     def _unit_word(unit: str) -> str:
         return unit_label.get(unit, unit)
 
+    def _unit_words(unit: str) -> str:
+        """The counted (plural) form; a non-standard unit ("hands") is already plural."""
+        return unit_plural.get(unit, unit)
+
     if task_type in ("compare", "compare_distance"):
         val_a, val_b, answer = values["value_a"], values["value_b"], values["answer"]
         comparison = values["comparison"]
@@ -979,41 +997,43 @@ def generate_hints(
                 f"{val_a} and {val_b} serves {answer!r}"
             )
         unit_word = _unit_word(values["unit"])
+        unit_words = _unit_words(values["unit"])
         measure = "distance" if task_type == "compare_distance" else "length"
         return [
-            fill("Compare {val_a} {count_noun} and {val_b} {count_noun2}.", _src=('task_type',), val_a=S(val_a, "value:value_a"), count_noun=S(count_noun(val_a, unit_word), E((count_noun(1, unit_word), unit_word), "the unit word or its singular (dna.base.count_noun)"), src=('unit',)), val_b=S(val_b, "value:value_b"), count_noun2=S(count_noun(val_b, unit_word), E((count_noun(1, unit_word), unit_word), "the unit word or its singular (dna.base.count_noun)"), src=('unit',))),
+            fill("Compare {val_a} {count_noun} and {val_b} {count_noun2}.", _src=('task_type',), val_a=S(val_a, "value:value_a"), count_noun=S(count_noun(val_a, unit_words), E((count_noun(1, unit_words), unit_words), "the unit word or its singular (dna.base.count_noun)"), src=('unit',)), val_b=S(val_b, "value:value_b"), count_noun2=S(count_noun(val_b, unit_words), E((count_noun(1, unit_words), unit_words), "the unit word or its singular (dna.base.count_noun)"), src=('unit',))),
             fill("{max} is more than {min}.", _src=('task_type',), max=S(max(val_a, val_b), E((val_a, val_b), "the two compared values")), min=S(min(val_a, val_b), E((val_a, val_b), "the two compared values"))),
-            fill("The {comparison} {measure} is {answer} {count_noun}.", _src=('task_type',), comparison=S(comparison, "value:comparison"), measure=S(measure, E(("distance", "length"), "the two compare measures"), src=('task_type',)), answer=S(answer, "value:answer"), count_noun=S(count_noun(answer, unit_word), E((count_noun(1, unit_word), unit_word), "the unit word or its singular (dna.base.count_noun)"), src=('unit',))),
+            fill("The {comparison} {measure} is {answer} {count_noun}.", _src=('task_type',), comparison=S(comparison, "value:comparison"), measure=S(measure, E(("distance", "length"), "the two compare measures"), src=('task_type',)), answer=S(answer, "value:answer"), count_noun=S(count_noun(answer, unit_words), E((count_noun(1, unit_words), unit_words), "the unit word or its singular (dna.base.count_noun)"), src=('unit',))),
         ]
 
     if task_type == "equal_length":
         sub_task = values["sub_task"]
         unit_word = _unit_word(values["unit"])
+        unit_words = _unit_words(values["unit"])
         length, answer = values["length"], values["answer"]
         if sub_task == "ruler_read_equality":
             val_a, val_b = values["value_a"], values["value_b"]
             return [
                 fill("Find how long each segment is: count the units from where it starts to where it ends.", _src=('sub_task', 'task_type',)),
-                fill("Segment A is {val_a} {count_noun} long. Segment B is {val_b} {count_noun2} long.", _src=('sub_task', 'task_type',), val_a=S(val_a, "value:value_a"), count_noun=S(count_noun(val_a, unit_word), "fill"), val_b=S(val_b, "value:value_b"), count_noun2=S(count_noun(val_b, unit_word), "fill")),
+                fill("Segment A is {val_a} {count_noun} long. Segment B is {val_b} {count_noun2} long.", _src=('sub_task', 'task_type',), val_a=S(val_a, "value:value_a"), count_noun=S(count_noun(val_a, unit_words), "fill"), val_b=S(val_b, "value:value_b"), count_noun2=S(count_noun(val_b, unit_words), "fill")),
                 fill("Equal length means the same number of units, not the same start and end marks.", _src=('sub_task', 'task_type',)),
                 fill("{val_a} and {val_b} are {v}, so the answer is {answer}.", _src=('sub_task', 'task_type',), val_a=S(val_a, "value:value_a"), val_b=S(val_b, "value:value_b"), v=S('the same' if val_a == val_b else 'not the same', E(("the same", "not the same"), "the two equality verdicts")), answer=S(answer, "value:answer")),
             ]
         if sub_task == "draw_from_zero":
             return [
-                fill("Segment B must be {length} {count_noun} long, like Segment A.", _src=('sub_task', 'task_type',), length=S(length, "value:length"), count_noun=S(count_noun(length, unit_word), "fill")),
-                fill("Starting at the 0 mark, count {length} {count_noun}: Segment B ends at the {answer} mark.", _src=('sub_task', 'task_type',), length=S(length, "value:length"), count_noun=S(count_noun(length, unit_word), "fill"), answer=S(answer, "value:answer")),
+                fill("Segment B must be {length} {count_noun} long, like Segment A.", _src=('sub_task', 'task_type',), length=S(length, "value:length"), count_noun=S(count_noun(length, unit_words), "fill")),
+                fill("Starting at the 0 mark, count {length} {count_noun}: Segment B ends at the {answer} mark.", _src=('sub_task', 'task_type',), length=S(length, "value:length"), count_noun=S(count_noun(length, unit_words), "fill"), answer=S(answer, "value:answer")),
             ]
         if sub_task == "draw_from_offset":
             start = answer - length
             return [
-                fill("Segment B must be {length} {count_noun} long, like Segment A.", _src=('sub_task', 'task_type',), length=S(length, "value:length"), count_noun=S(count_noun(length, unit_word), "fill")),
+                fill("Segment B must be {length} {count_noun} long, like Segment A.", _src=('sub_task', 'task_type',), length=S(length, "value:length"), count_noun=S(count_noun(length, unit_words), "fill")),
                 fill("Start at the {start} mark and count on {length}: {start} + {length} = {answer}.", _src=('sub_task', 'task_type',), start=derived(start, src=('answer', 'length'), why="arithmetic"), length=S(length, "value:length"), answer=S(answer, "value:answer")),
             ]
         if sub_task == "identify_matching_segment":
             return [
-                fill("The matching segment must be {length} {count_noun} long, like Segment A.", _src=('sub_task', 'task_type',), length=S(length, "value:length"), count_noun=S(count_noun(length, unit_word), "fill")),
+                fill("The matching segment must be {length} {count_noun} long, like Segment A.", _src=('sub_task', 'task_type',), length=S(length, "value:length"), count_noun=S(count_noun(length, unit_words), "fill")),
                 fill("For each choice, count the units from where the segment starts to where it ends.", _src=('sub_task', 'task_type',)),
-                fill("Choose the one that is exactly {length} {count_noun} long.", _src=('sub_task', 'task_type',), length=S(length, "value:length"), count_noun=S(count_noun(length, unit_word), "fill")),
+                fill("Choose the one that is exactly {length} {count_noun} long.", _src=('sub_task', 'task_type',), length=S(length, "value:length"), count_noun=S(count_noun(length, unit_words), "fill")),
             ]
         raise ValueError(f"length_measurement.generate_hints: unknown equal_length sub_task {sub_task!r}")
 
@@ -1029,23 +1049,25 @@ def generate_hints(
         a, b = values["word_operands"]
         answer = values["answer"]
         unit_word = _unit_word(values["unit"])
+        unit_words = _unit_words(values["unit"])
         measure = values["word_measure"]
         if values["word_operation"] == "add":
             return [
                 fill("The two {measure}s join together, so add them.", _src=('word_operation', 'task_type',), measure=S(measure, "value:word_measure")),
                 fill("{a} + {b} = {answer}.", _src=('word_operation', 'task_type',), a=S(a, E(tuple(values["word_operands"]), "the declared word_operands")), b=S(b, E(tuple(values["word_operands"]), "the declared word_operands")), answer=S(answer, "value:answer")),
-                fill("The total {measure} is {answer} {count_noun}.", _src=('word_operation', 'task_type',), measure=S(measure, "value:word_measure"), answer=S(answer, "value:answer"), count_noun=S(count_noun(answer, unit_word), E((count_noun(1, unit_word), unit_word), "the noun or its singular (dna.base.count_noun)"), src=('answer', 'unit',))),
+                fill("The total {measure} is {answer} {count_noun}.", _src=('word_operation', 'task_type',), measure=S(measure, "value:word_measure"), answer=S(answer, "value:answer"), count_noun=S(count_noun(answer, unit_words), E((count_noun(1, unit_words), unit_words), "the noun or its singular (dna.base.count_noun)"), src=('answer', 'unit',))),
             ]
         return [
             fill("To find how much {v} one is, take the smaller {measure} away from the bigger one.", _src=('task_type',), v=S('farther' if measure == 'distance' else 'longer', E(("farther", "longer"), "the comparative for a distance or a length"), src=('word_measure',)), measure=S(measure, "value:word_measure")),
             fill("{a} - {b} = {answer}.", _src=('task_type',), a=S(a, E(tuple(values["word_operands"]), "the declared word_operands")), b=S(b, E(tuple(values["word_operands"]), "the declared word_operands")), answer=S(answer, "value:answer")),
             # Not "difference": that word is NOT_YET_KNOWN at Grade 1 (§1D).
-            fill("So one is {answer} {count_noun} {v} than the other.", _src=('task_type',), answer=S(answer, "value:answer"), count_noun=S(count_noun(answer, unit_word), E((count_noun(1, unit_word), unit_word), "the noun or its singular (dna.base.count_noun)"), src=('answer', 'unit',)), v=S('farther' if measure == 'distance' else 'longer', E(("farther", "longer"), "the comparative for a distance or a length"), src=('word_measure',))),
+            fill("So one is {answer} {count_noun} {v} than the other.", _src=('task_type',), answer=S(answer, "value:answer"), count_noun=S(count_noun(answer, unit_words), E((count_noun(1, unit_words), unit_words), "the noun or its singular (dna.base.count_noun)"), src=('answer', 'unit',)), v=S('farther' if measure == 'distance' else 'longer', E(("farther", "longer"), "the comparative for a distance or a length"), src=('word_measure',))),
         ]
 
     if task_type == "estimate":
         length, step, answer = values["length"], values["round_to"], values["answer"]
         unit_word = _unit_word(values["unit"])
+        unit_words = _unit_words(values["unit"])
         low = (length // step) * step
         high = low + step
         if answer not in (low, high):
@@ -1061,7 +1083,7 @@ def generate_hints(
         return [
             fill("Count by {step}s: {length} is between {low} and {high}.", _src=('task_type',), step=S(step, "value:round_to"), length=S(length, "value:length"), low=derived(low, src=('length', 'round_to'), why="arithmetic"), high=derived(high, src=('length', 'round_to'), why="arithmetic")),
             closer,
-            fill("So {length} {count_noun} is about {answer} {count_noun2}.", _src=('task_type',), length=S(length, "value:length"), count_noun=S(count_noun(length, unit_word), "fill"), answer=S(answer, "value:answer"), count_noun2=S(count_noun(answer, unit_word), "fill")),
+            fill("So {length} {count_noun} is about {answer} {count_noun2}.", _src=('task_type',), length=S(length, "value:length"), count_noun=S(count_noun(length, unit_words), "fill"), answer=S(answer, "value:answer"), count_noun2=S(count_noun(answer, unit_words), "fill")),
         ]
 
     if task_type == "choose_unit":

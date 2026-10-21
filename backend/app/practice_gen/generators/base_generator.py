@@ -128,6 +128,12 @@ def generator_vocabulary(node: Dict) -> Set[str]:
     vocab = set(node.get("cumulative_vocab", []))
     vocab.update(node.get("student_vocab", []))
     vocab.update(node.get("introduces_vocab", []))
+    # A NOT_YET_KNOWN term is never printable, whatever else lists it. The graph lists
+    # 'centavo' as both introduced and NOT_YET_KNOWN at mat_g1_na_q4_3 ("Recognize coins
+    # (excluding centavo coins)"), and the money hint gated on this set printed "centavos can
+    # be written as a decimal" to Grade 1 (§1D, owner ruling 68). Two such pairs exist in the
+    # graph (also 'balance scale' at mat_g3_mg_q2_0, printed by 0 of 40 student seeds).
+    vocab -= set(node.get("NOT_YET_KNOWN", []))
     return vocab
 
 

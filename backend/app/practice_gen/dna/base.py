@@ -270,6 +270,18 @@ def render_spine_text(template: str, **values: Any) -> str:
                     result,
                 )
 
+    # 1b. A slot the interest bank declares SINGULAR (item1/item2/item) takes its plural
+    # after any count other than 1: "collected 185 headband" -> "185 headbands".
+    for slot_key in ("item1", "item2", "item"):
+        phrase = str(inflect.get(slot_key) or "")
+        if phrase and to_singular_phrase(phrase) == phrase:
+            plural = to_plural_phrase(phrase)
+            result = re.sub(
+                rf"\b(\d+)\s+{re.escape(phrase)}\b",
+                lambda m, plural=plural: m.group(0) if m.group(1) == "1" else f"{m.group(1)} {plural}",
+                result,
+            )
+
     # 2. Match patterns like "1 basketballs", "1 apples", etc.
     def _singularize_word(match):
         word = match.group(2)
@@ -480,10 +492,7 @@ def to_singular_phrase(phrase: str) -> str:
     if not phrase:
         return phrase
     words = phrase.split()
-    if len(words) >= 3 and words[1] == "of":
-        target_idx = 0
-    else:
-        target_idx = -1
+    target_idx = _head_index(words)
     word = words[target_idx]
     if word in _SINGULAR_IRREGULARS:
         sing = _SINGULAR_IRREGULARS[word]
@@ -500,6 +509,51 @@ def to_singular_phrase(phrase: str) -> str:
     else:
         sing = word
     words[target_idx] = sing
+    return " ".join(words)
+
+
+def _head_index(words: List[str]) -> int:
+    """
+    The head word of a count-noun phrase: the word before the first "of" ("boxes of
+    crayons", "small units of length"), else the last word that is not a parenthesised
+    abbreviation ("meters (m)" -> "meters"). The trailing-abbreviation case was read as the
+    head until 2026-10-21, so count_noun(1, "meters (m)") could not singularise and the
+    length hints counted with the singular label instead: "So 14 meter (m) is about 15
+    meter (m)" on 389 renders (§1J count_noun_singular_after_many_1J).
+    """
+    if "of" in words[1:-1]:
+        return words.index("of", 1) - 1
+    idx = len(words) - 1
+    while idx > 0 and words[idx].startswith("(") and words[idx].endswith(")"):
+        idx -= 1
+    return idx
+
+
+_PLURAL_IRREGULARS = {sing: plur for plur, sing in _SINGULAR_IRREGULARS.items()}
+
+
+def to_plural_phrase(phrase: str) -> str:
+    """
+    The plural of a count-noun phrase whose head word is singular; the inverse of
+    `to_singular_phrase`, on the same head word. The interest bank declares `item1` and
+    `item2` SINGULAR ("headband", "prayer journal"), so a spine that counts them needs the
+    plural: "collected 401 prayer journal" reached pupils on mat_g2_na_q2_2 and
+    mat_g3_na_q2_3 (§1J). The bank is left as written; the renderer inflects.
+    """
+    if not phrase:
+        return phrase
+    words = phrase.split()
+    idx = _head_index(words)
+    word = words[idx]
+    if word in _PLURAL_IRREGULARS:
+        plural = _PLURAL_IRREGULARS[word]
+    elif word.endswith(("s", "sh", "ch", "x", "z")):
+        plural = word + "es"
+    elif word.endswith("y") and len(word) > 1 and word[-2] not in "aeiou":
+        plural = word[:-1] + "ies"
+    else:
+        plural = word + "s"
+    words[idx] = plural
     return " ".join(words)
 
 

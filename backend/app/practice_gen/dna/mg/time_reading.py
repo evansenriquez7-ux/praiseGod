@@ -489,7 +489,11 @@ def generate_params(
     }
     if profile.get("context") == "word_problem":
         if grade < 2:
-            mode = rng.choice(["hours_duration", "half_hour_duration", "quarter_hour_duration", "elapsed_hours", "elapsed_minutes"])
+            # No minutes at Grade 1: 'minute' is NOT_YET_KNOWN at mat_g1_mg_q4_4 (§1D, owner
+            # ruling 68). The competency's own units -- hour, half hour, quarter hour -- stay;
+            # the "(30 minutes)" asides and the minutes-only mode ("How many minutes did it
+            # last?") went, and half-hour durations stay covered by half_hour_duration.
+            mode = rng.choice(["hours_duration", "half_hour_duration", "quarter_hour_duration", "elapsed_hours"])
             actors = ["Maria", "Jose", "Ana", "Ben", "Liza", "Sam", "Leo", "Mia"]
             actor = rng.choice(actors)
             if mode == "hours_duration":
@@ -527,7 +531,7 @@ def generate_params(
                     "time_str": ans_str,
                     "answer": ans_str,
                     "distractors": dists,
-                    "question": fill("{activity} starts at {start_h}:00 and lasts half an hour (30 minutes). What time does it end?", activity=S(activity, E(tuple(activities), "the activities bank")), start_h=S(start_h, "value:hour")),
+                    "question": fill("{activity} starts at {start_h}:00 and lasts half an hour. What time does it end?", activity=S(activity, E(tuple(activities), "the activities bank")), start_h=S(start_h, "value:hour")),
                 }
             elif mode == "quarter_hour_duration":
                 start_h = rng.randint(8, 11)
@@ -543,9 +547,9 @@ def generate_params(
                     "time_str": ans_str,
                     "answer": ans_str,
                     "distractors": dists,
-                    "question": fill("{activity} starts at {start_h}:00 and lasts a quarter of an hour (15 minutes). What time does it end?", activity=S(activity, E(tuple(activities), "the activities bank")), start_h=S(start_h, "value:hour")),
+                    "question": fill("{activity} starts at {start_h}:00 and lasts a quarter of an hour. What time does it end?", activity=S(activity, E(tuple(activities), "the activities bank")), start_h=S(start_h, "value:hour")),
                 }
-            elif mode == "elapsed_hours":
+            else:  # elapsed_hours
                 start_h = rng.randint(7, 9)
                 dur = rng.randint(1, 3)
                 end_h = start_h + dur
@@ -562,21 +566,6 @@ def generate_params(
                     "answer": ans_num,
                     "distractors": dists,
                     "question": fill("{actor} started to {activity} at {start_h}:00 and finished at {end_h}:00. How many hours did {actor} spend?", actor=S(actor, E(tuple(actors), "the actors bank")), activity=S(activity, E(tuple(activities), "the activities bank")), start_h=S(start_h, "value:hour"), end_h=derived(end_h, src=('hour', 'answer'), why="arithmetic")),
-                }
-            else:  # elapsed_minutes
-                start_h = rng.randint(8, 11)
-                ans_num = 30
-                activities = ["recess", "snack time", "clean-up time"]
-                activity = rng.choice(activities)
-                return {
-                    "blank_target": "answer",
-                    "task_type": "clock_reading",
-                    "hour": start_h,
-                    "minute": 30,
-                    "time_str": fill("{start_h}:30", start_h=S(start_h, "value:hour")),
-                    "answer": ans_num,
-                    "distractors": [15, 45, 60],
-                    "question": fill("The {activity} began at {start_h}:00 and finished at {start_h}:30. How many minutes did it last?", activity=S(activity, E(tuple(activities), "the activities bank")), start_h=S(start_h, "value:hour")),
                 }
         else:
             activities = [

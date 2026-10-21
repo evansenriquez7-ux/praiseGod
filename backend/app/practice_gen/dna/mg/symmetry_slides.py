@@ -586,7 +586,7 @@ def generate_hints(
     if concept == "rotation":
         return [
             fill("A turn (rotation) spins a shape in place without sliding it.", _src=('concept',)),
-            fill("A quarter turn moves it like 15 minutes on a clock.", _src=('concept',)),
+            fill("A quarter turn turns it a quarter of the way around.", _src=('concept',)),
             fill("A half turn faces it the opposite way.", _src=('concept',)),
         ]
     if concept == "line_symmetry":

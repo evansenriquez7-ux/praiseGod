@@ -922,7 +922,7 @@ def _property_hints(values: Dict[str, Any]) -> List[str]:
             f"multiplication.generate_hints: {task} sides work out to {left} and {right}, "
             f"but the item is keyed {holds!r}"
         )
-    steps.append(fill("So the two sides are the same.") if holds else fill("So the two sides are not the same."))
+    steps.append(fill("So both are the same.") if holds else fill("So they are not the same."))
     return steps
 
 # ─── DNA instance ─────────────────────────────────────────────────────────────
