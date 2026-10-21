@@ -1041,27 +1041,31 @@ def matatag_lab_submit(
             correct_answer_str = str(correct_raw)
 
         elif visual_type == "ClockSet":
-            # Student submits {"hours": h, "minutes": m}
+            # Student submits {"hours": h, "minutes": m}. A side that does not parse as a
+            # time is None, never a sentinel: both sides used to fall back to (-1, -1), so
+            # an unparseable submission against a non-time key ('3' hours) compared equal
+            # and a wrong or malformed answer was graded CORRECT (§10 grading_refusal_10,
+            # mat_g1_mg_q4_4 seeds 8, 10, 21, 29, 39).
+            student_hm = None
+            correct_hm = None
             try:
-                if isinstance(parsed, dict):
-                    sh, sm = int(parsed.get("hours", -1)), int(parsed.get("minutes", -1))
+                if isinstance(parsed, dict) and "hours" in parsed and "minutes" in parsed:
+                    student_hm = (int(parsed["hours"]), int(parsed["minutes"]))
                 elif isinstance(parsed, str) and ":" in parsed:
                     sh, sm = [int(x) for x in parsed.split(":")]
-                else:
-                    sh, sm = -1, -1
+                    student_hm = (sh, sm)
+            except (ValueError, TypeError):
+                student_hm = None
 
-                # correct_raw may be (h, m) tuple, [h, m] list, or "(h, m)" string
-                if isinstance(correct_raw, (list, tuple)) and len(correct_raw) == 2:
-                    ch, cm = int(correct_raw[0]), int(correct_raw[1])
-                elif isinstance(correct_raw, str):
-                    # Parse "(3, 20)" or "3:20" or "[3, 20]"
-                    nums = [int(x) for x in re.findall(r'\d+', correct_raw)]
-                    ch, cm = (nums[0], nums[1]) if len(nums) >= 2 else (-1, -1)
-                else:
-                    ch, cm = -1, -1
-                is_correct = (sh == ch and sm == cm)
-            except (ValueError, TypeError, AttributeError):
-                is_correct = False
+            # correct_raw may be (h, m) tuple, [h, m] list, or "(h, m)" string
+            if isinstance(correct_raw, (list, tuple)) and len(correct_raw) == 2:
+                correct_hm = (int(correct_raw[0]), int(correct_raw[1]))
+            elif isinstance(correct_raw, str):
+                # Parse "(3, 20)" or "3:20" or "[3, 20]"
+                nums = [int(x) for x in re.findall(r'\d+', correct_raw)]
+                if len(nums) >= 2:
+                    correct_hm = (nums[0], nums[1])
+            is_correct = student_hm is not None and student_hm == correct_hm
             correct_answer_str = str(correct_raw)
 
         elif visual_type == "SortOrder":
