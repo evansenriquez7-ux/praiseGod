@@ -1,20 +1,14 @@
 {
   "schema_version": 1,
   "note": "Intent record for interruption safety. Written when a batch, chain or campaign STARTS and cleared when it completes; an intent left open means a session did not reach its finish line. Deliberately digest-free -- see tests/tree_state.py. Read with `PYTHONPATH=. .venv/bin/python tests/tree_state.py`.",
-  "open_intent": {
-    "kind": "batch",
-    "began_at": "2026-10-21T08:06:19+08:00",
-    "session": "claude-opus-5-5-p2c-20261021",
-    "note": "batches C+D: H-08 served-formatter corpus + BalanceScale proof + TenFrame dead-registration (ruling 64); §4 proven at the adapter gate, matrix second layer retired (ruling 65)",
-    "next_step": "Land every remaining source edit, then run the re-proof chain in order."
-  },
+  "open_intent": null,
   "last_completed": {
     "kind": "chain",
-    "began_at": "2026-10-21T02:48:32+08:00",
+    "began_at": "2026-10-21T09:15:57+08:00",
     "session": "claude-opus-5-5-p2c-20261021",
-    "note": "A+B chain on f15e4731 (batch A gates 78c676ab + batch B §9/§10 paths() f15e4731); 286 mutations",
+    "note": "C+D chain (final, exit verification F) on c4e5abbd; 287 mutations",
     "next_step": "Resume the chain at the first step whose artifact is still stale; shards are individually resumable, so re-run only the stale indices.",
-    "completed_at": "2026-10-21T08:02:38+08:00",
-    "completion_note": "A+B chain p2cAB done: corpus 286/286, shards 0-6 EXIT 0, verify EXIT 0, run_all EXIT 2 integrity green"
+    "completed_at": "2026-10-21T14:46:37+08:00",
+    "completion_note": "final chain p2cCD done: corpus 287/287, shards 0-6 EXIT 0, verify EXIT 0, run_all EXIT 2 integrity green"
   }
 }
