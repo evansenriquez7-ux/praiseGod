@@ -47,16 +47,41 @@ NOT_YET_KNOWN_FORMS: Dict[str, Tuple[str, ...]] = {
 }
 
 
+# A phrase in which a NOT_YET_KNOWN term's spelling is ANOTHER WORD, removed before the
+# term is matched. Reviewed entries only, keyed by TERM (Scaling Mandate 4), never by node.
+# 'point' is the geometry noun (NOT_YET_KNOWN until mat_g3_mg_q1_4); every clock lc says
+# "the short hand points near 10" -- the verb. Owner ruling 68 chose a reviewed list over
+# rewording correct clock language. NAMED LIMIT: a noun use matching an entry ("the point to
+# the left") is missed, and a verb use not listed here is reported (loudly, as content).
+OTHER_WORD_SENSES: Dict[str, Tuple[str, ...]] = {
+    "point": (r"(?<![A-Za-z])points?\s+(?:to|near|at|toward|towards|straight)(?![A-Za-z])",),
+}
+
+
+def _term_pattern(term: str) -> str:
+    """`term` as a whole word or with a regular inflection (-s, -es), case-insensitive."""
+    import re
+    return r"(?<![A-Za-z])" + re.escape(term.lower()) + r"(?:s|es)?(?![A-Za-z])"
+
+
 def _text_contains_term(text: str, term: str) -> bool:
     """
-    Return True if `term` appears as a standalone token in `text`.
+    Return True if `term` appears as a standalone token in `text`, or in a regular
+    inflection of it (-s, -es), outside any OTHER_WORD_SENSES phrase listed for it.
 
-    Case-insensitive.  Matches whole-word occurrences only
-    (the term is surrounded by word boundaries or punctuation).
+    Case-insensitive; the term is bounded by non-letters. AMENDED 2026-10-21 (owner ruling
+    68): a whole-word match let a plural through -- 'minute' did not match "How many
+    minutes did it last?" -- and 298 (lc, seed, term) hits on 8 lcs sat under a green §1D
+    (minutes, digits, sides, centavos at Grade 1). Every caller (§1D's matrix loop, this
+    module's audit, the static VocabGated lint) reads this one function. NAMED LIMIT: only
+    -s/-es; an irregular or -ies plural ("centuries") is caught only through
+    NOT_YET_KNOWN_FORMS.
     """
     import re
-    pattern = r"(?<![A-Za-z])" + re.escape(term.lower()) + r"(?![A-Za-z])"
-    return bool(re.search(pattern, text.lower()))
+    lowered = text.lower()
+    for phrase in OTHER_WORD_SENSES.get(term.lower(), ()):
+        lowered = re.sub(phrase, " ", lowered)
+    return bool(re.search(_term_pattern(term), lowered))
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -108,8 +133,9 @@ def validate_vocab_constraints(ctx: QuestionContext, node: Dict) -> List[str]:
         modified = text.lower()
         for known_compound in containing_knowns:
             modified = modified.replace(known_compound.lower(), " __KNOWN__ ")
-        standalone_pattern = r'(?<![A-Za-z])' + re.escape(t_lower) + r'(?![A-Za-z])'
-        return not bool(re.search(standalone_pattern, modified))
+        # The same matcher as the forbidden-term test, so an inflected standalone use
+        # ("two lines" beside a known "number line") is not mistaken for the compound.
+        return not _text_contains_term(modified, t_lower)
 
     # 1. Forbidden terms (NOT_YET_KNOWN), each with the forms that name the same concept
     for term in not_yet_known:

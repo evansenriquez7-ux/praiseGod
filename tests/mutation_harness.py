@@ -2480,8 +2480,8 @@ MUTATIONS: List[Mutation] = [
         ),
         edits={
             'backend/app/practice_gen/dna/mg/length_measurement.py': (
-                                                                         '            fill("The {comparison} {measure} is {answer} {count_noun}.", _src=(\'task_type\',), comparison=S(comparison, "value:comparison"), measure=S(measure, E(("distance", "length"), "the two compare measures"), src=(\'task_type\',)), answer=S(answer, "value:answer"), count_noun=S(count_noun(answer, unit_word), E((count_noun(1, unit_word), unit_word), "the unit word or its singular (dna.base.count_noun)"), src=(\'unit\',))),\n',
-                                                                         '            fill("The longer {measure} is {answer} {count_noun}.", _src=(\'task_type\',), comparison=S(comparison, "value:comparison"), measure=S(measure, E(("distance", "length"), "the two compare measures"), src=(\'task_type\',)), answer=S(answer, "value:answer"), count_noun=S(count_noun(answer, unit_word), E((count_noun(1, unit_word), unit_word), "the unit word or its singular (dna.base.count_noun)"), src=(\'unit\',))),  # planted mutation\n',
+                                                                         '            fill("The {comparison} {measure} is {answer} {count_noun}.", _src=(\'task_type\',), comparison=S(comparison, "value:comparison"), measure=S(measure, E(("distance", "length"), "the two compare measures"), src=(\'task_type\',)), answer=S(answer, "value:answer"), count_noun=S(count_noun(answer, unit_words), E((count_noun(1, unit_words), unit_words), "the unit word or its singular (dna.base.count_noun)"), src=(\'unit\',))),\n',
+                                                                         '            fill("The longer {measure} is {answer} {count_noun}.", _src=(\'task_type\',), comparison=S(comparison, "value:comparison"), measure=S(measure, E(("distance", "length"), "the two compare measures"), src=(\'task_type\',)), answer=S(answer, "value:answer"), count_noun=S(count_noun(answer, unit_words), E((count_noun(1, unit_words), unit_words), "the unit word or its singular (dna.base.count_noun)"), src=(\'unit\',))),  # planted mutation\n',
                                                                      )
         },
         command=["backend.app.practice_gen.validation.validate_hint_contract", "--node-ids", "mat_g2_mg_q2_0"],
@@ -2498,8 +2498,8 @@ MUTATIONS: List[Mutation] = [
         ),
         edits={
             'backend/app/practice_gen/dna/mg/length_measurement.py': (
-                '        unit_word = _unit_word(values["unit"])\n        measure = "distance" if task_type == "compare_distance" else "length"\n',
-                '        unit_word = cm_label  # planted mutation\n        measure = "distance" if task_type == "compare_distance" else "length"\n',
+                '        unit_word = _unit_word(values["unit"])\n        unit_words = _unit_words(values["unit"])\n        measure = "distance" if task_type == "compare_distance" else "length"\n',
+                '        unit_word = cm_label  # planted mutation\n        unit_words = unit_plural["cm"]  # planted mutation\n        measure = "distance" if task_type == "compare_distance" else "length"\n',
             )
         },
         command=["backend.app.practice_gen.validation.validate_hint_contract", "--node-ids", "mat_g2_mg_q2_0"],
@@ -2553,8 +2553,8 @@ MUTATIONS: List[Mutation] = [
         ),
         edits={
             'backend/app/practice_gen/dna/na/addition.py': (
-                                                               '            hints.append(fill("Add the ones: {ones_a} + {ones_b} = {ones_sum}. Keep {ones_sum} in the ones place.", ones_a=derived(ones_a, src=("a",), why="arithmetic"), ones_b=derived(ones_b, src=("b",), why="arithmetic"), ones_sum=derived(ones_sum, src=("a", "b"), why="arithmetic")))\n',
-                                                               '            hints.append(fill("Add the ones: {ones_a} + {ones_b} = {ones_sum}. Write {ones_sum} in the ones place.", ones_a=derived(ones_a, src=("a",), why="arithmetic"), ones_b=derived(ones_b, src=("b",), why="arithmetic"), ones_sum=derived(ones_sum, src=("a", "b"), why="arithmetic")))  # planted mutation\n',
+                                                               '        hints.append(fill("Add the ones: {ones_a} + {ones_b} = {ones_sum}. Keep {ones_sum} in the ones place.", ones_a=derived(ones_a, src=("a",), why="arithmetic"), ones_b=derived(ones_b, src=("b",), why="arithmetic"), ones_sum=derived(ones_sum, src=("a", "b"), why="arithmetic")))\n',
+                                                               '        hints.append(fill("Add the ones: {ones_a} + {ones_b} = {ones_sum}. Write {ones_sum} in the ones place.", ones_a=derived(ones_a, src=("a",), why="arithmetic"), ones_b=derived(ones_b, src=("b",), why="arithmetic"), ones_sum=derived(ones_sum, src=("a", "b"), why="arithmetic")))  # planted mutation\n',
                                                            )
         },
         command=["backend.app.practice_gen.validation.validate_hint_contract", "--node-ids", "mat_g1_na_q2_6"],
@@ -4262,6 +4262,124 @@ MUTATIONS: List[Mutation] = [
         expect_output_contains=["FAIL formatters_reachable", "advertises 'cloze'"],
         baseline_must_not_contain=["advertises 'cloze'"],
     ),
+    Mutation(
+        name="single_advertised_formatter_unreachable",
+        asserts=["formatters_reachable"],
+        description=(
+            "Owner ruling 69: an lc that advertises ONE formatter is checked too. Make the "
+            "student path serve cloze in place of ruler_measure, the only formatter "
+            "mat_g1_mg_q2_0 advertises (cloze is its DNA's, unadvertised there): the shape of "
+            "mat_g1_mg_q2_1 before 2026-10-21, which the removed `len(advertised) < 2: "
+            "continue` hid. Removing ruler_measure alone does not reach the check -- the lc "
+            "then serves nothing and falls below the sample quorum (measured 40/40 raise)."
+        ),
+        edits={
+            "backend/app/services/orchestrator.py": (
+                "            available = compose_for_node(node_id, available)\n",
+                "            available = (['cloze'] if node_id == 'mat_g1_mg_q2_0' "
+                "else compose_for_node(node_id, available))  # planted mutation\n",
+            ),
+        },
+        command=["backend.app.practice_gen.validation.validate_compat", "--only", "reachable",
+                 "--node-ids", "mat_g1_mg_q2_0"],
+        expected_check="§2C (an advertised formatter must be reachable, single-formatter lcs included)",
+        expect_output_contains=["FAIL formatters_reachable", "advertises 'ruler_measure'"],
+        baseline_must_not_contain=["advertises 'ruler_measure'"],
+    ),
+    Mutation(
+        name="nyk_plural_passes_vocab_gate",
+        asserts=["vocabulary_gating"],
+        description=(
+            "Owner ruling 68: a NOT_YET_KNOWN term is forbidden in its inflected forms. Restore "
+            "the symmetry hint 'A quarter turn moves it like 15 minutes on a clock' on Grade 1 "
+            "(mat_g1_mg_q4_0 lists 'minute' NOT_YET_KNOWN). It rendered on 40 of 40 student "
+            "seeds with §1D green, because the whole-word match did not take 'minutes' for "
+            "'minute' (measured 2026-10-21)."
+        ),
+        edits={
+            "backend/app/practice_gen/dna/mg/symmetry_slides.py": (
+                "            fill(\"A quarter turn turns it a quarter of the way around.\", "
+                "_src=('concept',)),\n",
+                "            fill(\"A quarter turn moves it like 15 minutes on a clock.\", "
+                "_src=('concept',)),  # planted mutation\n",
+            ),
+        },
+        command=["backend.app.practice_gen.validation.validate_matrix", "--node", "mat_g1_mg_q4_0"],
+        expected_check="§1D (vocabulary gating, including a NOT_YET_KNOWN term's inflected forms)",
+        expect_output_contains=["NOT_YET_KNOWN", "'minute'"],
+        baseline_must_not_contain=["NOT_YET_KNOWN"],
+    ),
+    Mutation(
+        name="refused_route_predicate_ignores_curriculum",
+        asserts=["lab_portal_equivalence"],
+        description=(
+            "Owner ruling 70: formatter_refused_at_node refuses a formatter whose caps on an "
+            "axis the competency leaves undecided name only values the curriculum has not "
+            "reached. Drop that branch and mat_g1_mg_q4_4's time_reading/cloze and /mcq (caps "
+            "task_type=['elapsed_time'], gated to G2 Q4) become obligations again, which "
+            "production refuses -- the Lab route raises on them, as it did on 2026-10-21 "
+            "before the predicate learned the rule."
+        ),
+        edits={
+            "backend/app/practice_gen/validation/validate_matrix.py": (
+                "        if (isinstance(allowed_vals, list) and allowed_vals\n"
+                "                and not any(is_variant_available_at(dna_name, var_name, str(v), grade, quarter)\n",
+                "        if (False and isinstance(allowed_vals, list) and allowed_vals  # planted mutation\n"
+                "                and not any(is_variant_available_at(dna_name, var_name, str(v), grade, quarter)\n",
+            ),
+        },
+        command=["backend.app.practice_gen.validation.validate_compat", "--only", "equivalence"],
+        expected_check="§2 lab_portal_equivalence (every obligation route is servable by the Lab)",
+        expect_output_contains=["FAIL lab_portal_equivalence", "mat_g1_mg_q4_4/time_reading"],
+        baseline_must_not_contain=["FAIL lab_portal_equivalence"],
+    ),
+    Mutation(
+        name="refused_route_predicate_reads_sentinel_literally",
+        asserts=["obligation_rejections_refused_11"],
+        description=(
+            "Owner rulings 70 and 72: formatter_refused_at_node asks about a composite scope "
+            "sentinel as the set of its members, read from the DNA's own scope_members table. "
+            "Read it literally again and mat_g1_na_q1_7's addition/number_bond (bound "
+            "task_type='models_strategies', which number_bond's caps never list) becomes a "
+            "rejection that production serves -- the silent narrowing that, on 2026-10-21, "
+            "kept 26 advertised, served routes out of §1 and §11 with no check failing."
+        ),
+        edits={
+            "backend/app/practice_gen/validation/validate_matrix.py": (
+                "        members = dna.expand_scope(var_name, bound_val, grade)\n"
+                "        if members is not None:\n",
+                "        members = dna.expand_scope(var_name, bound_val, grade)\n"
+                "        if False and members is not None:  # planted mutation\n",
+            ),
+        },
+        command=["backend.app.practice_gen.validation.validate_obligations", "--only", "rejections"],
+        expected_check="§11 (every predicate rejection is refused by production)",
+        expect_output_contains=["FAIL obligation_rejections_refused_11",
+                                "mat_g1_na_q1_7 [addition / number_bond]"],
+        baseline_must_not_contain=["FAIL obligation_rejections_refused_11"],
+    ),
+    Mutation(
+        name="reverse_check_reads_sentinel_literally",
+        asserts=["reverse_compatibility_check"],
+        description=(
+            "Owner ruling 73: §1C-reverse requests a composite scope sentinel as a must-raise "
+            "only when the formatter shows NONE of its members. Read it literally again and "
+            "task_type='models_strategies' with cloze on mat_g1_na_q1_7 (caps: counting_up, "
+            "putting_together -- both its members) becomes a must-raise the orchestrator "
+            "correctly serves: the 32 false findings on 7 addition lcs of 2026-10-21."
+        ),
+        edits={
+            "backend/app/practice_gen/validation/validate_matrix.py": (
+                "        if members is not None and {str(m) for m in members} & allowed:\n",
+                "        if False and members is not None and {str(m) for m in members} & allowed:  # planted mutation\n",
+            ),
+        },
+        command=["backend.app.practice_gen.validation.validate_matrix", "--node", "mat_g1_na_q1_7"],
+        expected_check="§1C-reverse (a sentinel the formatter can serve in part is not a must-raise)",
+        expect_output_contains=["reverse_compatibility_check",
+                                "requesting excluded variant task_type='models_strategies'"],
+        baseline_must_not_contain=["reverse_compatibility_check"],
+    ),
     # ---- §6's Phase 1 band: the four refs that were unproven while 75 findings sat
     # ---- under them. Mandate 3 -- a gate you are about to clear findings under has to
     # ---- be shown to work first. All four run the artifact-free half (0.1s, not 9.9s).
@@ -5609,7 +5727,7 @@ MUTATIONS: List[Mutation] = [
         ),
         edits={
             "tests/obligation_manifest.py": (
-                "                if formatter_refused_at_node(dna, comp_bounds, formatter):\n"
+                "                if formatter_refused_at_node(dna, comp_bounds, formatter, node_id):\n"
                 "                    rejections.append(Rejection(\n",
                 "                if False:  # planted mutation: one gate, one traversal\n"
                 "                    rejections.append(Rejection(\n",

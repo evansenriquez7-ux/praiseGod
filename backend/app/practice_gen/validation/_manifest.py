@@ -269,6 +269,7 @@ FINDING_CLASS: Dict[str, str] = {
     "obligation_routes_reachable": CONTENT,
     "obligation_dimension_coverage_11": INTEGRITY,
     "obligation_execution_11": CONTENT,
+    "obligation_rejections_refused_11": INTEGRITY,  # the predicate refuses what production serves
     "obligation_benchmark_11": INTEGRITY,        # MIXED (absent/stale/failing): fail safe
     "obligation_release_shards_11": INTEGRITY,
     # -- §1K / §1M -------------------------------------------------------------------

@@ -1983,6 +1983,38 @@ that points at it break every time the section is refreshed.
 >     mutation that makes the predicate compare sentinels literally again (caught on mat_g1_na_q1_7
 >     addition/number_bond). Its run-all stub, contract row and evidence entry included (ruling 52 naming)."
 >     Rejected: a NAMED LIMIT only.
+> 73. **§1C-reverse asks about a sentinel as its members** (owner, 2026-10-21; harness work). Measured: after ruling 67
+>     the matrix reported 32 `reverse_compatibility_check` findings on 7 addition lcs (mat_g1_na_q1_7, q2_5,
+>     mat_g2_na_q1_9, q2_2, mat_g3_na_q2_1, q2_3), each requesting task_type='models_strategies' with a formatter whose
+>     caps list its members, not the sentinel, as a must-raise. Chosen: "Yes, same rule (Recommended)" -- "In the
+>     harness commit: §1C-reverse expands a sentinel through the DNA's scope_members table and counts it as excluded
+>     only when the formatter supports NONE of its members (the predicate's ANY rule), so a sentinel the formatter can
+>     serve in part is not requested as a must-raise. Proven by a mutation that reverts the expansion and is caught by
+>     name (reverse_compatibility_check on mat_g1_na_q1_7). A sentinel no member of which the formatter shows still
+>     must raise." Rejected: refusing a caller-requested sentinel while expanding a bound one.
+> 74. **mat_g1_mg_q2_1's loss of §4 is intended; the §1H baseline is re-recorded** (owner, 2026-10-21). Measured:
+>     §1H `coverage_regression_1H` names mat_g1_mg_q2_1, which stopped exercising §4 because its only visual,
+>     ruler_measure, is no longer advertised (never served by the student path; it now advertises the cloze and mcq it
+>     serves). Chosen: "Intended: re-record (Recommended)" -- "Follow the documented remedy in the harness commit,
+>     and record in the evidence log that mat_g1_mg_q2_1 lost §4 because ruler_measure was never served there
+>     (\"Compare lengths and distances using non-standard units\" names no ruler)." Rejected: building ruler_measure
+>     support for compare/compare_distance.
+> 75. **Q-B: three §16 mutations re-pointed at the lines that now carry their behaviour** (owner, 2026-10-21). The
+>     §1D/§1J generator fixes moved the anchors of `hint_length_compare_always_longer` and
+>     `hint_length_unit_ignores_item_unit` (length_measurement.py: the hints count with the plural label
+>     `unit_words`) and `hint_ones_column_says_write` (addition.py: the 'Add the ones' line dedented when its
+>     `if knows_place_value:` wrapper went). Chosen: "Approve all three (Recommended)" -- "Edit the three mutations'
+>     anchor/plant text as described, run each with tests/mutation_harness.py --only to show DETECTED by name
+>     before committing, and record the re-points in the evidence log." The second plants both `unit_word` and
+>     `unit_words`, since planting only `unit_word` would no longer reach the counted hint text. Rejected: reverting
+>     the content fixes.
+> 76. **The §1J naming test plants its control defect** (owner, 2026-10-21). `test_a_real_1J_finding_is_named` read
+>     a live defect on mat_g2_na_q2_2 ('401 prayer journal'); this session fixed it (`count_noun_singular_after_many_1J`
+>     423 -> 0 tree-wide), so the control found nothing. Chosen: "Plant it in the test (Recommended)" -- "Inside the
+>     test only, monkeypatch dna.base.to_plural_phrase to return its input, so mat_g2_na_q2_2's real spine site prints
+>     '401 prayer journal' again and the real §1J check emits the real finding; then assert it is named as before.
+>     Same lc, same site, same check; the plant is undone when the test ends. Documented in the test's docstring."
+>     Rejected: a synthetic finding string.
 >
 > **Owner rulings recorded 2026-09-22, binding on the next session:**
 >

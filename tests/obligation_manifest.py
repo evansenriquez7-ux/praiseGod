@@ -200,7 +200,7 @@ def enumerate_obligations() -> Tuple[List[Obligation], List[Rejection]]:
                         "the DNA can drive this formatter but the node does not "
                         "advertise it (generated exclusion), so no student receives it"))
                     continue
-                if formatter_refused_at_node(dna, comp_bounds, formatter):
+                if formatter_refused_at_node(dna, comp_bounds, formatter, node_id):
                     rejections.append(Rejection(
                         node_id, dna, formatter, "FORMATTER_VARIANT_SUPPORT",
                         "the node's competency binds a variant to values this formatter "
@@ -261,7 +261,7 @@ def derive_count_independently() -> Tuple[int, int]:
                 if formatter not in set(get_node_formatters(node_id)):
                     continue
                 comp_bounds = get_node_competency_bounds(node_id, dna)
-                if formatter_refused_at_node(dna, comp_bounds, formatter):
+                if formatter_refused_at_node(dna, comp_bounds, formatter, node_id):
                     continue
                 grade, quarter = node_grade_quarter(node_id)
                 pairs += 1

@@ -21641,3 +21641,90 @@ that is ruling 57's served-but-unadvertised pair, not a new finding.
 commit recording this line changes only this file and `NEXT_AGENT_PROMPT.md`, which no test reads):
 `PYTHONPATH=. .venv/bin/python -m pytest tests/unit -m "not slow" -q -p no:cacheprovider` ->
 `1050 passed, 1 skipped, 2 deselected, 4 warnings in 767.83s (0:12:47)`, EXIT 0.
+
+## 2026-10-21 — Band-1 generator work, batch G1: §18, §10, §2C, §11, §1D, §1J to zero; harness rulings 66-76 (Claude Opus 5.5)
+
+Session under `NEXT_AGENT_PROMPT.md` (owner's sequence: band-1 content to zero first). Phase 0: one claude process,
+tree clean, `tree_state` CERTIFIED (`af81fd104e626bf0`), fast unit suite `1050 passed, 1 skipped` EXIT 0.
+
+### Content (generator) results, measured on the full tree
+
+| Label | Handoff | Now | Commit |
+|---|---|---|---|
+| `render_hash_order_dependent_18` | 81 | 0 (7,285 paths, 0 differ) | `f0e743f7` |
+| `grading_refusal_10` | 14 | 0 (0 of 14,566 wrong/malformed graded correct) | `4638a23f` |
+| `formatters_served_are_advertised` | 30 | 0 | `3b0bf63c` |
+| `formatters_reachable` | 6 | 0 | `3b0bf63c` + this commit |
+| `obligation_routes_reachable` | 5 | 0 (ruling 71) | `3b0bf63c` |
+| `slot_path_refused_14` | 1 | 0 | `3b0bf63c` |
+| `count_noun_singular_after_many_1J` | 423 | 0 | `0d541f68` |
+| §1D (new, ruling 68) | 672 found when widened | 0 | `0d541f68` |
+
+Unchanged and queued: `slot_domain_escape_14` 74, `slot_text_unaccounted_14` 4, `selector_value_unexhibited_15` 58,
+`hint_sequence_unshown_15` 6, `variant_not_exhibited_2L` 419 (was 420), `attester_packet_refused_2L` 60 (was 61),
+`capability_contract` 5 (Q-A not yet asked).
+
+Root causes, in brief. §18: a set of strings listed in hash order (comparing_ordering). §10: Lab v1's ClockSet
+compared two `(-1, -1)` sentinels. §2C/§11: the student path checked the value the DNA resolved, the explicit path
+the competency bound as written -- a composite scope sentinel (ruling 67), another DNA's bounds on a multi-DNA lc,
+an undeclared axis the formatter restricts, and caps naming only curriculum-unreached values (G2 elapsed time at
+G1). Student-path renders over all `validate_slots.paths()` are byte-identical except mat_g2_mg_q4_4 (perimeter
+ignored its list scope and served a bare perimeter at every seed) and the echoed `difficulty_profile.context` on
+mat_g1_na_q1_9/_q2_6 (ruling 66). Obligations 3849 -> 3988: +179 on 32 routes, each executed at seeds 3, 17, 29
+(537/537 served); -40 on 5 routes. Ground-truth corrections: missing_number mult/div at G2 Q3 (mat_g2_na_q3_7's
+own competency); time_reading `elapsed_time` gated to G2 Q4 (mat_g2_mg_q4_2; KG NOT_YET_KNOWN at mat_g1_mg_q4_4).
+
+### Harness (owner rulings 68-70, 72-76; this commit)
+
+- §1D matches a NOT_YET_KNOWN term's -s/-es forms (`_text_contains_term`), with a reviewed term-keyed
+  `OTHER_WORD_SENSES` ('points to/near' on clocks). Before: 298 (lc, seed, term) hits on 8 lcs under a green §1D.
+- §2C `formatters_reachable` covers single-formatter lcs (the `< 2` skip hid mat_g1_mg_q2_1).
+- `formatter_refused_at_node` and §1C-reverse (`reverse_excluded_values`) read the DNA's `scope_members`; the
+  predicate refuses curriculum-unreached caps. It had disagreed with production on 28 routes; now 0.
+- New INTEGRITY check `obligation_rejections_refused_11` (ruling 72): baseline 3 rejections, all refused.
+- §1H coverage baseline re-recorded (ruling 74): verified first against the old baseline (151 lcs, 0 failures, the
+  only regression mat_g1_mg_q2_1's §4); the re-record loses only that and gains coverage on 24 lcs.
+- Q-B (ruling 75): three §16 mutations re-pointed. `obligation_derivations_diverge` re-pointed (ruling 70).
+- §1J naming test plants its control defect (ruling 76).
+
+Mutations, each run with `tests/mutation_harness.py --only <name>`:
+
+```text
+single_advertised_formatter_unreachable   DETECTED: exit 1 — FAIL formatters_reachable (1):
+nyk_plural_passes_vocab_gate              DETECTED: exit 1 — [1/1] Checking mat_g1_mg_q4_0 ...  FAIL
+refused_route_predicate_ignores_curriculum DETECTED: exit 1 — FAIL lab_portal_equivalence (2):
+refused_route_predicate_reads_sentinel_literally DETECTED: exit 1 — FAIL obligation_rejections_refused_11: ...
+reverse_check_reads_sentinel_literally    DETECTED: exit 1 — [1/1] Checking mat_g1_na_q1_7 ...  FAIL
+hint_length_compare_always_longer         DETECTED: exit 1 — FAIL hint_contract_direction (1):
+hint_length_unit_ignores_item_unit        DETECTED: exit 1 — FAIL hint_contract_unit (1):
+hint_ones_column_says_write               DETECTED: exit 1 — FAIL hint_contract_response (1):
+obligation_derivations_diverge            DETECTED: exit 1 — FAIL obligation_derivations_agree: ...
+anchor check: all anchors OK (292 mutations)
+```
+
+`single_advertised_formatter_unreachable` first SURVIVED: its plant removed ruler_measure from mat_g1_mg_q2_0,
+which then served nothing (40/40 raise) and fell below the sample quorum. Diagnosed by rendering the planted path;
+re-planted as a substitution (cloze served 40/40), DETECTED. The check was not broken; the mutation did not reach it.
+
+NAMED LIMITS added: §1D inflection is -s/-es only; `OTHER_WORD_SENSES` misses a noun use matching a listed phrase;
+`obligation_rejections_refused_11` executes three seeds on the explicit path with no caller profile.
+
+### Mistakes of my own, caught before they counted
+
+1. A replacement hint ("like a clock's long hand going from 12 to 3") was a definite clock reference on an item
+   with no clock; the hint contract refused it at serving, and §1J reported 60 unrenderable seeds. Reworded.
+2. A carve-out keeping literal-sentinel caps preserved the very inconsistency that left ruler_measure and
+   pictograph_read advertised but never served; removed.
+3. Two mutation entries written through a second string-escaping layer put real newlines in string literals and
+   broke the import of `tests/mutation_harness.py`; caught by the anchor check, block removed and re-inserted from a
+   verbatim file.
+4. The first single-formatter mutation SURVIVED (above).
+
+### Found and queued (not fixed in this batch)
+
+Pupils see list reprs: "You have these amounts: ['peso40', 'peso20']" (money_peso, 4 lcs) and "Repeat the ones
+[8, 8]" (patterns); `VOCAB_PESO` prints "peso40" on 136 student renders (mat_g1_na_q4_4, q4_6, mat_g2_na_q2_0 40 each,
+mat_g2_na_q2_2 16); mat_g1_na_q4_2 "Count halves and quarters" carries fraction-addition hints. The ClockSet at
+mat_g1_mg_q4_4 seed 8 shows a set-the-clock widget for an elapsed-hours question (judgment, §17). The KG lists
+'centavo' (mat_g1_na_q4_3) and 'balance scale' (mat_g3_mg_q2_0) as both introduced and NOT_YET_KNOWN. Five orphaned
+multiprocessing workers from an earlier session (PIDs 2871-2875, 6 days old) are idle on the machine.

@@ -93,11 +93,22 @@ def test_current_finite_product_is_the_corrected_reachable_count():
     # size and in different orientation"; those routes draw neither property.
     # Full key-set diff with this node's composition toggled: 0 added, 12 removed,
     # every removed key belongs to mat_g1_mg_q1_0, all other keys byte-identical.
-    assert len(_base_obligations()) == 3849
+    # 3849 -> 3988 on 2026-10-21 (owner rulings 66, 67, 70, 71): route-key diff against
+    # c8965294, +32 routes / +179 obligations and -5 routes / -40 obligations. Added: the 30
+    # (lc, formatter) pairs the student path already served unadvertised (a composite scope
+    # sentinel is now expanded on the explicit path) plus calendar cloze/mcq on
+    # mat_g1_mg_q4_4 (a sibling DNA judged by its own bounds). Every one of the 179 was
+    # confirmed SERVED before this number moved -- forced DNA, its own assignment, seeds 3,
+    # 17 and 29: 537 of 537, 0 raised. Removed: mat_g1_mg_q2_1 length_measurement/
+    # ruler_measure and mat_g2_dp_q3_0 pictographs/pictograph_read (the student path never
+    # served them), and mat_g1_mg_q4_4 time_reading/cloze, /mcq, /timetable_read (G2
+    # elapsed time at G1). finite 415_692 -> 430_704, represented 2_078_460 -> 2_153_520,
+    # measured on the same tree.
+    assert len(_base_obligations()) == 3988
     assert len(interest_request_values()) == 27
     assert len(experience_values()) == 4
-    assert finite_obligation_count() == 415_692
-    assert represented_execution_count() == 2_078_460
+    assert finite_obligation_count() == 430_704
+    assert represented_execution_count() == 2_153_520
 
 
 def test_seed_slots_cover_boundaries_and_extra_interiors():

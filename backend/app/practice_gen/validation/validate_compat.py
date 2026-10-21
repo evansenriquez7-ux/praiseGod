@@ -889,8 +889,10 @@ def validate_advertised_formatters_are_reachable(node_ids: Optional[List[str]] =
     """
     errors: List[str] = []
     for node_id, (advertised, served_at, generated) in _student_path_sweep(node_ids).items():
-        if len(advertised) < 2:
-            continue
+        # No single-formatter exemption (owner ruling 69). `len(advertised) < 2` skipped
+        # every lc advertising one formatter, which hid mat_g1_mg_q2_1: it advertised only
+        # ruler_measure, which the student path never served (it served cloze and mcq,
+        # unadvertised). One advertised formatter never served is the same defect as two.
         served = set(served_at)
 
         # A failed generation is not evidence that a formatter is unreachable -- it is no

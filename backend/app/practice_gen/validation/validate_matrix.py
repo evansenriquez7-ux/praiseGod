@@ -735,9 +735,48 @@ _EXECUTED_BY_NODE: Dict[str, List[str]] = {}
 
 
 
-def formatter_refused_at_node(dna_name: str, comp_bounds: dict, fmt: str) -> bool:
+def reverse_excluded_values(dna_name: str, var_name: str, full_vals: Any, allowed_vals: Any,
+                            node_id: str) -> Set[Any]:
+    """
+    The values of `var_name` §1C-reverse requests from one formatter as must-raise.
+
+    A value the formatter's caps omit, EXCEPT a composite scope sentinel any of whose
+    members the formatter shows (owner ruling 73): the orchestrator asks about a sentinel
+    as its members and serves it narrowed to the supported ones (ruling 67), so requesting
+    task_type='models_strategies' with cloze (caps: counting_up, putting_together) is a
+    serve, not a substitution -- read literally it produced 32 false findings on 7
+    addition lcs. A sentinel NONE of whose members the formatter shows is still excluded.
+    ONE copy, read by the execution loop and by `expected_checks_for_node`'s prediction.
+    """
+    from backend.app.practice_gen.compatibility import node_grade_quarter
+    grade, _ = node_grade_quarter(node_id)
+    dna = load_dna(dna_name)
+    allowed = {str(a) for a in allowed_vals}
+    out: Set[Any] = set()
+    for value in set(full_vals) - set(allowed_vals):
+        members = dna.expand_scope(var_name, value, grade)
+        if members is not None and {str(m) for m in members} & allowed:
+            continue
+        out.add(value)
+    return out
+
+
+def formatter_refused_at_node(dna_name: str, comp_bounds: dict, fmt: str, node_id: str) -> bool:
     """
     Does this node's competency bind a variant to values this formatter cannot render?
+
+    AMENDED 2026-10-21 (owner ruling 70), with the orchestrator change that earns it
+    (ruling 67). Two questions the orchestrator now asks, asked the same way here:
+      * a composite SENTINEL bound ('models_strategies', 'days_and_months') is asked as
+        the set of its members, read from the DNA's own `scope_members` table -- the one
+        its resolution and the orchestrator read, so there is no second copy here. Compared
+        literally it matched no formatter's caps, and this predicate called 26 routes
+        refused that the orchestrator serves and advertises;
+      * a formatter whose caps restrict an axis the competency leaves UNDECIDED, to values
+        the curriculum has not reached at this node, is refused (mat_g1_mg_q4_4:
+        time_reading's cloze/mcq draw only task_type='elapsed_time', gated to G2 Q4).
+    `node_id` supplies the grade/quarter both need. NAMED LIMIT: caller-supplied (Lab)
+    values are not modelled -- this reads the competency bounds only, as before.
 
     ANY, not ALL, since 2026-09-19 -- a formatter is refused only when it can render
     NONE of the values the bound names. The orchestrator narrows a list-valued bound to
@@ -763,10 +802,16 @@ def formatter_refused_at_node(dna_name: str, comp_bounds: dict, fmt: str) -> boo
     restrictions = FORMATTER_VARIANT_SUPPORT.get(dna_name, {}).get(fmt)
     if not isinstance(restrictions, dict):
         return False
+    from backend.app.practice_gen.compatibility import node_grade_quarter
+    grade, quarter = node_grade_quarter(node_id)
+    dna = load_dna(dna_name)
     for var_name, bound_val in (comp_bounds or {}).items():
         if var_name not in restrictions:
             continue
         allowed = {str(v) for v in restrictions[var_name]}
+        members = dna.expand_scope(var_name, bound_val, grade)
+        if members is not None:
+            bound_val = members
         wanted = ({str(b) for b in bound_val}
                   if isinstance(bound_val, list) else {str(bound_val)})
         # AMENDED 2026-09-19, owner-approved, WITH the pipeline change that earns it.
@@ -794,6 +839,13 @@ def formatter_refused_at_node(dna_name: str, comp_bounds: dict, fmt: str) -> boo
         # correctly. Under this reading the node keeps emoji (forward only) AND gains the
         # backward half its competency names.
         if not (wanted & allowed):
+            return True
+    for var_name, allowed_vals in restrictions.items():
+        if var_name in (comp_bounds or {}):
+            continue
+        if (isinstance(allowed_vals, list) and allowed_vals
+                and not any(is_variant_available_at(dna_name, var_name, str(v), grade, quarter)
+                            for v in allowed_vals)):
             return True
     return False
 
@@ -1200,7 +1252,7 @@ def run_matrix_for_node(node_id: str, fail_fast: bool) -> Tuple[List[Dict[str, A
         # reverse check ("must raise"), not by the execution matrix.
         available_formatters = [
             f for f in formatters
-            if not formatter_refused_at_node(dna_name, comp_bounds, f)
+            if not formatter_refused_at_node(dna_name, comp_bounds, f, node_id)
         ]
         formatters = available_formatters
         for formatter in formatters:
@@ -1771,7 +1823,9 @@ def run_matrix_for_node(node_id: str, fail_fast: bool) -> Tuple[List[Dict[str, A
                                 import re as _re
                                 for kc in containing_knowns:
                                     modified = modified.replace(kc.lower(), " __KNOWN__ ")
-                                if not _re.search(r'(?<![A-Za-z])' + _re.escape(t_lower) + r'(?![A-Za-z])', modified):
+                                # Same matcher as the test above (owner ruling 68), so an
+                                # inflected standalone use is not taken for the compound.
+                                if not _text_contains_term(modified, t_lower):
                                     continue  # only appeared inside known compound
                             failures.append({
                                 "dna": dna_name,
@@ -1839,7 +1893,8 @@ def run_matrix_for_node(node_id: str, fail_fast: bool) -> Tuple[List[Dict[str, A
             all_dna_variants = VARIANTS_BY_DNA.get(dna_name, {})
             for var_name, allowed_vals in supported_variants.items():
                 full_vals = all_dna_variants.get(var_name, [])
-                excluded_vals = set(full_vals) - set(allowed_vals)
+                excluded_vals = reverse_excluded_values(dna_name, var_name, full_vals,
+                                                        allowed_vals, node_id)
                 if excluded_vals:
                     executed.add("§1C-reverse")
                 # EVERY excluded value, in sorted order (2026-10-17, P2-A). This requested
@@ -2053,7 +2108,7 @@ def expected_checks_for_node(node_id: str) -> Set[str]:
         # differences that exclude nothing, over-predicting on 4 nodes.
         all_dna_variants = VARIANTS_BY_DNA.get(dna_name, {})
         for fmt in formatters:
-            if formatter_refused_at_node(dna_name, comp_bounds, fmt):
+            if formatter_refused_at_node(dna_name, comp_bounds, fmt, node_id):
                 continue
             try:
                 supported = get_supported_variants(dna_name, fmt)
@@ -2062,7 +2117,8 @@ def expected_checks_for_node(node_id: str) -> Set[str]:
                 # unreadable FORMATTER_VARIANT_SUPPORT entry predicts no §1C-reverse
                 # obligation rather than reporting that it could not tell.
                 continue
-            if any(set(all_dna_variants.get(var, [])) - set(allowed)
+            if any(reverse_excluded_values(dna_name, var, all_dna_variants.get(var, []),
+                                           allowed, node_id)
                    for var, allowed in supported.items()):
                 expected.add("§1C-reverse")
                 break

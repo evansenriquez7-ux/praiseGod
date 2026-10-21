@@ -53,10 +53,20 @@ def test_matrix_owed_table_covers_every_content_family_exactly():
     assert set(validate_matrix.OWED_BY_CHECK) == families
 
 
-def test_a_real_1J_finding_is_named():
-    """The real §1J site on an lc that prints singular-after-many (measured: seed 2)."""
+def test_a_real_1J_finding_is_named(monkeypatch):
+    """The real §1J site on mat_g2_na_q2_2, with its defect planted back.
+
+    Until 2026-10-21 this lc printed singular-after-many live ('401 prayer journal', seed
+    2) and the test read it as is. The defect was fixed (the spine now pluralises a
+    bank-singular slot, `dna.base.to_plural_phrase`) and no lc in the tree produces the
+    finding any more, so the plant restores exactly that defect for this test only:
+    `to_plural_phrase` returns its input, the same spine site prints the singular, and the
+    real §1J emitter names it (owner ruling 76).
+    """
+    from backend.app.practice_gen.dna import base
     from backend.app.practice_gen.validation import validate_language
 
+    monkeypatch.setattr(base, "to_plural_phrase", lambda phrase: phrase)
     _f, _stats, _unclassified, mirror = validate_language.collect_findings(["mat_g2_na_q2_2"])
     assert mirror, "control: mat_g2_na_q2_2 prints a singular count noun after many"
     lcs = VN._known_lcs()

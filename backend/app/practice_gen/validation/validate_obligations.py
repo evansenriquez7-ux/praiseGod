@@ -81,6 +81,7 @@ ASSERTIONS = (
     "obligation_routes_reachable",    # a registered route no obligation can reach
     "obligation_dimension_coverage_11",  # a finite/continuous dimension shrank
     "obligation_execution_11",        # a declared-reachable sentinel is refused
+    "obligation_rejections_refused_11",  # a predicate rejection that production serves
     "obligation_benchmark_11",        # benchmark absent, stale, failing, or over budget
     "obligation_release_shards_11",   # release absent/incomplete/overlapping/stale
 )
@@ -213,6 +214,62 @@ def collect_findings() -> Tuple[List[str], List[str]]:
     return findings, unreachable
 
 
+# Owner ruling 72: the seeds every FORMATTER_VARIANT_SUPPORT rejection is executed at.
+REJECTION_SEEDS = (3, 17, 29)
+
+
+def _rejection_findings() -> Tuple[List[str], dict]:
+    """
+    Every route the manifest rejects as FORMATTER_VARIANT_SUPPORT must be refused by
+    production (owner ruling 72). INTEGRITY.
+
+    The manifest, §1C's matrix and `lab_portal_equivalence` all take their reachable space
+    from `validate_matrix.formatter_refused_at_node`, a second statement of the
+    orchestrator's eligibility rule. When it wrongly calls a route refused, those checks
+    simply stop sweeping it -- nothing executes a rejection -- so the drift was silent:
+    on 2026-10-21 it called 26 advertised, served routes refused (a composite scope
+    sentinel compared literally; ruling 70). This executes each rejection, forced to its
+    DNA, at REJECTION_SEEDS; a rejection production SERVES at any of them is a finding by
+    lc + DNA + formatter + seed. Baseline at landing: 3 rejections, all refused at all 3
+    seeds (Scaling Mandate 5).
+
+    NAMED LIMITS: three seeds, the explicit (Lab) path and no profile -- a rejection served
+    only at another seed or under a caller-supplied profile is not seen; and it checks the
+    predicate's REJECTIONS only (an obligation production refuses is
+    `lab_portal_equivalence`'s and the release executor's to see).
+    """
+    sys.path.insert(0, str(REPO_ROOT))
+    from tests.obligation_manifest import enumerate_obligations
+    from backend.app.services.orchestrator import PracticeOrchestrator
+
+    _, rejections = enumerate_obligations()
+    checked = [r for r in rejections if r.rule == "FORMATTER_VARIANT_SUPPORT"]
+    findings: List[str] = []
+    for r in checked:
+        for seed in REJECTION_SEEDS:
+            served = True
+            try:
+                PracticeOrchestrator.generate_problem(
+                    node_id=r.node_id, seed=seed, formatter=r.formatter, forced_dna=r.dna,
+                    is_student_path=False)
+            except Exception:
+                # DISPOSITION: checked -- a refusal (any exception) is what the rejection
+                # asserts; only a SERVED route is the finding, recorded below.
+                served = False
+            if served:
+                findings.append(
+                    f"obligation_rejections_refused_11: {r.node_id} [{r.dna} / {r.formatter}] "
+                    f"seed {seed}: formatter_refused_at_node rejects this route "
+                    f"({r.detail[:80]}), but production SERVED it. §1 and §11 stop sweeping a "
+                    f"route the predicate rejects, so a pupil-facing route is going "
+                    f"unvalidated. Reproduce: PracticeOrchestrator.generate_problem("
+                    f"node_id={r.node_id!r}, seed={seed}, formatter={r.formatter!r}, "
+                    f"forced_dna={r.dna!r}, is_student_path=False). Owed: make "
+                    f"formatter_refused_at_node ask what the orchestrator asks (ruling 70).")
+                break
+    return findings, {"rejections": len(checked), "seeds": len(REJECTION_SEEDS)}
+
+
 def _benchmark_findings() -> List[str]:
     from tests.obligation_executor import (
         BENCHMARK_PATH,
@@ -289,6 +346,8 @@ def validate_all() -> bool:
     findings.extend(_benchmark_findings())
     sentinel_findings, sentinel_summary = _sentinel_findings()
     findings.extend(sentinel_findings)
+    rejection_findings, rejection_summary = _rejection_findings()
+    findings.extend(rejection_findings)
 
     from tests.obligation_executor import release_receipt_findings
 
@@ -321,6 +380,9 @@ def validate_all() -> bool:
     print(f"  PASS obligation_execution_11: {sentinel_summary['cache_keys_completed']} "
           f"PR cache-key sentinels / {sentinel_summary['represented_executions']} "
           f"experience executions completed in {sentinel_summary['elapsed_seconds']:.3f}s")
+    print(f"  PASS obligation_rejections_refused_11: {rejection_summary['rejections']} "
+          f"FORMATTER_VARIANT_SUPPORT rejection(s) refused by production at "
+          f"{rejection_summary['seeds']} seed(s) each")
     print("  PASS obligation_benchmark_11: 1,000 representative cache keys are current, "
           "failure-free, and project within the four-hour / 30-minute-shard budgets")
     print(f"  PASS obligation_release_shards_11: {release_summary['receipts']} current "
@@ -355,6 +417,8 @@ def _run_single(name: str, routes: Optional[List[str]] = None, integrity_only: b
         findings = _benchmark_findings()
     elif name == "sentinels":
         findings, _summary = _sentinel_findings()
+    elif name == "rejections":
+        findings, _summary = _rejection_findings()
     elif name == "release":
         from tests.obligation_executor import release_receipt_findings
 
@@ -377,7 +441,7 @@ def main() -> int:
 
     parser = argparse.ArgumentParser(description="student-path obligation checks")
     parser.add_argument(
-        "--only", choices=("manifest", "benchmark", "sentinels", "release"),
+        "--only", choices=("manifest", "benchmark", "sentinels", "rejections", "release"),
         help="run one independent direction (used by mutation proofs)",
     )
     parser.add_argument("--routes", help="comma-separated registered routes to scope "
