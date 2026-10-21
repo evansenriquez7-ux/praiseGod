@@ -21636,3 +21636,8 @@ The 18 labels the A+B chain's run_all names. New this session: `grading_refusal_
 `mat_g1_mg_q4_4`. Owed: make Lab v1 refuse a wrong answer and a malformed submission on that lc's time items. Also
 noted: `frontend_static_render_12` now executes `table_read` on `mat_g2_dp_q3_1`, a route §11 lists as unreachable;
 that is ruling 57's served-but-unadvertised pair, not a new finding.
+
+**Closing line (unit suite after the last code-bearing commit).** On `55ceff45` (the commit that added this entry; the
+commit recording this line changes only this file and `NEXT_AGENT_PROMPT.md`, which no test reads):
+`PYTHONPATH=. .venv/bin/python -m pytest tests/unit -m "not slow" -q -p no:cacheprovider` ->
+`1050 passed, 1 skipped, 2 deselected, 4 warnings in 767.83s (0:12:47)`, EXIT 0.

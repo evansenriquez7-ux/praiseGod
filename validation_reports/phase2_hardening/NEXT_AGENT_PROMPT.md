@@ -36,7 +36,7 @@ and report it to the owner; a defect in a check costs every node that check cert
 HEAD                main at the commit that last changed this file (main; not pushed -- origin/main is Gemini's eaa3e7d7; push when the owner asks)
 tree_state          CERTIFIED, digest af81fd104e626bf0 (final chain p2cCD, artifacts 1c0ec09a), worktree clean, no open intent
 hardening_status    PASS 10 H-row(s) valid -- 9 closed (each with per-check `progress`), 1 out_of_scope (H-09)
-unit suite          run on the tree of the commit that added this line; its result is recorded by the next commit (below the evidence entry and here)
+unit suite          1050 passed, 1 skipped, 2 deselected in 767.83s, EXIT 0 (on 55ceff45)
 mutations           287 in tests/mutation_harness.py; the p2cCD chain read 287/287 DETECTED, 0 SURVIVED, 0 INVALID
 run_all             EXIT 2, INTEGRITY GREEN, 18 content labels (local_only/scratch/p2cCD/chain/run_all.log)
 locks               all released; no open tree_state intent
