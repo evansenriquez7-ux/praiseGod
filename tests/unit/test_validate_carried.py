@@ -27,7 +27,11 @@ from backend.app.practice_gen.validation import validate_judgment as VJ
 # An lc whose §5 record carries per-sample CONCERNs, and one whose standing attestation is
 # NOT_PROVIDED (measured 2026-10-17: carried 15 and 1 respectively).
 _JUDGED_LC = "mat_g1_dp_q3_0"
-_CONTRADICTED_LCS = ["mat_g1_dp_q3_1", "mat_g1_na_q2_1"]
+# Lcs whose CONTRADICTED attestations still replay. mat_g1_na_q2_1 was the second until
+# 2026-10-22: counting's number-line render changed (§15), its attestation went stale, and
+# its defects cleared into a §17 re-judgment -- which is the rule, so it no longer serves
+# as a control for "carried equals retired". mat_g2_mg_q4_3 carries five that replay.
+_CONTRADICTED_LCS = ["mat_g1_dp_q3_1", "mat_g2_mg_q4_3"]
 
 
 def _tree(tmp_path):

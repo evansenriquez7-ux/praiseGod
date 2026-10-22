@@ -152,7 +152,11 @@ def _stem(model_type: str, fraction_str: str, interaction_mode: str, operation: 
     if interaction_mode == "set":
         return fill("Shade the model to show {fraction_str}.", fraction_str=S(fraction_str, "fill"))
     if operation in ("add", "subtract", "add_subtract"):
-        return fill("What is the result of the fraction operation shown?")
+        # The sum or difference itself, in the stem (2026-10-22, §15): "What is the result
+        # of the fraction operation shown?" named neither the fractions nor whether they
+        # are added or subtracted -- only the hints did (mat_g3_na_q4_7 seeds 1, 7).
+        # `fraction_str` is the payload's own "1/10 + 1/10", a fill from `operation`.
+        return fill("What is {expr}? Use the model.", _src=('operation',), expr=S(fraction_str, "fill"))
     if operation == "compare":
         return fill("Look at the fraction models. Compare the fractions: which sign is correct: >, <, or =?")
     if operation == "count_sequence":

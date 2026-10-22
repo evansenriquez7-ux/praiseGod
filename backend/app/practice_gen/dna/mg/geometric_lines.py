@@ -702,7 +702,14 @@ def generate_params(
     # recorded with the bank itself as its domain. Values are unchanged.
     bank = "bank:backend.app.practice_gen.dna.mg.geometric_lines._ITEM_POOL:"
     item["question"] = fill("{text}", text=S(item["question"], bank + "question"))
-    item["answer"] = fill("{text}", text=S(item["answer"], bank + "answer"))
+    if isinstance(item.get("figure"), dict) and item["figure"].get("kind"):
+        # A model item's answer NAMES the figure drawn ("line segment" for kind
+        # 'segment'), so the option a pupil picks exhibits the kind the bank row chose
+        # (§15, mat_g3_mg_q1_4 and _q1_5: the stem is "Which geometric figure is
+        # represented?" and only the drawing and the answer carry the kind).
+        item["answer"] = fill("{text}", text=S(item["answer"], bank + "answer", src=('kind',)))
+    else:
+        item["answer"] = fill("{text}", text=S(item["answer"], bank + "answer"))
     item["distractors"] = [fill("{text}", text=S(d, bank + "distractors"))
                            for d in item["distractors"]]
     item["result"] = item["answer"]

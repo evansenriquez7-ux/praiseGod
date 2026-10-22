@@ -280,21 +280,46 @@ def format_clock(
             question_text = fill("Set the clock to show {time_str}{trailing}", time_str=S(time_str, "value:time_str"), trailing=S(trailing, E((".", ""), "a closing period unless the time already ends with one"), src=('period',)))
         correct_answer = time_str
 
+    # ── 3. What the face shows ────────────────────────────────────────────────
+    # A problem that GIVES a start time and asks for the end ("Study time starts at 7:00
+    # and lasts for 2 hours. What time does it end?") shows the start on a read clock.
+    # It used to show `hours`:`minutes`, which for these problems IS the end time -- the
+    # answer, drawn beside the question that asks for it (mat_g1_mg_q4_4 seeds 1, 3, 33).
+    # A set clock starts at 12:00 in the component and is graded on `correct_time`, the
+    # end time, so only the read face changes.
+    _values = ctx.values or {}
+    if dna_question and interaction_mode == "read" and "start_hour" in _values:
+        face_h, face_m = _values["start_hour"], _values.get("start_minute", 0)
+        face = {
+            "display_hours": face_h % 12 or 12,
+            "target_time": _time_str(face_h, face_m, use_24, period),
+            "minute_angle": (face_m / 60) * 360,
+            "hour_angle": ((face_h % 12) / 12) * 360 + (face_m / 60) * 30,
+        }
+    else:
+        face_h, face_m = hours, minutes
+        face = {
+            "display_hours": vp.get("display_hours", hours % 12 or 12),
+            "target_time": time_str,
+            "minute_angle": vp.get("minute_angle", (minutes / 60) * 360),
+            "hour_angle": vp.get("hour_angle", ((hours % 12) / 12) * 360 + (minutes / 60) * 30),
+        }
+
     # ── 4. Assemble visual_params ─────────────────────────────────────────────
     visual_params = {
-        "hours": hours,
-        "minutes": minutes,
+        "hours": face_h,
+        "minutes": face_m,
         "correct_time": {"hour": hours, "minute": minutes},
-        "display_hours": vp.get("display_hours", hours % 12 or 12),
-        "target_time": time_str,
+        "display_hours": face["display_hours"],
+        "target_time": face["target_time"],
         "use_24_hour": use_24,
-        "minute_angle": vp.get("minute_angle", (minutes / 60) * 360),
-        "hour_angle": vp.get("hour_angle", ((hours % 12) / 12) * 360 + (minutes / 60) * 30),
+        "minute_angle": face["minute_angle"],
+        "hour_angle": face["hour_angle"],
         "minute_snap_interval": 5,
         "interaction_mode": interaction_mode,
         "is_read_only": interaction_mode == "read",
         "show_labels": True,
-        "precision": "5min" if minutes % 5 == 0 else "1min",
+        "precision": "5min" if face_m % 5 == 0 else "1min",
     }
     if period is not None:
         visual_params["period"] = period

@@ -565,8 +565,10 @@ def generate_params(
             w2 = min(_OTHER_SIDE_MAX, other_side + rng.choice([1, 2, 3]))
             area2 = l2 * w2
             diff = area2 - area1
+            # "rectangular" names the figure the clause selects (mat_g3_mg_q1_3, "areas of
+            # squares and rectangles"); the plots were "3 m by 5 m" with no shape (§15).
             q = (
-                fill("Garden Plot A is {l1} {lu} by {w1} {lu} (area = {area1} {unit_label}). Garden Plot B is {l2} {lu} by {w2} {lu} (area = {area2} {unit_label}). How many {unit_label} larger is Plot B than Plot A?", _src=('context',), l1=S(l1, "value:l1"), lu=S(lu, "value:length_unit"), w1=S(w1, "value:w1"), area1=S(area1, "value:area1"), unit_label=S(unit_label, "value:unit"), l2=S(l2, "value:l2"), w2=S(w2, "value:w2"), area2=S(area2, "value:area2"))
+                fill("Two rectangular garden plots: Plot A is {l1} {lu} by {w1} {lu} (area = {area1} {unit_label}). Plot B is {l2} {lu} by {w2} {lu} (area = {area2} {unit_label}). How many {unit_label} larger is Plot B than Plot A?", _src=('context', 'shape',), l1=S(l1, "value:l1"), lu=S(lu, "value:length_unit"), w1=S(w1, "value:w1"), area1=S(area1, "value:area1"), unit_label=S(unit_label, "value:unit"), l2=S(l2, "value:l2"), w2=S(w2, "value:w2"), area2=S(area2, "value:area2"))
             )
             return {
                 "blank_target": "answer",
@@ -621,7 +623,7 @@ def generate_params(
             area2 = l2 * w2
             total = area1 + area2
             q = (
-                fill("Ana has two rectangular flower beds: Bed 1 is {l1} {lu} by {w1} {lu} and Bed 2 is {l2} {lu} by {w2} {lu}. What is the combined total area of both flower beds in {unit_label}?", _src=('context',), l1=S(l1, R(2, max(max(_KNOWN_TABLES), _OTHER_SIDE_MAX), "a known-table side or its co-factor (_table_and_cofactor)")), lu=S(lu, "value:length_unit"), w1=S(w1, R(2, max(max(_KNOWN_TABLES), _OTHER_SIDE_MAX), "a known-table side or its co-factor (_table_and_cofactor)")), l2=S(l2, E(tuple(l2_choices), "Bed 2's length choices")), w2=S(w2, R(w2_lo, w2_hi, "Bed 2's width draw bounds")), unit_label=S(unit_label, "value:unit"))
+                fill("Ana has two rectangular flower beds: Bed 1 is {l1} {lu} by {w1} {lu} and Bed 2 is {l2} {lu} by {w2} {lu}. What is the combined total area of both flower beds in {unit_label}?", _src=('context', 'shape',), l1=S(l1, R(2, max(max(_KNOWN_TABLES), _OTHER_SIDE_MAX), "a known-table side or its co-factor (_table_and_cofactor)")), lu=S(lu, "value:length_unit"), w1=S(w1, R(2, max(max(_KNOWN_TABLES), _OTHER_SIDE_MAX), "a known-table side or its co-factor (_table_and_cofactor)")), l2=S(l2, E(tuple(l2_choices), "Bed 2's length choices")), w2=S(w2, R(w2_lo, w2_hi, "Bed 2's width draw bounds")), unit_label=S(unit_label, "value:unit"))
             )
             return {
                 "blank_target": "answer",

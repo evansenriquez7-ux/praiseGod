@@ -259,6 +259,8 @@ def generate_params(
             "denominator":  pairs[0][1],
             "fraction_str": correct_answer,
             "model_type":   model_type,
+            # The resolved model under the axis name it was requested by (§2L reads it there).
+            "fraction_model": model_type,
             "operation":    "order",
             "sequence":     [_fraction_str(n, d, nd, dd) for n, d in display_pairs],
             "direction":    direction,
@@ -351,6 +353,8 @@ def generate_params(
             "denominator":  next_frac[1],
             "fraction_str": "1/2" if count_denom == 2 else "1/4",
             "model_type":   model_type,
+            # The resolved model under the axis name it was requested by (§2L reads it there).
+            "fraction_model": model_type,
             "operation":    "count_sequence",
             "sequence":     seq_strs,
             "answer":       answer_str,
@@ -480,6 +484,8 @@ def generate_params(
                     "denominator":  den,
                     "fraction_str": frac_s,
                     "model_type":   model_type,
+                    # The resolved model under the axis name it was requested by (§2L reads it there).
+                    "fraction_model": model_type,
                     "operation":    operation,
                     "a_num":        num,
                     "a_den":        den,
@@ -530,6 +536,8 @@ def generate_params(
                         "denominator":  den,
                         "fraction_str": frac_s,
                         "model_type":   model_type,
+                        # The resolved model under the axis name it was requested by (§2L reads it there).
+                        "fraction_model": model_type,
                         "operation":    operation,
                         "a_num":        num,
                         "a_den":        den,

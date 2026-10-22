@@ -798,6 +798,11 @@ def generate_params(
         max_u = {"paperclips": 10, "blocks": 8, "crayons": 5, "hands": 4}[unit]
         length = rng.randint(2, max_u)
         dists = [d for d in [length + 1, max(1, length - 1), length + 2, length + 3] if d != length][:3]
+        question = fill("How long is {obj}? Give your answer in {unit}.", obj=S(obj, "value:item"), unit=S(unit, "value:unit"))
+        if task_type == "read_measurement":
+            # "Measure the length of an object" (mat_g1_mg_q2_0) is this question; recorded
+            # as derived from the task, the text unchanged (§15, seed 1).
+            question = fill("{q}", _src=('task_type',), q=S(question, "fill"))
         return {
             "blank_target": "answer",
             "length": length,
@@ -807,7 +812,7 @@ def generate_params(
             "task_type": task_type,
             "answer": length,
             "distractors": dists,
-            "question": fill("How long is {obj}? Give your answer in {unit}.", obj=S(obj, "value:item"), unit=S(unit, "value:unit")),
+            "question": question,
         }
 
     if task_type != "convert":

@@ -130,7 +130,12 @@ def _build_pure_question(ctx: QuestionContext) -> str:
             real_b = values.get("real_b", divisor)
             stem = fill("Estimate the quotient", _src=('task_type',)) if "quotient" in ctx.cumulative_vocab else fill("Estimate the answer", _src=('task_type',))
             return fill("{stem}: {real_a} ÷ {real_b}", _src=('task_type',), stem=S(stem, "fill"), real_a=S(real_a, "value:real_a"), real_b=S(real_b, "value:real_b", src=('real_b', 'divisor', 'b',)))
-        if values.get("task_type") in ("even_odd", "number_line_jumps", "inverse_of_multiplication") and values.get("question"):
+        # repeated_subtraction joins (2026-10-22, §15): the bare "What is 10 ÷ 10?" below
+        # dropped the DNA's "Start with 10. How many times can you subtract 10 in a row
+        # before reaching 0?", so mat_g2_na_q3_5's "repeated subtraction" never reached
+        # an MCQ item (seed 5). fmt_cloze words the same task in its own branch.
+        if values.get("task_type") in ("even_odd", "number_line_jumps", "inverse_of_multiplication",
+                                       "repeated_subtraction") and values.get("question"):
             # blank_target="answer" or custom narrative question doesn't fit the bare equations below.
             return values["question"]
         if blank_target in ("result", "quotient"):

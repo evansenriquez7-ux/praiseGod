@@ -625,6 +625,32 @@ def format_number_line(
             vp = _build_subtraction_params(values, ctx.grade, rng)
         else:
             vp = _build_addition_params(values, ctx.grade, rng)
+    elif ctx.dna_concept == "counting" and "sequence" in values and "skip_by" in values:
+        # Counting on a number line: the line spans exactly the counted terms (every tick
+        # is one step, and labelled), the dot marks the last term shown, and the pupil
+        # names the next. Without this branch counting fell through to the generic
+        # "What number is marked?" path below, which marked the ANSWER and asked the
+        # pupil to read it, while the hints still described "47, 46, 45, 44, ___" -- a
+        # count the item never showed (§15, mat_g1_na_q1_0 / _q2_1, mat_g2_na_q1_0 /
+        # _q1_3 at seed 4). The span stays inside the counted terms so the line never
+        # labels a number past the competency's ceiling ("not beyond 1000").
+        sequence = [int(n) for n in values["sequence"]]
+        skip = int(values["skip_by"])
+        answer = int(values["answer"])
+        lo, hi = min(sequence + [answer]), max(sequence + [answer])
+        vp = {
+            "value": answer,
+            "start": lo,
+            "end": hi,
+            "interval": skip,
+            "divisions": (hi - lo) // skip,
+            "correct_position": answer,
+            "dot_value": sequence[-1],
+            "content_type": "whole_number",
+            "labels": [str(lo), str(hi)],
+            "marked_points": [],
+            "question_mark_at": None,
+        }
     elif ctx.dna_concept == "rounding" and ("number" in values or target_num is not None):
         value = values.get("number", target_num)
         round_to = values.get("round_to", 10)
@@ -746,7 +772,9 @@ def format_number_line(
     # (a*b + b) -- while the trap builder below only knows about positions one
     # division either side of the mark.
     seen = {str(correct_val)}
-    if ctx.dna_concept in ("addition", "subtraction", "multiplication", "rounding") and ctx.distractors:
+    # Counting joins for the same reason: its ErrorPatterns (wrong direction, +1 instead of
+    # the step, a doubled step) are what a counting item is about.
+    if ctx.dna_concept in ("addition", "subtraction", "multiplication", "rounding", "counting") and ctx.distractors:
         # A Grade 1-3 pupil has not met numbers below zero, so a negative ErrorPattern
         # value ("a - b" when b > a) is unreadable rather than tempting. fmt_mcq and
         # fmt_cloze have each carried this guard for their own option pools since blind
@@ -865,7 +893,17 @@ def format_number_line(
     elif ctx.dna_concept == "addition" and "a" in values and "b" in values:
         a, b = values["a"], values["b"]
         num_word = "number" if b == 1 else "numbers"
-        if interaction_mode == "read":
+        if values.get("task_type") == "counting_up" and values.get("question"):
+            # mat_g1_na_q1_7 describes addition as "counting up": the DNA's own "Start at
+            # 13. Count up 2 more. What number do you land on?" is that, and it is what the
+            # line draws. The stems below said it only as "Show 5 + 2" (set) or as a
+            # sentence written for every addition item (read), so counting up was never
+            # what the item was chosen to show (§15 at seeds 1 and 4).
+            if interaction_mode == "read":
+                question_text = values["question"]
+            else:
+                question_text = fill("{question} Move the dot to that number.", _src=('task_type',), question=S(values["question"], "fill"))
+        elif interaction_mode == "read":
             question_text = fill("The dot is at {a} and it moves forward {b} {num_word}. Starting from {a}, just count up {b} {num_word}. Which number will the dot land on?", a=S(a, "value:a"), b=S(b, "value:b"), num_word=S(num_word, E(("number", "numbers"), "number, singular or plural")))
         else:
             question_text = fill("Show {a} + {b} on the number line.", a=S(a, "value:a"), b=S(b, "value:b"))
@@ -905,6 +943,11 @@ def format_number_line(
                 question_text = (
                     fill("The arrows show {terms}{where}. Which number {v} land on?", _src=('task_type',), terms=S(terms, "fill"), where=S(where, G((" on the number line", ""), "vocab gate 'number line'", "number line")), v=S('does the jump' if b == 1 else 'do the jumps', E(("does the jump", "do the jumps"), "the verb phrase, by the count")))
                 )
+            elif _mul_task_type == "number_line_jumps":
+                # mat_g2_na_q3_1's "equal jumps on a number line", said as such (§15, seed 5).
+                question_text = (
+                    fill("Start at 0 and take {b} equal {jump_word} of {a}{where}. Which number do you land on?", _src=('task_type',), b=S(b, "value:b"), jump_word=S(jump_word, E(("jump", "jumps"), "jump or jumps, by the count")), a=S(a, "value:a"), where=S(where, G((" on the number line", ""), "vocab gate 'number line'", "number line")))
+                )
             else:
                 question_text = (
                     fill("Start at 0 and take {b} equal {jump_word} of {a}{where}. Which number do you land on?", b=S(b, "value:b"), jump_word=S(jump_word, E(("jump", "jumps"), "jump or jumps, by the count")), a=S(a, "value:a"), where=S(where, G((" on the number line", ""), "vocab gate 'number line'", "number line")))
@@ -914,6 +957,11 @@ def format_number_line(
             # multiplication) but the jumps are stripped from a "set" payload above,
             # so the pupil is placing the landing point, not reading it.
             question_text = fill("Show {b} equal {v} of {a}{where}.", b=S(b, "value:b"), v=S('jump' if b == 1 else 'jumps', E(("jump", "jumps"), "jump or jumps, by the count")), a=S(a, "value:a"), where=S(where, G((" on the number line", ""), "vocab gate 'number line'", "number line")))
+    elif ctx.dna_concept == "counting" and "sequence" in values and "skip_by" in values:
+        # The counting question itself, from the one function the text formatters use, so
+        # the line and the MCQ cannot word the same count differently.
+        from backend.app.practice_gen.formatters.textual.fmt_mcq import _build_pure_question
+        question_text = _build_pure_question(ctx)
     elif ctx.dna_concept == "rounding":
         num = values.get("number", vp.get("value"))
         precision = values.get("round_to", 10)
@@ -923,6 +971,11 @@ def format_number_line(
             question_text = fill("Round {num} to the nearest {precision}.", num=S(num, "value:number", src=('number',)), precision=S(precision, "value:round_to", src=('round_to',)))
     else:
         question_text = _stem(vp, interaction_mode, set(ctx.cumulative_vocab), value_key=value_key)
+        if ctx.dna_concept == "number_reading" and values.get("task_type") == "number_line":
+            # Reading or placing a number on the line IS number_reading's "number line"
+            # model (mat_g1_na_q1_2: "represent numbers ... using ... number line");
+            # recorded as derived from that task, the text unchanged (§15, seeds 5, 7).
+            question_text = fill("{stem}", _src=('task_type',), stem=S(question_text, "fill"))
 
     format_data: dict = {"visual_params": vp}
     if mcq_options is not None:

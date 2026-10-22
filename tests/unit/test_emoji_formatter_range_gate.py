@@ -29,8 +29,10 @@ def _formatters(node_id):
 
 
 def test_emoji_offered_on_grade1_small_range():
-    # range <= 100 -> emoji is valid
-    assert "emoji_pictorial" in _formatters("mat_g1_na_q1_0")
+    # range <= 100 -> emoji is valid. mat_g1_na_q1_7 (sums up to 20); mat_g1_na_q1_0 was
+    # the fixture until counting stopped offering emoji (2026-10-22, §15: a picture of one
+    # group cannot show a count from a given number).
+    assert "emoji_pictorial" in _formatters("mat_g1_na_q1_7")
 
 
 def test_emoji_dropped_on_grade3_large_range():

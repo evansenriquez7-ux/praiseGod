@@ -370,6 +370,10 @@ def format_array_grid(
     _mul_task_type = (
         ctx.values.get("task_type") if ctx.dna_concept == "multiplication" else None
     )
+    # Which equal-groups register the generator chose: "groups_of" ("5 groups of 3") or
+    # "plural_name" ("5 threes"), both named by mat_g2_na_q3_0.
+    _group_form = ctx.values.get("group_form") if _mul_task_type == "equal_groups" else None
+    _plural_name = ctx.values.get("plural_name") if _mul_task_type == "equal_groups" else None
 
     # ── 2. Question text ──────────────────────────────────────────────────────
     # The generic "how many squares in all" stem below reads identically
@@ -437,9 +441,15 @@ def format_array_grid(
             # or the sibling nodes render identical items. mat_g2_na_q3_0 is
             # stated in group language ("5 groups of 3"); mat_g2_na_q3_1 asks
             # for the repeated sum itself; a plain product node wants neither.
-            if _mul_task_type == "equal_groups":
+            if _mul_task_type == "equal_groups" and _group_form == "plural_name" and _plural_name:
+                # mat_g2_na_q3_0's "5 threes" register (§15, seed 8): `plural_name` is
+                # number_group_name(a, b), "sevens" for 3 rows of 7.
                 question_text = (
-                    fill("Look at the array. It shows {rows} groups of {cols} ({repeated_sum}). How many squares are shaded in all?", _src=('rows', 'cols', 'shape_type',), rows=_rc(rows, rows_dom), cols=_rc(cols, cols_dom), repeated_sum=S(_repeated_sum(rows, cols, rows_dom, cols_dom), "fill"))
+                    fill("Look at the array. It shows {rows} {plural_name} ({repeated_sum}). How many squares are shaded in all?", _src=('rows', 'cols', 'shape_type', 'group_form',), rows=_rc(rows, rows_dom), plural_name=S(_plural_name, "value:plural_name"), repeated_sum=S(_repeated_sum(rows, cols, rows_dom, cols_dom), "fill"))
+                )
+            elif _mul_task_type == "equal_groups":
+                question_text = (
+                    fill("Look at the array. It shows {rows} groups of {cols} ({repeated_sum}). How many squares are shaded in all?", _src=('rows', 'cols', 'shape_type', 'group_form',), rows=_rc(rows, rows_dom), cols=_rc(cols, cols_dom), repeated_sum=S(_repeated_sum(rows, cols, rows_dom, cols_dom), "fill"))
                 )
             elif _mul_task_type == "repeated_addition":
                 question_text = (
@@ -456,9 +466,13 @@ def format_array_grid(
     else:
         vp["shaded"] = False
         if shape_type == "rectangle" and rows and cols:
-            if _mul_task_type == "equal_groups":
+            if _mul_task_type == "equal_groups" and _group_form == "plural_name" and _plural_name:
                 question_text = (
-                    fill("Shade {rows} {count_noun} of {cols} {count_noun2} to show {repeated_sum}. How many squares did you shade in all?", _src=('rows', 'cols', 'shape_type',), rows=_rc(rows, rows_dom), count_noun=S(count_noun(rows, 'groups'), E((count_noun(1, 'groups'), 'groups'), "the noun or its singular (dna.base.count_noun)")), cols=_rc(cols, cols_dom), count_noun2=S(count_noun(cols, 'squares'), E((count_noun(1, 'squares'), 'squares'), "the noun or its singular (dna.base.count_noun)")), repeated_sum=S(_repeated_sum(rows, cols, rows_dom, cols_dom), "fill"))
+                    fill("Shade {rows} {plural_name} to show {repeated_sum}: {rows} {count_noun} of {cols} {count_noun2}. How many squares did you shade in all?", _src=('rows', 'cols', 'shape_type', 'group_form',), rows=_rc(rows, rows_dom), plural_name=S(_plural_name, "value:plural_name"), repeated_sum=S(_repeated_sum(rows, cols, rows_dom, cols_dom), "fill"), count_noun=S(count_noun(rows, 'rows'), E((count_noun(1, 'rows'), 'rows'), "the noun or its singular (dna.base.count_noun)")), cols=_rc(cols, cols_dom), count_noun2=S(count_noun(cols, 'squares'), E((count_noun(1, 'squares'), 'squares'), "the noun or its singular (dna.base.count_noun)")))
+                )
+            elif _mul_task_type == "equal_groups":
+                question_text = (
+                    fill("Shade {rows} {count_noun} of {cols} {count_noun2} to show {repeated_sum}. How many squares did you shade in all?", _src=('rows', 'cols', 'shape_type', 'group_form',), rows=_rc(rows, rows_dom), count_noun=S(count_noun(rows, 'groups'), E((count_noun(1, 'groups'), 'groups'), "the noun or its singular (dna.base.count_noun)")), cols=_rc(cols, cols_dom), count_noun2=S(count_noun(cols, 'squares'), E((count_noun(1, 'squares'), 'squares'), "the noun or its singular (dna.base.count_noun)")), repeated_sum=S(_repeated_sum(rows, cols, rows_dom, cols_dom), "fill"))
                 )
             elif _mul_task_type == "repeated_addition":
                 question_text = (

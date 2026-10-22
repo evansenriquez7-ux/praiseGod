@@ -291,7 +291,10 @@ def format_number_bond(
         final_answer = answer
 
     question_text = _stem(bond, interaction_mode, ctx.cumulative_vocab)
-    if ctx.values and ctx.values.get("task_type") == "counting_up" and ctx.values.get("question"):
+    # "putting_together" joins counting_up (§15, mat_g1_na_q1_7 seed 5): its own "One group
+    # has 4 items and another group has 10 items. If you put them together..." is the
+    # part-whole story this bond draws, and the generic stem dropped it.
+    if ctx.values and ctx.values.get("task_type") in ("counting_up", "putting_together") and ctx.values.get("question"):
         # Same "generic stem drops the task_type's own narration" defect
         # as expanded_form's identical fix just below -- "counting_up"'s
         # "Start at X. Count up Y more..." framing (the ONE strategy

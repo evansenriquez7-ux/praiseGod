@@ -220,6 +220,13 @@ def _build_params(
     if reveal_text:
         params["reveal_text"] = reveal_text
     
+    # Which sub-skill the picture is illustrating (§15): addition's "counting up" and
+    # "putting together" (mat_g1_na_q1_7 names both), and multiplication's two registers,
+    # "5 groups of 3" and "5 threes" (mat_g2_na_q3_0). The stem must say which one, or the
+    # choice the generator made reaches only the hints.
+    params["task_type"] = (values or {}).get("task_type")
+    params["group_form"] = (values or {}).get("group_form")
+    params["plural_name"] = (values or {}).get("plural_name")
     return params
 
 def _correct_answer(params: dict) -> int:
@@ -328,6 +335,18 @@ def _build_question_text(params: dict, context_variant: str = "word_problem") ->
         
         # Line 3: Question
         line3 = fill("How many total {name_plural} are there?", name_plural=S(name_plural, _NAMES_DOMAIN))
+
+        # The two addition models mat_g1_na_q1_7 names. Both drew "N more items are
+        # added", an adding-to story, so neither "counting up" nor "putting together"
+        # reached the item (§15 at seeds 2 and 12). Zero operands keep the lines above.
+        task = params.get("task_type")
+        if task == "putting_together" and a and b:
+            line1 = fill("{group_a_str} — One group has {a} {name_a}.", _src=('task_type',), group_a_str=S(group_a_str, "fill"), a=S(a, "value:a", src=("a",)), name_a=S(name_a, _NAMES_DOMAIN))
+            line2 = fill("{group_b_str} — Another group has {b} {name_b}.", _src=('task_type',), group_b_str=S(group_b_str, "fill"), b=S(b, "value:b", src=("b",)), name_b=S(name_b, _NAMES_DOMAIN))
+            line3 = fill("Put the two groups together. How many {name_plural} are there in all?", _src=('task_type',), name_plural=S(name_plural, _NAMES_DOMAIN))
+        elif task == "counting_up" and a and b:
+            line2 = fill("{group_b_str} — Count up {b} more.", _src=('task_type',), group_b_str=S(group_b_str, "fill"), b=S(b, "value:b", src=("b",)))
+            line3 = fill("Start at {a} and count up {b}. How many {name_plural} are there now?", _src=('task_type',), a=S(a, "value:a", src=("a",)), b=S(b, "value:b", src=("b",)), name_plural=S(name_plural, _NAMES_DOMAIN))
         
     elif operation == "multiplication":
         # Group language only. "multiplication", "product" and "times" are all
@@ -336,7 +355,17 @@ def _build_question_text(params: dict, context_variant: str = "word_problem") ->
         # asks for the total.
         unit = "group" if b == 1 else "groups"
         line1 = fill("{group}", group=S(group_a_str, "fill"))   # the drawn groups (H3-R2)
-        line2 = fill("There {v} {b} {unit} of {a} {name_a}.", v=S('is' if b == 1 else 'are', "enum:backend.app.practice_gen.formatters.visual.fmt_emoji_pictorial._COPULAS"), b=S(b, "value:b", src=("b",)), unit=S(unit, E(("group", "groups"), "group, singular or plural")), a=S(a, "value:a", src=("a",)), name_a=S(name_a, _NAMES_DOMAIN))
+        v = S('is' if b == 1 else 'are', "enum:backend.app.practice_gen.formatters.visual.fmt_emoji_pictorial._COPULAS")
+        if params.get("group_form") == "plural_name" and params.get("plural_name"):
+            # mat_g2_na_q3_0's second register, "5 threes". It was drawn as "There are 5
+            # groups of 3 items", so the register the generator chose never reached the
+            # pupil (§15, seed 4). `plural_name` is number_group_name(a, b): "threes", or
+            # "three" when b is 1.
+            line2 = fill("There {v} {b} {plural_name}: {b} {unit} of {a} {name_a}.", _src=('group_form',), v=v, b=S(b, "value:b", src=("b",)), plural_name=S(params["plural_name"], "value:plural_name"), unit=S(unit, E(("group", "groups"), "group, singular or plural")), a=S(a, "value:a", src=("a",)), name_a=S(name_a, _NAMES_DOMAIN))
+        elif params.get("group_form") == "groups_of":
+            line2 = fill("There {v} {b} {unit} of {a} {name_a}.", _src=('group_form',), v=v, b=S(b, "value:b", src=("b",)), unit=S(unit, E(("group", "groups"), "group, singular or plural")), a=S(a, "value:a", src=("a",)), name_a=S(name_a, _NAMES_DOMAIN))
+        else:
+            line2 = fill("There {v} {b} {unit} of {a} {name_a}.", v=v, b=S(b, "value:b", src=("b",)), unit=S(unit, E(("group", "groups"), "group, singular or plural")), a=S(a, "value:a", src=("a",)), name_a=S(name_a, _NAMES_DOMAIN))
         line3 = fill("How many {name_plural} are there in all?", name_plural=S(name_plural, _NAMES_DOMAIN))
 
     elif operation == "subtraction":

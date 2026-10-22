@@ -21764,3 +21764,49 @@ Integrity findings, by cause:
    `stem_review_missing_17` and `stem_review_unconfirmed_17` have the same message shape and have never fired.
 
 Anchor check: all anchors OK (293 mutations).
+
+## 2026-10-22 — §15 to zero, and four defects the harness does not catch (batch G2, Claude Opus 5.5)
+
+`selector_value_unexhibited_15` 58 -> 0 and `hint_sequence_unshown_15` 6 -> 0 tree-wide
+(`validate_composition` EXIT 0: 1,346 selector matches over 3,020 renders, all decided by record).
+
+Real defects found while clearing it (each measured, each fixed at its source):
+
+1. **G1 read clocks drew the answer.** mat_g1_mg_q4_4's G1 time problems ("Study time starts at 7:00 and lasts
+   for 2 hours. What time does it end?") drew `hour`:`minute`, the END time, on a read clock, and the hints read
+   it off the hands ("The short (hour) hand points near 9 ... The time is 9:00"). Now the read face shows the start
+   time, the hints count on from it (`time_reading._problem_hints`), and clock_set refuses the "How many hours did
+   Ana spend?" kind, whose key (a number of hours) a set clock cannot give and which was graded on the start time.
+2. **The money number line keyed a different sum than it drew.** "The dot is at ₱5 and it moves forward ₱5.
+   Which amount will the dot land on?" was keyed ₱30, the total of a five-coin pile: 77 of 160 money
+   number-line renders across five lcs. money_peso records `amount_count`; the line serves two-amount items only.
+   After: 0 of 160.
+3. **Centavo coins were drawn and summed as pesos.** mat_g2_na_q2_0's "centavo coins only" pile (25c, 50c)
+   reached peso_money_read/_build and number_line_read ("make exactly ₱450"), and every money hint wrote "₱25"
+   for a 25-centavo coin. The peso visuals now serve peso piles only; the hints write "25¢".
+4. **Counting on the number line asked the pupil to read the answer.** Counting fell through to the generic
+   "What number is marked?" with the dot ON the answer; the count reached only the hints. A counting branch now
+   spans the counted terms, marks the last one shown, and asks the DNA's own counting question.
+
+NOT CAUGHT BY ANY CHECK, named for the owner: no check compares a read ClockSet face with the key (1); no check
+compares a NumberLine's hop (`dot_value` + `move_by`) with its `value` (2); §1D/§10 cannot see a unit mislabelled
+by a sign (3). Each is a harness gap; none was edited (read-only without a ruling).
+
+Other §15 fixes: addition's counting_up/putting_together, multiplication's "5 threes" register, division's
+repeated subtraction (mcq), number_line_jumps, fraction operations, pattern terms, pictograph/table tasks,
+length reading, number-line representation, geometry answers and "rectangular" plots now reach non-hint text
+(recorded fills with the provenance the selector reads). Caps: counting left emoji_pictorial; multiplication's
+skip_counting and number_line_jumps left array and emoji; fraction_shade draws area models only (the DNA records
+`fraction_model`; lcs naming no model are bound to the area model, which also clears 27 §2L no-ops). DNAs honour
+a value the orchestrator pins for a named formatter (money `denomination_unit`/`amount_count`, time
+`problem_kind`).
+
+Obligations 3984 -> 3888 (96 removed, 0 added; key-set diff in tests/unit/test_obligation_executor.py).
+Rulings recorded: 78, 79, 80 (Q-A).
+
+Checked on this tree (before commit): validate_compat, determinism, slots, composition, hint_contract, language,
+vocab, grade EXIT 0; validate_obligations --only manifest/rejections/sentinels EXIT 0; validate_matrix 0 failures
+on the 29 touched lcs; frontend_suite EXIT 0; unit suite 1048 passed with 4 failures, each a fixture this batch
+invalidated and re-pointed (obligation pins 3984 -> 3888; two emoji fixtures from counting to mat_g1_na_q1_7; the
+carried-6F control from the now-stale mat_g1_na_q2_1 to mat_g2_mg_q4_3), then those files 31 passed. Remaining red:
+validate_exhibit (§2L 392, the next queue; rulings 80, 81) and validate_capability's 5 standing draw gaps.

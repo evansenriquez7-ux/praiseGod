@@ -31,12 +31,13 @@ def test_theme_survives_a_formatter_that_rebuilds_the_question():
 
 def test_emoji_pictorial_uses_the_requested_theme_emoji():
     problem = PracticeOrchestrator.generate_problem(
-        node_id="mat_g1_na_q1_0",
+        # mat_g1_na_q1_7/addition: counting no longer offers emoji_pictorial (2026-10-22).
+        node_id="mat_g1_na_q1_7",
         seed=731,
         interest_theme="bible",
         formatter="emoji_pictorial",
         is_student_path=True,
-        forced_dna="counting",
+        forced_dna="addition",
     )
 
     assert problem.visual_type == "EmojiPictorial"

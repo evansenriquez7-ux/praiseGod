@@ -205,6 +205,17 @@ def generate_params(
             denom_type = rng.choice(["centavos_only", "coins_only", "bills_only", "mixed"])
         else:
             denom_type = rng.choice(["coins_only", "bills_only", "mixed"])
+        # A formatter that draws only peso faces (compatibility: `denomination_unit:
+        # ["peso"]`) has its unit pinned into the profile by the orchestrator when it is
+        # requested by name. The pin has to reach the pile, or the request is served a
+        # centavo pile it cannot draw (the cap is read from the profile first).
+        if profile.get("denomination_unit") == "peso" and denom_type == "centavos_only":
+            denom_type = rng.choice(["coins_only", "bills_only", "mixed"])
+    elif profile.get("denomination_unit") == "peso" and denom_type == "centavos_only":
+        raise ValueError(
+            f"money_peso: denomination_type='centavos_only' was requested with "
+            f"denomination_unit='peso' pinned (seed {seed}); a centavo pile has no peso face."
+        )
 
     # A centavo pile is denominated in centavos, not pesos. Mixing the two
     # integer scales in one pile is what kept this sub-case out of the DNA:
@@ -301,6 +312,12 @@ def generate_params(
             b_val = rng.choice([1, 2, 5, 10, 15, 20, 25, 30, 40, 50])
             if a_val + b_val <= max_total:
                 candidates.append((a_val + b_val, [a_val, b_val]))
+
+    # A formatter that draws one hop (the number line: `amount_count: [2]`) has the pile
+    # size pinned into the profile when it is requested by name; the pile honours it.
+    _pinned_count = profile.get("amount_count")
+    if isinstance(_pinned_count, int) and not isinstance(_pinned_count, bool):
+        candidates = [c for c in candidates if len(c[1]) == _pinned_count]
 
     if not candidates:
         # Fallback: two of the smallest available denomination.
@@ -526,6 +543,13 @@ def generate_params(
         result_dict["a"] = amounts[0] if amounts else 0
         result_dict["b"] = amounts[1] if len(amounts) > 1 else amounts[0] if amounts else 0
 
+    # How many amounts the item combines. `a` and `b` are the first two, so only a
+    # two-amount item is the hop a + b; compatibility.FORMATTER_VARIANT_SUPPORT keeps the
+    # number line to those (2026-10-22: "The dot is at ₱5 and it moves forward ₱5. Which
+    # amount will the dot land on?" was keyed ₱30, the total of a five-coin pile -- 77 of
+    # 160 money number-line renders across five lcs).
+    result_dict["amount_count"] = len(result_dict["amounts"])
+
     return result_dict
 
 
@@ -568,15 +592,25 @@ def generate_hints(
             hints.append(fill("Remember that pesos use ₱ or PhP.", _src=('operation',)))
         return hints
 
+    # A centavo pile is denominated in centavos (generate_params keeps it homogeneous), and
+    # its amounts are written "25¢" -- the stem's own notation ("8 50¢ coins and 2 25¢
+    # coins ... in centavos"). These hints wrote every amount with the peso sign, so a
+    # 25-centavo coin read "₱25" and the pile summed to "₱450" (mat_g2_na_q2_0, §15 seeds
+    # 6, 14, 19; "peso25" before 3090055a).
+    centavos = values.get("denomination_unit") == "centavo"
+
+    def _amount(v, slot):
+        return fill("{v}¢", _src=('denomination_unit',), v=slot) if centavos else fill("₱{v}", v=slot)
+
     # Joined as prose, not interpolated as a list: the pupil saw "['peso40', 'peso20']" (§14).
-    hints.append(fill("You have these amounts: {v}.", v=S(join(", ", [fill("₱{a}", a=S(a, E(tuple(amounts), "values['amounts']"), src=("amounts",))) for a in amounts]), "fill")))
+    hints.append(fill("You have these amounts: {v}.", v=S(join(", ", [_amount(a, S(a, E(tuple(amounts), "values['amounts']"), src=("amounts",))) for a in amounts]), "fill")))
 
     if operation == "add_amounts":
         running = 0
         for i, amt in enumerate(amounts):
             running += amt
-            hints.append(fill("Step {v}: Add {peso_label}{amt} → running total = {peso_label}{running}.", _src=('operation',), v=S(i + 1, R(1, len(amounts), "the step number, one per amount")), peso_label=S(peso_label, "fill"), amt=S(amt, E(tuple(amounts), "values['amounts']"), src=("amounts",)), running=derived(running, src=("amounts",), why="arithmetic")))
-        hints.append(fill("The total is {peso_label}{total}.", _src=('operation',), peso_label=S(peso_label, "fill"), total=S(total, "value:total")))
+            hints.append(fill("Step {v}: Add {amt} → running total = {running}.", _src=('operation',), v=S(i + 1, R(1, len(amounts), "the step number, one per amount")), amt=S(_amount(amt, S(amt, E(tuple(amounts), "values['amounts']"), src=("amounts",))), "fill"), running=S(_amount(running, derived(running, src=("amounts",), why="arithmetic")), "fill")))
+        hints.append(fill("The total is {total}.", _src=('operation',), total=S(_amount(total, S(total, "value:total")), "fill")))
     elif operation == "find_change":
         paid = amounts[0]
         cost = amounts[1] if len(amounts) > 1 else total

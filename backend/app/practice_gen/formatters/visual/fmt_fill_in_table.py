@@ -97,6 +97,10 @@ def format_fill_in_table(
         else:
             note = fill(" Each symbol stands for {scale} items.", scale=S(vp['scale'], "value:scale"))
         question_text = fill("{stem}{note}", stem=S(question_text, "fill"), note=S(note, "fill"))
+    if (ctx.values or {}).get("task_type") == "organize_table":
+        # The stem IS the "data in tabular form" task (mat_g2_dp_q3_0): recorded as derived
+        # from it, the text unchanged (§15).
+        question_text = fill("{stem}", _src=('task_type',), stem=S(question_text, "fill"))
 
     return FormattedProblem(
         problem_id=f"{ctx.node_id}_{ctx.seed}_table",

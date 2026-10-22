@@ -227,6 +227,10 @@ def format_pictograph(
                 fill("Complete the picture graph for {data_str}. Draw one {symbol} for each item.", data_str=S(data_str, "fill"), symbol=S(vp['symbol'], symbol_dom)),
             ]
             question_text = frames[rng.randint(0, len(frames) - 1)]
+        if (ctx.values or {}).get("task_type") == "present_data":
+            # These frames ARE the "present raw data ... in a pictograph" task
+            # (mat_g2_dp_q3_0); recorded as derived from it, the text unchanged (§15).
+            question_text = fill("{stem}", _src=('task_type',), stem=S(question_text, "fill"))
 
     # ── 4. Answer collection ──────────────────────────────────────────────────
     mcq_options = None

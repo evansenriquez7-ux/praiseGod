@@ -494,6 +494,11 @@ def generate_params(
             # the "(30 minutes)" asides and the minutes-only mode ("How many minutes did it
             # last?") went, and half-hour durations stay covered by half_hour_duration.
             mode = rng.choice(["hours_duration", "half_hour_duration", "quarter_hour_duration", "elapsed_hours"])
+            # A formatter requested by name whose caps restrict `problem_kind` (clock_set:
+            # not "elapsed_hours") has it pinned into the profile; the problem honours it.
+            if profile.get("problem_kind") in ("hours_duration", "half_hour_duration",
+                                               "quarter_hour_duration", "elapsed_hours"):
+                mode = profile["problem_kind"]
             actors = ["Maria", "Jose", "Ana", "Ben", "Liza", "Sam", "Leo", "Mia"]
             actor = rng.choice(actors)
             if mode == "hours_duration":
@@ -510,12 +515,16 @@ def generate_params(
                 return {
                     "blank_target": "answer",
                     "task_type": "clock_reading",
+                    "problem_kind": "hours_duration",
                     "hour": end_h,
                     "minute": 0,
+                    "start_hour": start_h,
+                    "start_minute": 0,
+                    "duration": dur,
                     "time_str": ans_str,
                     "answer": ans_str,
                     "distractors": dists,
-                    "question": fill("{capitalize} starts at {start_h}:00 and lasts for {dur} {v}. What time does it end?", capitalize=S(activity.capitalize(), E(tuple(a.capitalize() for a in activities), "the activities bank, capitalized")), start_h=S(start_h, start_dom), dur=S(dur, R(dur_lo, dur_hi, "the duration's draw bounds")), v=S('hour' if dur == 1 else 'hours', E(("hour", "hours"), "hour or hours, by the count"))),
+                    "question": fill("{capitalize} starts at {start_h}:00 and lasts for {dur} {v}. What time does it end?", _src=('task_type',), capitalize=S(activity.capitalize(), E(tuple(a.capitalize() for a in activities), "the activities bank, capitalized")), start_h=S(start_h, start_dom), dur=S(dur, R(dur_lo, dur_hi, "the duration's draw bounds")), v=S('hour' if dur == 1 else 'hours', E(("hour", "hours"), "hour or hours, by the count"))),
                 }
             elif mode == "half_hour_duration":
                 start_h = rng.randint(8, 11)
@@ -526,12 +535,15 @@ def generate_params(
                 return {
                     "blank_target": "answer",
                     "task_type": "clock_reading",
+                    "problem_kind": "half_hour_duration",
                     "hour": start_h,
                     "minute": 30,
+                    "start_hour": start_h,
+                    "start_minute": 0,
                     "time_str": ans_str,
                     "answer": ans_str,
                     "distractors": dists,
-                    "question": fill("{activity} starts at {start_h}:00 and lasts half an hour. What time does it end?", activity=S(activity, E(tuple(activities), "the activities bank")), start_h=S(start_h, "value:hour")),
+                    "question": fill("{activity} starts at {start_h}:00 and lasts half an hour. What time does it end?", _src=('task_type',), activity=S(activity, E(tuple(activities), "the activities bank")), start_h=S(start_h, "value:hour")),
                 }
             elif mode == "quarter_hour_duration":
                 start_h = rng.randint(8, 11)
@@ -542,12 +554,15 @@ def generate_params(
                 return {
                     "blank_target": "answer",
                     "task_type": "clock_reading",
+                    "problem_kind": "quarter_hour_duration",
                     "hour": start_h,
                     "minute": 15,
+                    "start_hour": start_h,
+                    "start_minute": 0,
                     "time_str": ans_str,
                     "answer": ans_str,
                     "distractors": dists,
-                    "question": fill("{activity} starts at {start_h}:00 and lasts a quarter of an hour. What time does it end?", activity=S(activity, E(tuple(activities), "the activities bank")), start_h=S(start_h, "value:hour")),
+                    "question": fill("{activity} starts at {start_h}:00 and lasts a quarter of an hour. What time does it end?", _src=('task_type',), activity=S(activity, E(tuple(activities), "the activities bank")), start_h=S(start_h, "value:hour")),
                 }
             else:  # elapsed_hours
                 start_h = rng.randint(7, 9)
@@ -560,12 +575,16 @@ def generate_params(
                 return {
                     "blank_target": "answer",
                     "task_type": "clock_reading",
+                    "problem_kind": "elapsed_hours",
                     "hour": start_h,
                     "minute": 0,
+                    "start_hour": start_h,
+                    "start_minute": 0,
+                    "end_hour": end_h,
                     "time_str": fill("{start_h}:00", start_h=S(start_h, "value:hour")),
                     "answer": ans_num,
                     "distractors": dists,
-                    "question": fill("{actor} started to {activity} at {start_h}:00 and finished at {end_h}:00. How many hours did {actor} spend?", actor=S(actor, E(tuple(actors), "the actors bank")), activity=S(activity, E(tuple(activities), "the activities bank")), start_h=S(start_h, "value:hour"), end_h=derived(end_h, src=('hour', 'answer'), why="arithmetic")),
+                    "question": fill("{actor} started to {activity} at {start_h}:00 and finished at {end_h}:00. How many hours did {actor} spend?", _src=('task_type',), actor=S(actor, E(tuple(actors), "the actors bank")), activity=S(activity, E(tuple(activities), "the activities bank")), start_h=S(start_h, "value:hour"), end_h=derived(end_h, src=('hour', 'answer'), why="arithmetic")),
                 }
         else:
             activities = [
@@ -592,7 +611,53 @@ def generate_hints(
     # branch is the one `generate_params` took, read from the values it declared.
     if values.get("task_type") == "elapsed_time":
         return _elapsed_hints(values)
+    if values.get("problem_kind"):
+        return _problem_hints(values)
     return _clock_hints(values, cumulative_vocab)
+
+
+def _problem_hints(values: Dict[str, Any]) -> List[str]:
+    """
+    The Grade 1 time problems ("Solve problems involving time (hour, half hour, quarter
+    hour ...)"). They count on from the START time the problem gives. Until 2026-10-22
+    they were given the clock-reading chain, which read the END time off the hands --
+    "The short (hour) hand points near 9 ... The time is 9:00" -- the answer, on a clock
+    that had been drawn showing it (mat_g1_mg_q4_4 seeds 1, 3, 6).
+    """
+    kind = values["problem_kind"]
+    start_h = values["start_hour"]
+    START = S(start_h, "value:start_hour")
+    if kind == "hours_duration":
+        dur, end_h = values["duration"], values["hour"]
+        steps = join(", ", [fill("{h}:00", h=derived(h, src=('start_hour', 'duration'), why="arithmetic"))
+                            for h in range(start_h + 1, end_h + 1)])
+        return [
+            fill("It starts at {start}:00.", _src=('problem_kind',), start=START),
+            fill("Count on {dur} {v}, one hour at a time: {steps}.", _src=('problem_kind',), dur=S(dur, "value:duration"), v=S('hour' if dur == 1 else 'hours', E(("hour", "hours"), "hour or hours, by the count")), steps=S(steps, "fill")),
+            fill("It ends at {end}:00.", _src=('problem_kind',), end=S(end_h, "value:hour")),
+        ]
+    if kind == "half_hour_duration":
+        return [
+            fill("It starts at {start}:00, with the long hand on 12.", _src=('problem_kind',), start=START),
+            fill("Half an hour later, the long hand has moved halfway around, to 6.", _src=('problem_kind',)),
+            fill("It ends at {start}:30.", _src=('problem_kind',), start=START),
+        ]
+    if kind == "quarter_hour_duration":
+        return [
+            fill("It starts at {start}:00, with the long hand on 12.", _src=('problem_kind',), start=START),
+            fill("A quarter of an hour later, the long hand has moved a quarter of the way around, to 3.", _src=('problem_kind',)),
+            fill("It ends at {start}:15.", _src=('problem_kind',), start=START),
+        ]
+    if kind == "elapsed_hours":
+        end_h, dur = values["end_hour"], values["answer"]
+        steps = join(", ", [fill("{h}:00", h=derived(h, src=('start_hour', 'end_hour'), why="arithmetic"))
+                            for h in range(start_h + 1, end_h + 1)])
+        return [
+            fill("It starts at {start}:00 and finishes at {end}:00.", _src=('problem_kind',), start=START, end=S(end_h, "value:end_hour")),
+            fill("Count on one hour at a time from {start}:00: {steps}.", _src=('problem_kind',), start=START, steps=S(steps, "fill")),
+            fill("That is {dur} {v}.", _src=('problem_kind',), dur=S(dur, "value:answer"), v=S('hour' if dur == 1 else 'hours', E(("hour", "hours"), "hour or hours, by the count"))),
+        ]
+    raise ValueError(f"time_reading: no hint chain for problem_kind {kind!r} (values={values!r})")
 
 
 def _say(text: str) -> str:

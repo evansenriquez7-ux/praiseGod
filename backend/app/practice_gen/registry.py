@@ -1387,6 +1387,14 @@ def _parse_competency_bounds(
             _named_models.append("area_model")
         if _named_models:
             bounds["fraction_model"] = sorted(set(_named_models))
+        else:
+            # Names no model ("using models", "Read and write ... in fraction notation"):
+            # the area model, which is what the DNA serves unbound. Leaving the axis free
+            # declared set and number-line models the student path never served -- every
+            # one a §2L no-op on ten lcs -- and on mat_g3_na_q4_6 (improper fractions,
+            # drawable only by fraction_shade's area model) two declarations no
+            # formatter can produce (§2I, 2026-10-22).
+            bounds["fraction_model"] = "area_model"
 
         if "unit fraction" in text or "1/2 and 1/4" in text or "1/2 and 1/4" in text or "half" in text or "quarter" in text:
             bounds["fraction_type"] = "unit_fraction"

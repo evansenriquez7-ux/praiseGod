@@ -2035,6 +2035,25 @@ that points at it break every time the section is refreshed.
 >     the obligation_executor benchmark (e.g. a safety factor or a larger sample) so the recommended shard count
 >     leaves headroom. This is a harness edit to tests/obligation_executor.py." Rejected: re-running at 7 shards
 >     with no executor edit.
+> 80. **Q-A: CAPABILITY_PROVIDERS may be edited under three rules** (owner, 2026-10-22). Asked with the queue in
+>     front of it: 291 §2L class-D declared variants no DNA reads (cited by provider entries: spine 3, table 8,
+>     calendar_feature 6, precision 10, ...), 78 carried_capability_defect_6F standing NOT_PROVIDED verdicts, and the 5
+>     capability_contract 'draw' gaps. Chosen: "Authorize as proposed (Recommended)" -- "All three categories under the
+>     rules above. A provider is never added for an artifact that doesn't exist, and every deletion or re-point names
+>     its clause and render." The rules: (1) re-point an entry only to the artifact that renders the same clause value,
+>     verified by a render, never to an absent artifact; (2) where the lc's competency names the capability, build the
+>     artifact (Content Rule 4) and leave the entry pending re-attestation, otherwise delete the entry so the gap is
+>     reported by name; (3) build each interactive draw formatter and register it only after a blind Attester rules it
+>     PROVIDED. Every edit cites its clause in the commit and the evidence log. Rejected: re-points only; per-entry asks.
+> 81. **A DNA declares which variant axes apply; §2L/§2I ask it** (owner, 2026-10-22). Measured: part of
+>     the 392 variant_not_exhibited_2L findings are axes that do not apply to what the lc serves -- multiplication/
+>     division 'table' on lcs naming no table (~44), comparing_ordering's direction/proximity/context where that DNA
+>     is mapped but never served (mat_g1_mg_q1_1, mat_g3_mg_q2_2, _q2_5: 40 of 40 seeds to the other DNA), and
+>     'direction' on the compare-only mat_g1_na_q1_3. Chosen: "DNA declares applicability (Recommended)" -- "Harness
+>     edit: each DNA states which variant axes apply under the lc's bound task (a DNA.variant_applies hook, like
+>     scope_members), and the §2L/§2I candidate list asks it. Proven by a mutation; contract row and named
+>     limit. Generic, so G4-10 DNAs inherit it. Never-served secondary DNA mappings are fixed in production
+>     (unmapped), not hidden." Rejected: production-only bindings; per-axis hand helpers.
 >
 > **Owner rulings recorded 2026-09-22, binding on the next session:**
 >

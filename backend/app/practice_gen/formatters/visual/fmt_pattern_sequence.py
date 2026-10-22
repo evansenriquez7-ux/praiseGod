@@ -25,7 +25,7 @@ from typing import List, Optional
 from backend.app.practice_gen.dna.base import FormattedProblem, QuestionContext
 from backend.app.practice_gen.formatters._distractor_fallback import augment_distractors
 from backend.app.practice_gen.formatters._option_order import shuffle_options
-from backend.app.practice_gen.slots import E, G, S, derived, fill
+from backend.app.practice_gen.slots import E, G, S, derived, fill, join
 from backend.app.practice_gen.formatters._answer_slots import (correct_option_key, distractors_field)
 
 
@@ -474,6 +474,19 @@ def format_pattern_sequence(
         final_answer = correct_answer
 
     question_text = _stem(seq_info, missing_indices, interaction_mode, ctx.cumulative_vocab)
+    if interaction_mode == "read" and ctx.values and ctx.values.get("sequence") is not None:
+        # The terms, in the stem, with each missing one blanked (2026-10-22, §15). "What is
+        # the missing piece (position 7) in the pattern?" said nothing a pupil reads about
+        # the pattern itself, so its repetition (mat_g2_na_q2_8 seed 5) or its repeating-
+        # and-decreasing growth (mat_g3_na_q3_5 seed 1) reached only the hints. The DNA
+        # declares its terms derived from `pattern_kind` and `common_difference`.
+        terms = list(seq_info["sequence"])
+        blanks = set(missing_indices)
+        shown = join(", ", [fill("___") if i in blanks
+                            else S(t, E(tuple(terms), "the pattern's terms"), src=('sequence',))
+                            for i, t in enumerate(terms)])
+        question_text = fill("Look at the pattern: {terms}. {stem}", terms=S(shown, "fill", src=('sequence',)),
+                             stem=S(question_text, "fill"))
 
     format_data: dict = {"visual_params": vp}
     if mcq_options:

@@ -111,11 +111,18 @@ def test_current_finite_product_is_the_corrected_reachable_count():
     # 3988 -> 3984 on 2026-10-22 (owner ruling 77): mat_g1_mg_q4_4 calendar/cloze leaves
     # the obligations -- its 4 assignments (calendar_feature dates/days/months/weeks), and
     # no other key. finite 430_704 -> 430_272, represented 2_153_520 -> 2_151_360.
-    assert len(_base_obligations()) == 3984
+    # 3984 -> 3888 on 2026-10-22 (§15 batch G2): key-set diff against c9f897e6, 96
+    # removed, 0 added. counting/emoji_pictorial on mat_g1_na_q1_0 and _q2_1 (4: counting
+    # left emoji); mat_g2_na_q3_1 array_grid_read/_set and emoji_pictorial (54: their
+    # skip_counting and number_line_jumps assignments, which those formatters cannot draw);
+    # and two fraction_model assignments (set_model, number_line) on each of 19 fractions
+    # routes -- lcs naming no model are bound to the area model, and fraction_shade draws
+    # area only. finite 430_272 -> 419_904, represented 2_151_360 -> 2_099_520.
+    assert len(_base_obligations()) == 3888
     assert len(interest_request_values()) == 27
     assert len(experience_values()) == 4
-    assert finite_obligation_count() == 430_272
-    assert represented_execution_count() == 2_151_360
+    assert finite_obligation_count() == 419_904
+    assert represented_execution_count() == 2_099_520
 
 
 def test_seed_slots_cover_boundaries_and_extra_interiors():

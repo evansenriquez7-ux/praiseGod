@@ -312,7 +312,12 @@ COMPATIBILITY: Dict[str, List[str]] = {
         # mismatched text/answer pairs (blind review of mat_g1_na_q1_0
         # seed 72: asked "largest to smallest", keyed ascending).
         "number_line_read",
-        "emoji_pictorial",
+        # "emoji_pictorial" removed (2026-10-22, §15): it drew one group of
+        # `answer` items ("(Large group of 47 items) ... How many items are there
+        # in all?") and dropped the count it was handed, so "count backward
+        # from 47" and "count by 2s" reached only the hints (mat_g1_na_q1_0 seed
+        # 12, mat_g1_na_q2_1 seeds 8/12/19). A picture of one group cannot show
+        # a count from a given number or a count by 2s.
     ],
 
     "number_reading": [
@@ -1065,8 +1070,8 @@ FORMATTER_VARIANT_SUPPORT: Dict[str, Dict[str, Dict[str, List[str]]]] = {
         # all?" with nothing to shade and the answer keyed 0. §1G reports those payloads.
         # The text formatters below keep `zero_identity`, so the clause is still served
         # ("0 x 7 = 0. True or False?") by a formatter that can actually express it.
-        "array_grid_read": {"task_type": ["find_product", "repeated_addition", "equal_groups", "skip_counting", "number_line_jumps"], "context": ["pure"]},
-        "array_grid_set": {"task_type": ["find_product", "repeated_addition", "equal_groups", "skip_counting", "number_line_jumps"], "context": ["pure"]},
+        "array_grid_read": {"task_type": ["find_product", "repeated_addition", "equal_groups"], "context": ["pure"]},
+        "array_grid_set": {"task_type": ["find_product", "repeated_addition", "equal_groups"], "context": ["pure"]},
         # "equal jumps on a number line", and the same picture for the two sub-skills
         # that share it: repeated addition (3 + 3 + 3) and counting by multiples
         # (3, 6, 9) ARE runs of equal jumps. All three must be listed, not just
@@ -1080,7 +1085,7 @@ FORMATTER_VARIANT_SUPPORT: Dict[str, Dict[str, Dict[str, List[str]]]] = {
         # language such as '5 groups of 3'" (mat_g2_na_q3_0). Both of those nodes' bound
         # task_types are listed for the ALL-not-ANY reason above; `find_product` and the
         # property task_types are NOT, so no bare table-fact node offers it.
-        "emoji_pictorial": {"task_type": ["equal_groups", "repeated_addition", "skip_counting", "number_line_jumps"], "context": ["pure"]},
+        "emoji_pictorial": {"task_type": ["equal_groups", "repeated_addition"], "context": ["pure"]},
         "error_detect": {"task_type": ["find_product", "estimate", "zero_identity", "equal_groups", "repeated_addition", "skip_counting", "number_line_jumps", "two_step"]},
         "true_false": {"task_type": ["find_product", "estimate", "zero_identity", "equal_groups", "repeated_addition", "skip_counting", "number_line_jumps", "two_step"]},
         "cloze": {"task_type": ["find_product", "estimate", "zero_identity", "equal_groups", "repeated_addition", "skip_counting", "number_line_jumps", "two_step"]},
@@ -1127,8 +1132,6 @@ FORMATTER_VARIANT_SUPPORT: Dict[str, Dict[str, Dict[str, List[str]]]] = {
     },
 
     "counting": {
-        # emoji_pictorial only works for forward counting
-        "emoji_pictorial": {"direction": ["forward"]},
         "number_line_read": {"context": ["pure"]},
         "ordering": {"context": ["pure"]},
     },
@@ -1222,7 +1225,14 @@ FORMATTER_VARIANT_SUPPORT: Dict[str, Dict[str, Dict[str, List[str]]]] = {
             # that says "using models" may not be served as bare notation.
             "fraction_task_mode": ["model"],
         },
+        # area_model only (2026-10-22, §15): this formatter shades a rectangle or a
+        # circle, so a "groups of objects" (set_model) or "number line" item served here
+        # was drawn as a shaded shape (mat_g2_na_q4_3 seeds 5, 9). fraction_model_read
+        # draws all three. The DNA records the resolved `fraction_model`, so the filter
+        # reads the item's own model and a node binding several keeps this formatter for
+        # its area items.
         "fraction_shade": {
+            "fraction_model": ["area_model"],
             "operation": ["identify_name", "equivalent", "add", "subtract", "add_subtract"],
             # `improper` added 2026-09-21: mat_g3_na_q4_6 ("Represent fractions that are
             # equal to one and greater than one using models") had NO model route at all,
@@ -1282,14 +1292,24 @@ FORMATTER_VARIANT_SUPPORT: Dict[str, Dict[str, Dict[str, List[str]]]] = {
         # Listed as an EXPLICIT restriction on purpose: the orchestrator skips checking a
         # registry-synthesized scope value (like `add_or_subtract`) unless the table
         # restricts that variant for that formatter, which is what makes this line bite.
+        # Two amounts only: the line draws one hop, a + b (see money_peso's amount_count).
+        # Not a centavo pile: the line labels every amount with the peso sign.
         "number_line_read": {"operation": ["add_amounts", "find_change", "add_or_subtract",
-                                           "add", "subtract"]},
-        "peso_money_read": {"task_type": ["count_total"], "context": ["pure", "word_problem"]},
+                                           "add", "subtract"],
+                             "amount_count": [2],
+                             "denomination_unit": ["peso"]},
+        # Peso piles only (2026-10-22): PesoMoney draws peso faces (coin_faces 1, 5, 10;
+        # exclude_centavos), so a centavo pile -- 25c and 50c coins -- was drawn and
+        # totalled as pesos, "make exactly ₱450" for 450 centavos (mat_g2_na_q2_0 seeds 6,
+        # 19). The text formatters keep "centavo coins only".
+        "peso_money_read": {"task_type": ["count_total"], "context": ["pure", "word_problem"],
+                            "denomination_unit": ["peso"]},
         # The set component emits the numeric amount assembled. Notation and comparison
         # tasks key strings such as "₱20 coin"; routing those here made a correct UI
         # interaction ungradeable (seed 1280780060 emitted 20 against "₱20 coin").
         # Keep only operations whose answer domain is the numeric amount being built.
         "peso_money_build": {
+            "denomination_unit": ["peso"],
             "task_type": ["count_total", "make_change"],
             "context": ["pure"],
             "operation": ["add_amounts", "find_change", "add_or_subtract", "add", "subtract"],
@@ -1334,7 +1354,12 @@ FORMATTER_VARIANT_SUPPORT: Dict[str, Dict[str, Dict[str, List[str]]]] = {
         # default path explicitly sets task_type="clock_reading" (see
         # time_reading.py), match that real value instead.
         "clock_read": {"task_type": ["clock_reading"]},
-        "clock_set": {"task_type": ["clock_reading"]},
+        # Not the Grade 1 "How many hours did Ana spend?" problem (2026-10-22): its answer
+        # is a number of hours, which a clock the pupil sets cannot give, and it was being
+        # graded on the START time (mat_g1_mg_q4_4 seed 8). The read clock and the text
+        # formatters keep it. An absent problem_kind (the plain read/set items) passes.
+        "clock_set": {"task_type": ["clock_reading"],
+                      "problem_kind": ["hours_duration", "half_hour_duration", "quarter_hour_duration"]},
         # elapsed_time (mat_g2_mg_q4_2) is a start/end/duration word
         # problem with no single clock to show -- textual only, and
         # excluded from the default clock_reading path by the same

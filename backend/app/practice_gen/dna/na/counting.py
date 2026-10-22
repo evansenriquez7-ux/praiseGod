@@ -334,7 +334,6 @@ COUNTING_DNA = DNA(
         "cloze",
         "ordering",
         "number_line_read",
-        "emoji_pictorial",
     ],
     requires_context=True,
     visual_home="NumberLine",

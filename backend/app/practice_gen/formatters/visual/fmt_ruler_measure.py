@@ -264,6 +264,11 @@ def format_ruler_measure(
         final_answer = correct_answer
 
     question_text = _stem(params, interaction_mode, custom_question=custom_question, doms=doms)
+    if (not custom_question and interaction_mode != "set"
+            and (ctx.values or {}).get("task_type") == "read_measurement"):
+        # "How long is the object?" is the read-a-measurement task (mat_g2_mg_q2_0's
+        # "measure ... lengths"); recorded as derived from it, the text unchanged (§15).
+        question_text = fill("{stem}", _src=('task_type',), stem=S(question_text, "fill"))
 
     format_data: dict = {"visual_params": vp}
     if mcq_options:
