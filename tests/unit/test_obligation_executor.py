@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 from tests.obligation_executor import (
+    BENCHMARK_SAMPLE_SIZE,
+    SHARD_HEADROOM,
+    TARGET_SHARD_SECONDS,
     CacheResult,
     ExecutionFailure,
     DEFAULT_SEEDS_PER_OBLIGATION,
@@ -20,6 +23,7 @@ from tests.obligation_executor import (
     representative_indices,
     release_receipt_findings,
     represented_execution_count,
+    recommended_shard_count,
     shard_indices,
     stable_seed,
 )
@@ -276,3 +280,32 @@ def test_a_sample_the_size_of_the_sentinel_set_is_exactly_the_sentinels():
     """The boundary: no strided points to emit, and the stride must not divide by zero."""
     sentinels = pr_sentinel_indices(DEFAULT_SEEDS_PER_OBLIGATION)
     assert representative_indices(len(sentinels)) == sorted(sentinels)
+
+
+# ── the shard recommendation's headroom (owner ruling 79) ────────────────────
+# Chain g1b (349b8a79): the 1,000-key benchmark projected 7177.5 s, recommended 4 shards
+# at 1794 s each, and the shards ran 2671-2857 s against the 1800 s target. The per-key
+# cost is heavy-tailed, so the projection under-predicts; see SHARD_HEADROOM.
+
+
+def test_recommended_shards_leave_headroom_under_the_target():
+    """The recommendation keeps each projected shard at or below target / headroom."""
+    assert SHARD_HEADROOM > 1
+    assert recommended_shard_count(7177.536974324109) == 5, (
+        "chain g1b's projection must no longer be packed into 4 shards at 99.7% of target"
+    )
+    for projected in (1.0, 1799.0, 1800.0, 7177.5, 11400.0, 14399.0):
+        shards = recommended_shard_count(projected)
+        assert shards >= 1
+        assert projected / shards <= TARGET_SHARD_SECONDS / SHARD_HEADROOM + 1e-9, (
+            f"projected={projected}s over {shards} shard(s) leaves no headroom"
+        )
+
+
+def test_the_benchmark_samples_enough_keys_to_reach_the_cost_tail():
+    """Measured: strided 1,000 keys read 14.0 s per 1,000 against ~21.2 s on the shards; 5,000 read 20.3 s."""
+    import inspect
+    from tests.obligation_executor import benchmark
+
+    assert BENCHMARK_SAMPLE_SIZE >= 5000
+    assert inspect.signature(benchmark).parameters["sample_size"].default == BENCHMARK_SAMPLE_SIZE

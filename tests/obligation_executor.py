@@ -21,7 +21,7 @@ finite executions so the optimization cannot masquerade as dropped coverage.
 
 CLI examples::
 
-    python -m tests.obligation_executor --tier benchmark --sample-size 1000
+    python -m tests.obligation_executor --tier benchmark
     python -m tests.obligation_executor --tier pr
     python -m tests.obligation_executor --tier release --shard-count 6 --shard-index 0
     python -m tests.obligation_executor --tier verify-release
@@ -62,6 +62,18 @@ REFERENCE_WORKERS = 4
 TARGET_PR_SECONDS = 30 * 60
 TARGET_SHARD_SECONDS = 30 * 60
 TARGET_RELEASE_SECONDS = 4 * 60 * 60
+
+# Owner ruling 79 (2026-10-22): the shard recommendation carries headroom. The per-key cost
+# is heavy-tailed (measured on 349b8a79: seed slot 2 -- every continuous axis at its maximum
+# -- averaged 136-271 ms on `addition` against ~10 ms for most keys), so a sample mean
+# under-predicts the release. Chain g1b's 1,000-key benchmark projected 1794 s per shard at
+# 4 shards; the shards ran 2671-2857 s. Re-measured on the same bytes: the strided 1,000-key
+# sample took 14.0 s (13.3 s in the chain), five uniform-random 1,000-key samples 23-31 s,
+# the strided 5,000-key sample 20.3 s per 1,000, and the shards themselves ~21.2 s per 1,000.
+# NAMED LIMIT: headroom absorbs an under-prediction of up to 1 - 1/SHARD_HEADROOM (20%); a
+# tail heavier than that still overruns a shard, and `obligation_release_shards_11` names it.
+BENCHMARK_SAMPLE_SIZE = 5000
+SHARD_HEADROOM = 1.25
 
 # The first three slots prove the declared continuous classes.  Two further interior
 # points provide the plan's minimum of five deterministic seeds without claiming new
@@ -535,8 +547,15 @@ def summarize_results(
     }
 
 
+def recommended_shard_count(projected_release_seconds: float) -> int:
+    """Shards needed so each stays under TARGET_SHARD_SECONDS with SHARD_HEADROOM to spare."""
+    return max(1, math.ceil(
+        projected_release_seconds * SHARD_HEADROOM / TARGET_SHARD_SECONDS
+    ))
+
+
 def benchmark(
-    sample_size: int = 1000,
+    sample_size: int = BENCHMARK_SAMPLE_SIZE,
     workers: int = REFERENCE_WORKERS,
     seeds_per_obligation: int = DEFAULT_SEEDS_PER_OBLIGATION,
 ) -> Dict[str, Any]:
@@ -549,9 +568,7 @@ def benchmark(
     projected_release_seconds = (
         elapsed / len(indices) * cache_key_count(seeds_per_obligation)
     )
-    recommended_shards = max(1, math.ceil(
-        projected_release_seconds / TARGET_SHARD_SECONDS
-    ))
+    recommended_shards = recommended_shard_count(projected_release_seconds)
     return {
         "schema_version": 1,
         "kind": "obligation_executor_benchmark",
@@ -577,6 +594,7 @@ def benchmark(
         "projection": {
             "release_wall_seconds_at_measured_throughput": projected_release_seconds,
             "release_wall_hours_at_measured_throughput": projected_release_seconds / 3600,
+            "shard_headroom": SHARD_HEADROOM,
             "recommended_shard_count": recommended_shards,
             "projected_seconds_per_shard": projected_release_seconds / recommended_shards,
         },
@@ -802,7 +820,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--workers", type=int, default=REFERENCE_WORKERS)
     parser.add_argument("--seeds-per-obligation", type=int,
                         default=DEFAULT_SEEDS_PER_OBLIGATION)
-    parser.add_argument("--sample-size", type=int, default=1000)
+    parser.add_argument("--sample-size", type=int, default=BENCHMARK_SAMPLE_SIZE)
     parser.add_argument("--shard-count", type=int)
     parser.add_argument("--shard-index", type=int)
     parser.add_argument("--changed-obligation-key", action="append", default=[])

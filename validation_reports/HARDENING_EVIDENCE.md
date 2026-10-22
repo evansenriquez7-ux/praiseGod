@@ -21728,3 +21728,39 @@ mat_g2_na_q2_2 16); mat_g1_na_q4_2 "Count halves and quarters" carries fraction-
 mat_g1_mg_q4_4 seed 8 shows a set-the-clock widget for an elapsed-hours question (judgment, §17). The KG lists
 'centavo' (mat_g1_na_q4_3) and 'balance scale' (mat_g3_mg_q2_0) as both introduced and NOT_YET_KNOWN. Five orphaned
 multiprocessing workers from an earlier session (PIDs 2871-2875, 6 days old) are idle on the machine.
+
+## 2026-10-22 — Chain g1b reached; benchmark headroom (owner rulings 77-79) (Claude Opus 5.5)
+
+Chain g1b on `349b8a79` (record commit `81b7acd5`): regen, benchmark, frontend EXIT 0; corpus 292/292 DETECTED,
+one expected escaped-plant grep line; shards 0-3 EXIT 0; verify-release EXIT 1; run_all EXIT 1. Ruling 77
+(calendar/cloze off mat_g1_mg_q4_4) took obligations 3988 -> 3984 (finite 430,272; represented 2,151,360).
+
+Integrity findings, by cause:
+
+1. `obligation_release_shards_11` x4: `shard 0: 2857.250s exceeds 1800s target` (shards 1-3: 2841.121, 2833.107,
+   2671.758). The 1,000-key benchmark projected 7177.5 s, 4 shards at 1794 s. Total work equalled the passing 7-shard
+   chains (~11,400 s). Diagnosis, measured on the same bytes (`local_only/scratch/g1c/bench_var.py`, `bench_comp.py`):
+
+   ```text
+   strided1000 elapsed=14.02s
+   random seed=1..5 n=1000 elapsed=26.52s 24.92s 22.99s 28.03s 31.23s
+   strided n=5000 elapsed=101.44s per1000=20.29
+   strided n=1000 slot means ms {0: 10.7, 1: 14.3, 2: 136.1, 3: 11.9, 4: 25.9}
+   random  n=3000 slot means ms {0: 10.5, 1: 16.2, 2: 271.4, 3: 10.4, 4: 22.5}
+   ```
+
+   The per-key cost is heavy-tailed (seed slot 2, every continuous axis at its maximum, on `addition`); the shards ran
+   ~21.2 s per 1,000 keys. Ruling 79: `tests/obligation_executor.py` now samples `BENCHMARK_SAMPLE_SIZE` 5,000 keys
+   and recommends shards with `SHARD_HEADROOM` 1.25 (`recommended_shard_count`). Re-run:
+   `cache_keys=5000 represented_executions=20000 elapsed=102.815s ... projected_release=3.072h recommended_shards=8
+   projected_per_shard=23.041m`. Proved by `obligation_shard_recommendation_without_headroom`
+   (`DETECTED: exit 1`), caught by `test_recommended_shards_leave_headroom_under_the_target`. NAMED LIMIT: headroom
+   absorbs up to a 20% under-prediction; a heavier tail still overruns and `obligation_release_shards_11` names it.
+   Unchanged harness text: `validate_obligations`' PASS line still says "1,000 representative cache keys" (its
+   floor); not edited (outside ruling 79).
+2. `content_finding_named` x70: first firings of `stem_review_stale_17` (47) and `carried_defect_rejudge_owed` (23),
+   made stale by this session's content commits; they print lc and `Owed:` but no witness seed. Ruling 78: no harness
+   edit; they clear when the §17 re-judge campaign files fresh records. The gap is named for the next stale review:
+   `stem_review_missing_17` and `stem_review_unconfirmed_17` have the same message shape and have never fired.
+
+Anchor check: all anchors OK (293 mutations).

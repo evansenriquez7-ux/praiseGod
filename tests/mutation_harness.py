@@ -5897,6 +5897,26 @@ MUTATIONS: List[Mutation] = [
         baseline_must_not_contain=["test_release_shards_are_complete_non_overlapping_and_order_independent && failed"],
     ),
     Mutation(
+        name="obligation_shard_recommendation_without_headroom",
+        asserts=["obligation_benchmark_11"],
+        description=(
+            "Size the release shards from the raw projection again (owner ruling 79). Chain "
+            "g1b's benchmark projected 1794 s per shard at 4 shards and the shards ran "
+            "2671-2857 s: the per-key cost is heavy-tailed, so a projection with no headroom "
+            "packs shards to the target and the tail pushes them over it."
+        ),
+        edits={
+            "tests/obligation_executor.py": (
+                "        projected_release_seconds * SHARD_HEADROOM / TARGET_SHARD_SECONDS\n",
+                "        projected_release_seconds / TARGET_SHARD_SECONDS  # planted: no headroom\n",
+            )
+        },
+        command=["pytest", "tests/unit/test_obligation_executor.py::test_recommended_shards_leave_headroom_under_the_target", "-q"],
+        expected_check="§11 (the shard recommendation leaves headroom under the 30-minute target)",
+        expect_output_contains=["test_recommended_shards_leave_headroom_under_the_target", "failed"],
+        baseline_must_not_contain=["test_recommended_shards_leave_headroom_under_the_target && failed"],
+    ),
+    Mutation(
         name="silent_handler_without_a_disposition",
         asserts=["silent_path_disposition_8"],
         description=(

@@ -1,29 +1,29 @@
 {
   "schema_version": 1,
   "kind": "obligation_executor_benchmark",
-  "generated_at": "2026-10-21T01:16:31.838800+00:00",
+  "generated_at": "2026-10-22T04:57:33.835641+00:00",
   "platform": "macOS-15.7.7-x86_64-i386-64bit",
   "python": "3.12.13 (main, Mar  3 2026, 12:39:30) [Clang 17.0.0 (clang-1700.6.4.2)]",
   "workers": 4,
-  "sample_size": 1000,
+  "sample_size": 5000,
   "seeds_per_obligation": 5,
-  "manifest_digest": "4401a967a3cf24491d7787c781e587b26fb85749a13b571dadfcf2bb409f2ee9",
-  "source_input_digest": "af81fd104e626bf004f102336d57ae675b6fa6d49d1d4110296af4a3f8715446",
+  "manifest_digest": "41159354060c7902e7723c6023f387fd7bcf646ac20f2eb0c187e089785d991b",
+  "source_input_digest": "10594fa593caacea19868bf34fc4dbda0b28203b51ec474457d94f0d59dea1e1",
   "counts": {
-    "base_obligations": 3849,
+    "base_obligations": 3984,
     "interest_requests": 27,
     "experiences": 4,
-    "finite_obligations": 415692,
-    "release_cache_keys": 519615,
-    "release_represented_executions": 2078460
+    "finite_obligations": 430272,
+    "release_cache_keys": 537840,
+    "release_represented_executions": 2151360
   },
   "measurement": {
-    "cache_keys_completed": 1000,
-    "represented_executions": 4000,
-    "elapsed_seconds": 21.552085382980295,
-    "worker_median_ms": 8.572018472477794,
-    "worker_p95_ms": 36.90563596319407,
-    "peak_rss_bytes": 112513024,
+    "cache_keys_completed": 5000,
+    "represented_executions": 20000,
+    "elapsed_seconds": 102.81478906993289,
+    "worker_median_ms": 8.999596524517983,
+    "worker_p95_ms": 38.884546025656164,
+    "peak_rss_bytes": 119570432,
     "response_modes": [
       "click",
       "drag",
@@ -34,6 +34,7 @@
     ],
     "renderers": [
       "(text)",
+      "BalanceScale",
       "BarChart",
       "Calendar",
       "ClockSet",
@@ -56,10 +57,11 @@
     "failures": []
   },
   "projection": {
-    "release_wall_seconds_at_measured_throughput": 11198.786846277306,
-    "release_wall_hours_at_measured_throughput": 3.110774123965918,
-    "recommended_shard_count": 7,
-    "projected_seconds_per_shard": 1599.8266923253293
+    "release_wall_seconds_at_measured_throughput": 11059.58123067454,
+    "release_wall_hours_at_measured_throughput": 3.0721058974095943,
+    "shard_headroom": 1.25,
+    "recommended_shard_count": 8,
+    "projected_seconds_per_shard": 1382.4476538343174
   },
   "targets": {
     "pr_seconds": 1800,
@@ -72,5 +74,5 @@
     "key": "base obligation + interest request + seed slot",
     "reuse": "one generator/formatter execution is deep-copied through all four production experience wrappers"
   },
-  "sample_indices_sha256": "dd7e4794388310589ce9c11846ba6bc4545d8845a50945dfbea2029e7080e4fd"
+  "sample_indices_sha256": "008f0748dda29be4b24f7eeb3d4a23a18fb0e9324af686854bf82e77493e8b7e"
 }

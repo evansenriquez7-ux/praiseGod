@@ -2023,6 +2023,18 @@ that points at it break every time the section is refreshed.
 >     serving calendar cloze here" -- "No harness edit: make calendar/cloze ineligible on mat_g1_mg_q4_4 so the route
 >     leaves the obligations. Removes a typed day-of-week problem that the competency (\"days in a week\") covers."
 >     Rejected: declaring which components collect a typed answer (a harness edit); building a Calendar weekday input.
+> 78. **Stale-record findings are cleared by re-judging, not renamed** (owner, 2026-10-22; asked after chain g1b's
+>     run_all exited 1). Measured: `content_finding_named` failed on 47 `stem_review_stale_17` and 23
+>     `carried_defect_rejudge_owed` findings -- first firings, made stale by this session's content commits -- which
+>     name the lc and the owed build but no witness seed. Chosen: "Leave harness, re-judge" -- "No harness edit. The
+>     findings clear only after the §17 re-judge campaign files fresh records. The message-shape gap stays for the
+>     next time a review goes stale." Rejected: adding the ruling-52 substitute marker to the record-level messages.
+> 79. **The benchmark's shard recommendation gets margin** (owner, 2026-10-22). Measured: the benchmark projected
+>     1794 s per shard at 4 shards; the shards ran 2671-2857 s (target 1800 s). Its 1000-key sample took 13.3 s
+>     against 21.6 s the run before for the same total work (~11,400 s). Chosen: "Also add margin" -- "Also change
+>     the obligation_executor benchmark (e.g. a safety factor or a larger sample) so the recommended shard count
+>     leaves headroom. This is a harness edit to tests/obligation_executor.py." Rejected: re-running at 7 shards
+>     with no executor edit.
 >
 > **Owner rulings recorded 2026-09-22, binding on the next session:**
 >
