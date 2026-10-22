@@ -1,0 +1,46 @@
+{
+ "asserts": [
+  "lab_portal_equivalence"
+ ],
+ "baseline_exit": 0,
+ "baseline_markers_already_present": [],
+ "baseline_must_not_contain": [
+  "FAIL lab_portal_equivalence"
+ ],
+ "command": [
+  "backend.app.practice_gen.validation.validate_compat",
+  "--only",
+  "equivalence"
+ ],
+ "definition_digest": "c96b663b3aa1325b9fdd39e8e50ed0720976fc812f6ada6796486bcb0fa3c9f6",
+ "detected": true,
+ "diagnostic_line": "exit 1 — FAIL lab_portal_equivalence (1):",
+ "environment": {
+  "executable": "/Users/enrichmentcap/Documents/antigravity/ccmed/.venv/bin/python",
+  "machine": "x86_64",
+  "python": "3.12.13",
+  "requirements_sha256": "08826c41d65b7ef55729fdd05728738f15cf7ba589969e0528b846d271fcc21f",
+  "system": "Darwin"
+ },
+ "expect_output_contains": [
+  "FAIL lab_portal_equivalence",
+  "mat_g1_mg_q4_4/time_reading"
+ ],
+ "expected_check": "§2 lab_portal_equivalence (every obligation route is servable by the Lab)",
+ "finished_at": "2026-10-22T03:07:46+08:00",
+ "input_digest": "bc8cc75badf30cd801c44d33e56709137dde717873661de7b0b281df5d26301a",
+ "mutated_paths": [
+  "backend/app/practice_gen/validation/validate_matrix.py"
+ ],
+ "mutation": "refused_route_predicate_ignores_curriculum",
+ "observed_markers": {
+  "FAIL lab_portal_equivalence": true,
+  "mat_g1_mg_q4_4/time_reading": true
+ },
+ "paths_outside_input_set": [],
+ "phase1_admissible": true,
+ "planted_exit": 1,
+ "restored_clean": true,
+ "schema_version": 1,
+ "started_at": "2026-10-22T03:07:25+08:00"
+}

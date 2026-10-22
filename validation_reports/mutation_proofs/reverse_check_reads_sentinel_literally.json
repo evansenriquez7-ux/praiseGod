@@ -1,0 +1,46 @@
+{
+ "asserts": [
+  "reverse_compatibility_check"
+ ],
+ "baseline_exit": 0,
+ "baseline_markers_already_present": [],
+ "baseline_must_not_contain": [
+  "reverse_compatibility_check"
+ ],
+ "command": [
+  "backend.app.practice_gen.validation.validate_matrix",
+  "--node",
+  "mat_g1_na_q1_7"
+ ],
+ "definition_digest": "81c91a71e8a9803f00ca8cdbe70da10d88c608d8e81515b5481067f2c109c617",
+ "detected": true,
+ "diagnostic_line": "exit 1 — [1/1] Checking mat_g1_na_q1_7 ...  FAIL",
+ "environment": {
+  "executable": "/Users/enrichmentcap/Documents/antigravity/ccmed/.venv/bin/python",
+  "machine": "x86_64",
+  "python": "3.12.13",
+  "requirements_sha256": "08826c41d65b7ef55729fdd05728738f15cf7ba589969e0528b846d271fcc21f",
+  "system": "Darwin"
+ },
+ "expect_output_contains": [
+  "reverse_compatibility_check",
+  "requesting excluded variant task_type='models_strategies'"
+ ],
+ "expected_check": "§1C-reverse (a sentinel the formatter can serve in part is not a must-raise)",
+ "finished_at": "2026-10-22T03:08:00+08:00",
+ "input_digest": "bc8cc75badf30cd801c44d33e56709137dde717873661de7b0b281df5d26301a",
+ "mutated_paths": [
+  "backend/app/practice_gen/validation/validate_matrix.py"
+ ],
+ "mutation": "reverse_check_reads_sentinel_literally",
+ "observed_markers": {
+  "requesting excluded variant task_type='models_strategies'": true,
+  "reverse_compatibility_check": true
+ },
+ "paths_outside_input_set": [],
+ "phase1_admissible": true,
+ "planted_exit": 1,
+ "restored_clean": true,
+ "schema_version": 1,
+ "started_at": "2026-10-22T03:07:48+08:00"
+}

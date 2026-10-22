@@ -1,0 +1,46 @@
+{
+ "asserts": [
+  "obligation_rejections_refused_11"
+ ],
+ "baseline_exit": 0,
+ "baseline_markers_already_present": [],
+ "baseline_must_not_contain": [
+  "FAIL obligation_rejections_refused_11"
+ ],
+ "command": [
+  "backend.app.practice_gen.validation.validate_obligations",
+  "--only",
+  "rejections"
+ ],
+ "definition_digest": "5a9c8186b924278fe1be4786ffe20b15ad04a45f56e423f0871b243377d47dbd",
+ "detected": true,
+ "diagnostic_line": "exit 1 — FAIL obligation_rejections_refused_11: mat_g1_mg_q2_1 [length_measurement / cloze] seed 3: formatter_refused_at_node rejects this route (the node's competency binds a variant to values this formatter cannot render; th), ",
+ "environment": {
+  "executable": "/Users/enrichmentcap/Documents/antigravity/ccmed/.venv/bin/python",
+  "machine": "x86_64",
+  "python": "3.12.13",
+  "requirements_sha256": "08826c41d65b7ef55729fdd05728738f15cf7ba589969e0528b846d271fcc21f",
+  "system": "Darwin"
+ },
+ "expect_output_contains": [
+  "FAIL obligation_rejections_refused_11",
+  "mat_g1_na_q1_7 [addition / number_bond]"
+ ],
+ "expected_check": "§11 (every predicate rejection is refused by production)",
+ "finished_at": "2026-10-22T03:07:47+08:00",
+ "input_digest": "bc8cc75badf30cd801c44d33e56709137dde717873661de7b0b281df5d26301a",
+ "mutated_paths": [
+  "backend/app/practice_gen/validation/validate_matrix.py"
+ ],
+ "mutation": "refused_route_predicate_reads_sentinel_literally",
+ "observed_markers": {
+  "FAIL obligation_rejections_refused_11": true,
+  "mat_g1_na_q1_7 [addition / number_bond]": true
+ },
+ "paths_outside_input_set": [],
+ "phase1_admissible": true,
+ "planted_exit": 1,
+ "restored_clean": true,
+ "schema_version": 1,
+ "started_at": "2026-10-22T03:07:46+08:00"
+}

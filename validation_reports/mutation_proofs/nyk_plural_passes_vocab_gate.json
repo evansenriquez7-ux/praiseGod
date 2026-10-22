@@ -1,0 +1,46 @@
+{
+ "asserts": [
+  "vocabulary_gating"
+ ],
+ "baseline_exit": 0,
+ "baseline_markers_already_present": [],
+ "baseline_must_not_contain": [
+  "NOT_YET_KNOWN"
+ ],
+ "command": [
+  "backend.app.practice_gen.validation.validate_matrix",
+  "--node",
+  "mat_g1_mg_q4_0"
+ ],
+ "definition_digest": "21f1ee2991c38873cb7df98748700135e2db7cda755d35c5d31d904d6e1b7ce8",
+ "detected": true,
+ "diagnostic_line": "exit 1 — [1/1] Checking mat_g1_mg_q4_0 ...  FAIL",
+ "environment": {
+  "executable": "/Users/enrichmentcap/Documents/antigravity/ccmed/.venv/bin/python",
+  "machine": "x86_64",
+  "python": "3.12.13",
+  "requirements_sha256": "08826c41d65b7ef55729fdd05728738f15cf7ba589969e0528b846d271fcc21f",
+  "system": "Darwin"
+ },
+ "expect_output_contains": [
+  "NOT_YET_KNOWN",
+  "'minute'"
+ ],
+ "expected_check": "§1D (vocabulary gating, including a NOT_YET_KNOWN term's inflected forms)",
+ "finished_at": "2026-10-22T03:07:25+08:00",
+ "input_digest": "bc8cc75badf30cd801c44d33e56709137dde717873661de7b0b281df5d26301a",
+ "mutated_paths": [
+  "backend/app/practice_gen/dna/mg/symmetry_slides.py"
+ ],
+ "mutation": "nyk_plural_passes_vocab_gate",
+ "observed_markers": {
+  "'minute'": true,
+  "NOT_YET_KNOWN": true
+ },
+ "paths_outside_input_set": [],
+ "phase1_admissible": true,
+ "planted_exit": 1,
+ "restored_clean": true,
+ "schema_version": 1,
+ "started_at": "2026-10-22T03:07:22+08:00"
+}
