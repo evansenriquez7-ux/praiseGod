@@ -732,11 +732,13 @@ export default function USGraphViewer() {
             <Background color="#1e293b" gap={24} />
             <Controls />
             <MiniMap
+              pannable
+              zoomable
               nodeColor={(n) =>
                 n.data?.matatag_matches?.length > 0 ? '#10b981' : GRADE_COLORS[n.data?.grade] || '#475569'
               }
               maskColor="rgba(15, 23, 42, 0.72)"
-              style={{ background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)' }}
+              style={{ background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', cursor: 'grab' }}
             />
           </ReactFlow>
 
