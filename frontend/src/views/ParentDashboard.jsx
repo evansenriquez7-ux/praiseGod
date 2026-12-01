@@ -1,11 +1,12 @@
 import React from 'react';
-import { CheckCircle, XCircle, BookOpen, Unlock, Trash2, Save, Layout } from 'lucide-react';
+import { CheckCircle, XCircle, BookOpen, Unlock, Trash2, Save, Layout, GitBranch } from 'lucide-react';
 import { SortOrderInteractive } from '../components/VisualSkeletons';
 import { renderMath } from '../utils/mathUtils';
 import { renderVisualInner } from '../utils/renderUtils';
 import { AlertTriangle, Check, Play, Zap, Shield, User, RefreshCw } from 'lucide-react';
 import { API_BASE } from '../api/apiClient';
 import QuestionRenderer from '../components/QuestionRenderer';
+import USGraphViewer from '../components/USGraphViewer';
 export default function ParentDashboard(props) {
   const {
     parentLoggedIn, handleParentLogin, parentPassword, setParentPassword, parentError,
@@ -84,7 +85,7 @@ export default function ParentDashboard(props) {
           }
 
           return (
-            <div className="glass-card" style={{ maxWidth: parentActiveTab === 'graph_auditor' ? '100%' : '950px', margin: '0 auto', transition: 'max-width 0.4s ease' }}>
+            <div className="glass-card" style={{ maxWidth: (parentActiveTab === 'graph_auditor' || parentActiveTab === 'us_graph') ? '100%' : '950px', margin: '0 auto', transition: 'max-width 0.4s ease' }}>
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: '20px', marginBottom: '30px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
@@ -154,6 +155,26 @@ export default function ParentDashboard(props) {
                       >
                         <BookOpen className="w-4 h-4" />
                         Intro Lab
+                      </button>
+                      <button
+                        onClick={() => setParentActiveTab('us_graph')}
+                        style={{
+                          padding: '8px 16px',
+                          borderRadius: '8px',
+                          fontSize: '13.5px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          transition: 'all 0.2s ease',
+                          background: parentActiveTab === 'us_graph' ? '#8b5cf6' : 'transparent',
+                          color: parentActiveTab === 'us_graph' ? '#fff' : 'hsl(var(--text-muted))',
+                          border: 'none',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                        }}
+                      >
+                        <GitBranch className="w-4 h-4" />
+                        US Graph
                       </button>
                     </div>
                   </div>
@@ -1358,6 +1379,13 @@ export default function ParentDashboard(props) {
 
                     {/* Intro Content Display */}
                     {renderIntroViewer()}
+                  </div>
+                )}
+
+                {/* ── US Graph tab ───────────────────────────────────── */}
+                {parentActiveTab === 'us_graph' && (
+                  <div style={{ padding: '4px 0' }}>
+                    <USGraphViewer />
                   </div>
                 )}
 

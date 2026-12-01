@@ -498,3 +498,93 @@ def update_parent_settings(req: schemas.ParentSettingsUpdateRequest, db: Session
     db.refresh(student)
     return student
 
+
+_US_GRAPH_CACHE: Optional[Dict[str, Any]] = None
+
+
+def _load_us_graph_payload() -> Dict[str, Any]:
+    """Load unified US Math KG v1 and join MATATAG crosswalk correspondences."""
+    import json
+    from pathlib import Path
+
+    global _US_GRAPH_CACHE
+    if _US_GRAPH_CACHE is not None:
+        return _US_GRAPH_CACHE
+
+    repo_root = Path(__file__).resolve().parents[3]
+    us_data_dir = repo_root / "data" / "us"
+    kg_path = us_data_dir / "us_math_kg_v1.json"
+    cw_path = us_data_dir / "matatag_to_us_math_crosswalk_v1.json"
+
+    if not kg_path.exists():
+        raise HTTPException(status_code=500, detail=f"US Math KG file not found: {kg_path}")
+    if not cw_path.exists():
+        raise HTTPException(status_code=500, detail=f"MATATAG crosswalk file not found: {cw_path}")
+
+    with open(kg_path, "r", encoding="utf-8") as f:
+        kg_data = json.load(f)
+    with open(cw_path, "r", encoding="utf-8") as f:
+        cw_data = json.load(f)
+
+    # Group corresponding MATATAG LCs by their best-matched US node ID (high & medium confidence)
+    mat_by_us: Dict[str, List[Dict[str, Any]]] = {}
+    for entry in cw_data.get("crosswalk", []):
+        bm = entry.get("best_match")
+        if not bm or entry.get("confidence") not in ("high", "medium"):
+            continue
+        us_id = bm["us_id"]
+        mat_by_us.setdefault(us_id, []).append({
+            "lc_id": entry["lc_id"],
+            "grade": entry["grade"],
+            "branch": entry["branch"],
+            "domain_name": entry["domain_name"],
+            "quarter": entry["quarter"],
+            "competency": entry["competency"],
+            "confidence": entry["confidence"],
+            "score": bm["score"],
+        })
+
+    nodes_out = []
+    for us_id, node in kg_data.get("nodes", {}).items():
+        matches = sorted(
+            mat_by_us.get(us_id, []),
+            key=lambda m: (m["grade"], m["quarter"], m["lc_id"]),
+        )
+        nodes_out.append({
+            "id": us_id,
+            "lc_code": node.get("lc_code"),
+            "grade": node.get("grade"),
+            "level": node.get("level"),
+            "domain": node.get("domain"),
+            "parent": node.get("parent"),
+            "children": node.get("children", []),
+            "cluster_type": node.get("cluster_type", ""),
+            "description": node.get("description", ""),
+            "hs_courses_traditional": node.get("hs_courses_traditional", []),
+            "hs_courses_integrated": node.get("hs_courses_integrated", []),
+            "learning_components": node.get("learning_components", []),
+            "matatag_matches": matches,
+        })
+
+    _US_GRAPH_CACHE = {
+        "summary": {
+            "total_us_nodes": len(nodes_out),
+            "matched_us_nodes": sum(1 for n in nodes_out if n["matatag_matches"]),
+            "total_matatag_links": sum(len(n["matatag_matches"]) for n in nodes_out),
+            "total_edges": len(kg_data.get("edges", [])),
+        },
+        "nodes": nodes_out,
+        "edges": kg_data.get("edges", []),
+    }
+    return _US_GRAPH_CACHE
+
+
+@router.get("/us-graph")
+def get_us_graph():
+    """
+    Returns the unified US CCSS Math Knowledge Graph (509 nodes, 1,165 edges)
+    with corresponding MATATAG Math nodes and written learning competencies attached.
+    """
+    return _load_us_graph_payload()
+
+
