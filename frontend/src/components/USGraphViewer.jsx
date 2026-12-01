@@ -314,6 +314,7 @@ export default function USGraphViewer() {
   // Selected node for full-path highlighting & inspector
   const [selectedNodeId, setSelectedNodeId] = useState(null);
   const [showComponents, setShowComponents] = useState(false);
+  const [rfInstance, setRfInstance] = useState(null);
 
   const fetchGraph = useCallback(async () => {
     setLoading(true);
@@ -374,9 +375,15 @@ export default function USGraphViewer() {
   }, [graphData, gradeBand, singleGrade]);
 
   // 1. Compute base US graph layout strictly from grade/domain/search (independent of MATATAG)
-  const { flowNodes, flowEdges, visibleCount, visibleMatchedCount } = useMemo(() => {
+  const { flowNodes, flowEdges, visibleCount, visibleMatchedCount, translateExtent } = useMemo(() => {
     if (!graphData) {
-      return { flowNodes: [], flowEdges: [], visibleCount: 0, visibleMatchedCount: 0 };
+      return {
+        flowNodes: [],
+        flowEdges: [],
+        visibleCount: 0,
+        visibleMatchedCount: 0,
+        translateExtent: [[-500, -500], [2000, 1500]],
+      };
     }
 
     const allowedGrades = singleGrade
@@ -496,11 +503,37 @@ export default function USGraphViewer() {
     });
 
     const positioned = layoutPureDagreTB(rawNodes, rawEdges);
+
+    // Clamp pan/MiniMap boundaries tightly around the graph so viewport can never veer into empty space
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const n of positioned) {
+      if (n.position.x < minX) minX = n.position.x;
+      if (n.position.y < minY) minY = n.position.y;
+      if (n.position.x + NODE_W > maxX) maxX = n.position.x + NODE_W;
+      if (n.position.y + NODE_H > maxY) maxY = n.position.y + NODE_H;
+    }
+    const padX = 450;
+    const padY = 350;
+    const extent =
+      positioned.length > 0
+        ? [
+            [minX - padX, minY - padY],
+            [maxX + padX, maxY + padY],
+          ]
+        : [
+            [-500, -500],
+            [2000, 1500],
+          ];
+
     return {
       flowNodes: positioned,
       flowEdges: rawEdges,
       visibleCount: filtered.length,
       visibleMatchedCount: filtered.filter((n) => n.matatag_matches?.length > 0).length,
+      translateExtent: extent,
     };
   }, [
     graphData,
@@ -517,6 +550,15 @@ export default function USGraphViewer() {
   ]);
 
   const selectedNode = selectedNodeId ? nodeMap[selectedNodeId] : null;
+
+  // Auto-recenter whenever the active slice changes so the graph is always in view
+  useEffect(() => {
+    if (!rfInstance || flowNodes.length === 0) return;
+    const t = setTimeout(() => {
+      rfInstance.fitView({ padding: 0.08, duration: 220 });
+    }, 30);
+    return () => clearTimeout(t);
+  }, [rfInstance, gradeBand, singleGrade, domainFilter, searchQuery, flowNodes.length]);
 
   const jumpToNode = (targetId) => {
     const target = nodeMap[targetId];
@@ -719,11 +761,13 @@ export default function USGraphViewer() {
             nodes={flowNodes}
             edges={flowEdges}
             nodeTypes={nodeTypes}
+            onInit={setRfInstance}
             onNodeClick={(_, node) => {
               setSelectedNodeId(node.id);
               setShowComponents(false);
             }}
             onPaneClick={() => setSelectedNodeId(null)}
+            translateExtent={translateExtent}
             fitView
             fitViewOptions={{ padding: 0.08 }}
             minZoom={0.03}
