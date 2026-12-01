@@ -8,7 +8,6 @@ import ReactFlow, {
   MarkerType,
 } from 'reactflow';
 import 'reactflow/dist/style.css';
-import dagre from 'dagre';
 import {
   Search,
   GitBranch,
@@ -219,50 +218,200 @@ function USGraphNode({ data }) {
   );
 }
 
-const nodeTypes = { usNode: USGraphNode };
+function GradeHeaderNode({ data }) {
+  return (
+    <div
+      style={{
+        width: data.width,
+        padding: '8px 16px',
+        borderRadius: 10,
+        background: `linear-gradient(90deg, ${data.color}28 0%, rgba(15, 23, 42, 0.7) 100%)`,
+        borderLeft: `4px solid ${data.color}`,
+        borderTop: '1px solid rgba(255,255,255,0.08)',
+        borderRight: '1px solid rgba(255,255,255,0.06)',
+        borderBottom: '1px solid rgba(255,255,255,0.06)',
+        color: '#f8fafc',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        pointerEvents: 'none',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <span style={{ fontSize: 14, fontWeight: 800, letterSpacing: '0.06em', color: data.color }}>
+          {data.label}
+        </span>
+        <span style={{ fontSize: 11.5, color: '#94a3b8' }}>
+          {data.count} US standards • {data.matchedCount} matched to MATATAG
+        </span>
+      </div>
+      <span style={{ fontSize: 11, color: '#64748b', fontWeight: 600 }}>
+        Prerequisites flow top ↓ bottom
+      </span>
+    </div>
+  );
+}
+
+const nodeTypes = { usNode: USGraphNode, gradeHeader: GradeHeaderNode };
 
 function estimateNodeHeight(node) {
   const matches = node.matatag_matches || [];
-  if (matches.length === 0) return 115;
+  if (matches.length === 0) return 120;
   const shown = Math.min(matches.length, 2);
-  return 135 + shown * 64 + (matches.length > 2 ? 18 : 0);
+  return 145 + shown * 64 + (matches.length > 2 ? 20 : 0);
 }
 
-function layoutWithDagre(rawNodes, rawEdges, direction = 'LR') {
-  const g = new dagre.graphlib.Graph();
-  g.setDefaultEdgeLabel(() => ({}));
-  g.setGraph({
-    rankdir: direction,
-    nodesep: direction === 'LR' ? 28 : 40,
-    ranksep: direction === 'LR' ? 110 : 75,
-    marginx: 30,
-    marginy: 30,
-  });
+const TIER_ORDER = [
+  'K', '1', '2', '3', '4', '5', '6', '7', '8',
+  'HS_ALG1', 'HS_GEO', 'HS_ALG2', 'HS_PRECALC',
+];
 
-  rawNodes.forEach((n) => {
-    g.setNode(n.id, { width: 310, height: estimateNodeHeight(n.data) });
-  });
+const TIER_META = {
+  K: { label: 'KINDERGARTEN', color: '#f59e0b' },
+  '1': { label: 'GRADE 1', color: '#10b981' },
+  '2': { label: 'GRADE 2', color: '#14b8a6' },
+  '3': { label: 'GRADE 3', color: '#06b6d4' },
+  '4': { label: 'GRADE 4', color: '#3b82f6' },
+  '5': { label: 'GRADE 5', color: '#6366f1' },
+  '6': { label: 'GRADE 6', color: '#8b5cf6' },
+  '7': { label: 'GRADE 7', color: '#a855f7' },
+  '8': { label: 'GRADE 8', color: '#d946ef' },
+  HS_ALG1: { label: 'HIGH SCHOOL — ALGEBRA 1', color: '#ec4899' },
+  HS_GEO: { label: 'HIGH SCHOOL — GEOMETRY', color: '#f43f5e' },
+  HS_ALG2: { label: 'HIGH SCHOOL — ALGEBRA 2', color: '#fb7185' },
+  HS_PRECALC: { label: 'HIGH SCHOOL — PRECALCULUS / STEM (+)', color: '#fda4af' },
+};
 
-  // Use builds_towards and part_of for Dagre hierarchy layout
-  rawEdges.forEach((e) => {
-    if (e.data?.relation !== 'relates_to') {
-      g.setEdge(e.source, e.target);
-    }
-  });
+function getNodeTier(node) {
+  if (node.grade !== 'HS') return node.grade;
+  const trad = new Set(node.hs_courses_traditional || []);
+  if (trad.has('Algebra 1') && !trad.has('Algebra 2')) return 'HS_ALG1';
+  if (trad.has('Geometry') && !trad.has('Algebra 2')) return 'HS_GEO';
+  if (trad.has('Algebra 2')) return 'HS_ALG2';
+  return 'HS_PRECALC';
+}
 
-  dagre.layout(g);
+function layoutTopToBottomByGrade(rawNodes, rawEdges) {
+  const NODE_W = 310;
+  const GAP_X = 32;
+  const GAP_Y = 58;
+  const TIER_GAP_Y = 76;
+  const HEADER_H = 44;
+  const MAX_COLS = 7;
 
-  return rawNodes.map((n) => {
-    const pos = g.node(n.id);
-    const h = estimateNodeHeight(n.data);
-    return {
-      ...n,
-      position: {
-        x: (pos?.x ?? 0) - 155,
-        y: (pos?.y ?? 0) - h / 2,
-      },
+  const byId = {};
+  const tiers = {};
+  for (const n of rawNodes) {
+    byId[n.id] = n;
+    const t = getNodeTier(n.data);
+    (tiers[t] ||= []).push(n);
+  }
+
+  // Build directed edges for topological depth within each tier
+  // (builds_towards: prereq -> target; part_of is already flipped to parent -> child)
+  const incomingByNode = {};
+  for (const e of rawEdges) {
+    if (e.data?.relation === 'relates_to') continue;
+    (incomingByNode[e.target] ||= []).push(e.source);
+  }
+
+  const placedX = {};
+  const positioned = [];
+  let cursorY = 20;
+
+  // Determine overall canvas width so banners span nicely
+  const activeTiers = TIER_ORDER.filter((t) => tiers[t]?.length > 0);
+  const bannerWidth = Math.max(960, Math.min(MAX_COLS, Math.max(...activeTiers.map((t) => tiers[t].length), 3)) * (NODE_W + GAP_X) - GAP_X);
+
+  for (const tierKey of activeTiers) {
+    const tierNodes = tiers[tierKey];
+    const tierIds = new Set(tierNodes.map((n) => n.id));
+    const meta = TIER_META[tierKey] || { label: tierKey, color: '#64748b' };
+
+    // Compute within-tier depth so same-grade prerequisites sit ABOVE their targets
+    const depth = {};
+    const visiting = new Set();
+    const getDepth = (id) => {
+      if (depth[id] !== undefined) return depth[id];
+      if (visiting.has(id)) return 0;
+      visiting.add(id);
+      let d = 0;
+      for (const src of incomingByNode[id] || []) {
+        if (tierIds.has(src)) {
+          d = Math.max(d, getDepth(src) + 1);
+        }
+      }
+      visiting.delete(id);
+      depth[id] = d;
+      return d;
     };
-  });
+    for (const n of tierNodes) getDepth(n.id);
+
+    // Group by depth row
+    const rowsByDepth = {};
+    for (const n of tierNodes) {
+      const d = depth[n.id] || 0;
+      (rowsByDepth[d] ||= []).push(n);
+    }
+
+    // Add Grade Banner Header node
+    const matchedCount = tierNodes.filter((n) => n.data.matatag_matches?.length > 0).length;
+    positioned.push({
+      id: `__tier_header_${tierKey}`,
+      type: 'gradeHeader',
+      selectable: false,
+      draggable: false,
+      position: { x: 20, y: cursorY },
+      data: {
+        label: meta.label,
+        color: meta.color,
+        count: tierNodes.length,
+        matchedCount,
+        width: bannerWidth,
+      },
+    });
+    cursorY += HEADER_H + 22;
+
+    const sortedDepths = Object.keys(rowsByDepth).map(Number).sort((a, b) => a - b);
+    for (const d of sortedDepths) {
+      const rowNodes = rowsByDepth[d];
+      // Sort horizontally by barycenter of already-placed upstream prereqs, then domain, then id
+      rowNodes.sort((a, b) => {
+        const avgX = (id) => {
+          const xs = (incomingByNode[id] || []).map((s) => placedX[s]).filter((v) => v !== undefined);
+          return xs.length ? xs.reduce((p, c) => p + c, 0) / xs.length : null;
+        };
+        const ax = avgX(a.id);
+        const bx = avgX(b.id);
+        if (ax !== null && bx !== null && Math.abs(ax - bx) > 1) return ax - bx;
+        if (ax !== null && bx === null) return -1;
+        if (ax === null && bx !== null) return 1;
+        if (a.data.domain !== b.data.domain) return a.data.domain.localeCompare(b.data.domain);
+        return a.id.localeCompare(b.id);
+      });
+
+      // Wrap wide rows cleanly into sub-rows of MAX_COLS
+      for (let start = 0; start < rowNodes.length; start += MAX_COLS) {
+        const chunk = rowNodes.slice(start, start + MAX_COLS);
+        let maxH = 120;
+        chunk.forEach((n, idx) => {
+          const x = 20 + idx * (NODE_W + GAP_X);
+          const h = estimateNodeHeight(n.data);
+          if (h > maxH) maxH = h;
+          placedX[n.id] = x;
+          positioned.push({
+            ...n,
+            position: { x, y: cursorY },
+          });
+        });
+        cursorY += maxH + GAP_Y;
+      }
+    }
+
+    cursorY += TIER_GAP_Y - GAP_Y;
+  }
+
+  return positioned;
 }
 
 export default function USGraphViewer() {
@@ -276,7 +425,6 @@ export default function USGraphViewer() {
   const [domainFilter, setDomainFilter] = useState('ALL');
   const [matchFilter, setMatchFilter] = useState('ALL'); // ALL | MATCHED | UNMATCHED
   const [searchQuery, setSearchQuery] = useState('');
-  const [layoutDir, setLayoutDir] = useState('LR');
   const [showPrereqs, setShowPrereqs] = useState(true);
   const [showPartOf, setShowPartOf] = useState(true);
   const [showRelated, setShowRelated] = useState(false);
@@ -386,8 +534,12 @@ export default function USGraphViewer() {
       if (e.relation === 'part_of' && !showPartOf) continue;
       if (e.relation === 'relates_to' && !showRelated) continue;
 
+      // Flip part_of visually so parent sits above sub-standard (all progression flows top -> bottom)
+      const visualSource = e.relation === 'part_of' ? e.target : e.source;
+      const visualTarget = e.relation === 'part_of' ? e.source : e.target;
+
       const isIncident =
-        selectedNodeId && (e.source === selectedNodeId || e.target === selectedNodeId);
+        selectedNodeId && (visualSource === selectedNodeId || visualTarget === selectedNodeId);
       let stroke = '#8b5cf6';
       let strokeDasharray;
       if (e.relation === 'part_of') {
@@ -397,22 +549,22 @@ export default function USGraphViewer() {
         stroke = '#f59e0b';
         strokeDasharray = '2 4';
       } else if (selectedNodeId) {
-        if (e.target === selectedNodeId) stroke = '#f59e0b';
-        else if (e.source === selectedNodeId) stroke = '#06b6d4';
+        if (visualTarget === selectedNodeId) stroke = '#f59e0b';
+        else if (visualSource === selectedNodeId) stroke = '#06b6d4';
       }
 
       rawEdges.push({
-        id: `${e.source}->${e.target}:${e.relation}`,
-        source: e.source,
-        target: e.target,
-        type: 'smoothstep',
+        id: `${visualSource}->${visualTarget}:${e.relation}`,
+        source: visualSource,
+        target: visualTarget,
+        type: 'default',
         animated: Boolean(isIncident && e.relation === 'builds_towards'),
         data: { relation: e.relation },
         style: {
           stroke,
-          strokeWidth: isIncident ? 2.6 : 1.4,
+          strokeWidth: isIncident ? 2.6 : 1.35,
           strokeDasharray,
-          opacity: selectedNodeId ? (isIncident ? 1 : 0.16) : 0.65,
+          opacity: selectedNodeId ? (isIncident ? 1 : 0.12) : 0.55,
         },
         markerEnd:
           e.relation === 'relates_to'
@@ -439,7 +591,7 @@ export default function USGraphViewer() {
         position: { x: 0, y: 0 },
         data: {
           ...n,
-          layoutDir,
+          layoutDir: 'TB',
           isSelected: n.id === selectedNodeId,
           highlightRole,
           dimmed,
@@ -447,7 +599,7 @@ export default function USGraphViewer() {
       };
     });
 
-    const positioned = layoutWithDagre(rawNodes, rawEdges, layoutDir);
+    const positioned = layoutTopToBottomByGrade(rawNodes, rawEdges);
     return {
       flowNodes: positioned,
       flowEdges: rawEdges,
@@ -461,7 +613,6 @@ export default function USGraphViewer() {
     domainFilter,
     matchFilter,
     searchQuery,
-    layoutDir,
     showPrereqs,
     showPartOf,
     showRelated,
@@ -641,16 +792,6 @@ export default function USGraphViewer() {
             <option value="UNMATCHED">US Only (Unmatched)</option>
           </select>
 
-          {/* Layout Direction */}
-          <button
-            className="btn-secondary"
-            onClick={() => setLayoutDir((d) => (d === 'LR' ? 'TB' : 'LR'))}
-            style={{ padding: '7px 11px', fontSize: 12 }}
-            title="Toggle graph flow direction"
-          >
-            Flow: {layoutDir === 'LR' ? 'Left → Right' : 'Top → Bottom'}
-          </button>
-
           {/* Edge Toggles */}
           <label style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#cbd5e1', cursor: 'pointer' }}>
             <input type="checkbox" checked={showPrereqs} onChange={(e) => setShowPrereqs(e.target.checked)} />
@@ -685,21 +826,23 @@ export default function USGraphViewer() {
             edges={flowEdges}
             nodeTypes={nodeTypes}
             onNodeClick={(_, node) => {
+              if (node.type === 'gradeHeader') return;
               setSelectedNodeId(node.id);
               setShowComponents(false);
             }}
             onPaneClick={() => setSelectedNodeId(null)}
             fitView
-            fitViewOptions={{ padding: 0.15 }}
-            minZoom={0.12}
+            fitViewOptions={{ padding: 0.12 }}
+            minZoom={0.1}
             maxZoom={1.6}
           >
             <Background color="#1e293b" gap={20} />
             <Controls />
             <MiniMap
-              nodeColor={(n) =>
-                n.data?.matatag_matches?.length > 0 ? '#10b981' : GRADE_COLORS[n.data?.grade] || '#475569'
-              }
+              nodeColor={(n) => {
+                if (n.type === 'gradeHeader') return 'transparent';
+                return n.data?.matatag_matches?.length > 0 ? '#10b981' : GRADE_COLORS[n.data?.grade] || '#475569';
+              }}
               maskColor="rgba(15, 23, 42, 0.72)"
               style={{ background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)' }}
             />
