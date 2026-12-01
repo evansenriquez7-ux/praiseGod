@@ -542,14 +542,61 @@ def _load_us_graph_payload() -> Dict[str, Any]:
             "competency": entry["competency"],
             "confidence": entry["confidence"],
             "score": bm["score"],
+            "best_learning_component_id": bm.get("best_learning_component_id"),
         })
 
+    kg_nodes = kg_data.get("nodes", {})
+    kg_edges = kg_data.get("edges", [])
+
+    # Precompute builds_towards and part_of adjacency for deterministic prerequisite inheritance & roll-up
+    bt_in: Dict[str, List[str]] = {}
+    part_of_parent: Dict[str, str] = {}
+    part_of_children: Dict[str, List[str]] = {}
+    for edge in kg_edges:
+        rel = edge.get("relation")
+        src = edge.get("source")
+        tgt = edge.get("target")
+        if rel == "builds_towards":
+            bt_in.setdefault(tgt, []).append(src)
+        elif rel == "part_of":
+            part_of_parent[src] = tgt
+            part_of_children.setdefault(tgt, []).append(src)
+
     nodes_out = []
-    for us_id, node in kg_data.get("nodes", {}).items():
+    for us_id, node in kg_nodes.items():
         matches = sorted(
             mat_by_us.get(us_id, []),
             key=lambda m: (m["grade"], m["quarter"], m["lc_id"]),
         )
+        parent_std = part_of_parent.get(us_id)
+        sub_stds = sorted(part_of_children.get(us_id, []))
+        direct_prereqs = sorted(set(bt_in.get(us_id, [])))
+
+        if parent_std:
+            # Sub-standards inherit external prerequisites attached to their parent standard
+            inherited_prereqs = sorted(set(bt_in.get(parent_std, [])) - set(direct_prereqs))
+        elif sub_stds and not direct_prereqs:
+            # Parent standards whose incoming prerequisites land on sub-standards surface them
+            sub_set = set(sub_stds)
+            inherited_prereqs = sorted({
+                src
+                for child_id in sub_stds
+                for src in bt_in.get(child_id, [])
+                if src not in sub_set and src != us_id
+            })
+        else:
+            inherited_prereqs = []
+
+        effective_prereqs = sorted(set(direct_prereqs) | set(inherited_prereqs))
+
+        # Deduplicated UUID union of own + part_of sub-standards' Learning Components
+        rolled_up_uuids = {lc["id"] for lc in node.get("learning_components", []) if lc.get("id")}
+        for child_id in sub_stds:
+            child_node = kg_nodes.get(child_id, {})
+            for lc in child_node.get("learning_components", []):
+                if lc.get("id"):
+                    rolled_up_uuids.add(lc["id"])
+
         nodes_out.append({
             "id": us_id,
             "lc_code": node.get("lc_code"),
@@ -558,11 +605,19 @@ def _load_us_graph_payload() -> Dict[str, Any]:
             "domain": node.get("domain"),
             "parent": node.get("parent"),
             "children": node.get("children", []),
+            "parent_standard_id": parent_std,
+            "sub_standard_ids": sub_stds,
             "cluster_type": node.get("cluster_type", ""),
+            "aspects": node.get("aspects", []),
+            "modeling": bool(node.get("modeling", False)),
             "description": node.get("description", ""),
             "hs_courses_traditional": node.get("hs_courses_traditional", []),
             "hs_courses_integrated": node.get("hs_courses_integrated", []),
             "learning_components": node.get("learning_components", []),
+            "rolled_up_component_count": len(rolled_up_uuids),
+            "direct_prerequisites": direct_prereqs,
+            "inherited_prerequisites": inherited_prereqs,
+            "effective_prerequisites": effective_prereqs,
             "matatag_matches": matches,
         })
 
@@ -571,10 +626,13 @@ def _load_us_graph_payload() -> Dict[str, Any]:
             "total_us_nodes": len(nodes_out),
             "matched_us_nodes": sum(1 for n in nodes_out if n["matatag_matches"]),
             "total_matatag_links": sum(len(n["matatag_matches"]) for n in nodes_out),
-            "total_edges": len(kg_data.get("edges", [])),
+            "total_edges": len(kg_edges),
+            "aspects_tagged_nodes": sum(1 for n in nodes_out if n["aspects"]),
+            "modeling_nodes": sum(1 for n in nodes_out if n["modeling"]),
+            "part_of_substandards": len(part_of_parent),
         },
         "nodes": nodes_out,
-        "edges": kg_data.get("edges", []),
+        "edges": kg_edges,
     }
     return _US_GRAPH_CACHE
 

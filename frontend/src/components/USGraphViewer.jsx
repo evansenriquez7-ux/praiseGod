@@ -47,12 +47,39 @@ const GRADE_COLORS = {
 
 // Fixed geometry for every US node so the graph shape is 100% independent of MATATAG matches
 const NODE_W = 280;
-const NODE_H = 148;
+const NODE_H = 166;
+
+const ASPECT_META = {
+  'conceptual understanding': {
+    short: 'Conceptual',
+    label: 'Conceptual Understanding',
+    color: '#818cf8',
+    bg: 'rgba(129, 140, 248, 0.16)',
+    border: 'rgba(129, 140, 248, 0.45)',
+  },
+  'Procedural Skill and Fluency': {
+    short: 'Fluency',
+    label: 'Procedural Skill & Fluency',
+    color: '#fbbf24',
+    bg: 'rgba(251, 191, 36, 0.16)',
+    border: 'rgba(251, 191, 36, 0.45)',
+  },
+  Application: {
+    short: 'Application',
+    label: 'Application',
+    color: '#2dd4bf',
+    bg: 'rgba(45, 212, 191, 0.16)',
+    border: 'rgba(45, 212, 191, 0.45)',
+  },
+};
 
 function USGraphNode({ data }) {
   const hasMatatag = data.matatag_matches && data.matatag_matches.length > 0;
   const firstMatch = hasMatatag ? data.matatag_matches[0] : null;
   const gradeColor = GRADE_COLORS[data.grade] || '#64748b';
+  const aspects = Array.isArray(data.aspects) ? data.aspects : [];
+  const isModeling = Boolean(data.modeling);
+  const isSubStandard = data.level === 'Sub-standard';
 
   let borderColor = hasMatatag ? 'rgba(16, 185, 129, 0.8)' : 'rgba(148, 163, 184, 0.35)';
   let boxShadow = hasMatatag
@@ -133,7 +160,7 @@ function USGraphNode({ data }) {
         <div
           style={{
             fontSize: 11,
-            lineHeight: 1.32,
+            lineHeight: 1.3,
             color: '#cbd5e1',
             display: '-webkit-box',
             WebkitLineClamp: 2,
@@ -143,6 +170,65 @@ function USGraphNode({ data }) {
         >
           {data.description}
         </div>
+
+        {/* Compact Rigor / Modeling / Sub-standard Pills */}
+        {(aspects.length > 0 || isModeling || isSubStandard) && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>
+            {aspects.map((asp) => {
+              const meta = ASPECT_META[asp];
+              if (!meta) return null;
+              return (
+                <span
+                  key={asp}
+                  style={{
+                    fontSize: 9,
+                    fontWeight: 700,
+                    padding: '1px 5px',
+                    borderRadius: 4,
+                    background: meta.bg,
+                    color: meta.color,
+                    border: `1px solid ${meta.border}`,
+                    lineHeight: 1.3,
+                  }}
+                >
+                  {meta.short}
+                </span>
+              );
+            })}
+            {isModeling && (
+              <span
+                style={{
+                  fontSize: 9,
+                  fontWeight: 700,
+                  padding: '1px 5px',
+                  borderRadius: 4,
+                  background: 'rgba(244, 114, 182, 0.16)',
+                  color: '#f472b6',
+                  border: '1px solid rgba(244, 114, 182, 0.45)',
+                  lineHeight: 1.3,
+                }}
+              >
+                Modeling ★
+              </span>
+            )}
+            {isSubStandard && (
+              <span
+                style={{
+                  fontSize: 9,
+                  fontWeight: 700,
+                  padding: '1px 5px',
+                  borderRadius: 4,
+                  background: 'rgba(148, 163, 184, 0.14)',
+                  color: '#94a3b8',
+                  border: '1px solid rgba(148, 163, 184, 0.3)',
+                  lineHeight: 1.3,
+                }}
+              >
+                Sub
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Fixed-height MATATAG correspondence footer */}
@@ -306,6 +392,7 @@ export default function USGraphViewer() {
   const [singleGrade, setSingleGrade] = useState('');
   const [domainFilter, setDomainFilter] = useState('ALL');
   const [matchFilter, setMatchFilter] = useState('ALL'); // ALL | MATCHED | UNMATCHED
+  const [aspectFilter, setAspectFilter] = useState('ALL'); // ALL | conceptual understanding | Procedural Skill and Fluency | Application | MODELING | UNTAGGED
   const [searchQuery, setSearchQuery] = useState('');
   const [showPrereqs, setShowPrereqs] = useState(true);
   const [showPartOf, setShowPartOf] = useState(true);
@@ -345,21 +432,55 @@ export default function USGraphViewer() {
     return m;
   }, [graphData]);
 
-  // Adjacency for upstream/downstream traversal across the FULL graph
+  // Adjacency for upstream/downstream traversal across the FULL graph (part_of-aware)
   const adjacency = useMemo(() => {
     const incoming = {};
     const outgoing = {};
+    const effectiveIncoming = {};
+    const effectiveOutgoing = {};
+    const partOfParent = {};
+    const partOfChildren = {};
     const related = {};
-    if (!graphData) return { incoming, outgoing, related };
+    if (!graphData) {
+      return { incoming, outgoing, effectiveIncoming, effectiveOutgoing, partOfParent, partOfChildren, related };
+    }
+    const pushUnique = (map, k, v) => {
+      const list = (map[k] ||= []);
+      if (!list.includes(v)) list.push(v);
+    };
     for (const e of graphData.edges) {
       if (e.relation === 'builds_towards') {
-        (outgoing[e.source] ||= []).push(e.target);
-        (incoming[e.target] ||= []).push(e.source);
+        pushUnique(outgoing, e.source, e.target);
+        pushUnique(incoming, e.target, e.source);
+        pushUnique(effectiveOutgoing, e.source, e.target);
+        pushUnique(effectiveIncoming, e.target, e.source);
+      } else if (e.relation === 'part_of') {
+        // e.source is Sub-standard, e.target is Parent standard
+        partOfParent[e.source] = e.target;
+        pushUnique(partOfChildren, e.target, e.source);
+        // Visual & logical hierarchy: Parent sits above Sub-standard
+        pushUnique(effectiveIncoming, e.source, e.target);
+        pushUnique(effectiveOutgoing, e.target, e.source);
       } else if (e.relation === 'relates_to') {
-        (related[e.source] ||= []).push(e.target);
+        pushUnique(related, e.source, e.target);
       }
     }
-    return { incoming, outgoing, related };
+    // For parent standards with 0 direct incoming builds_towards whose sub-standards carry
+    // external prerequisites (18 standards like 3.MD.C.7), propagate external upstream links.
+    for (const [parentId, children] of Object.entries(partOfChildren)) {
+      if ((incoming[parentId] || []).length === 0) {
+        const childSet = new Set(children);
+        for (const childId of children) {
+          for (const src of incoming[childId] || []) {
+            if (!childSet.has(src) && src !== parentId) {
+              pushUnique(effectiveIncoming, parentId, src);
+              pushUnique(effectiveOutgoing, src, parentId);
+            }
+          }
+        }
+      }
+    }
+    return { incoming, outgoing, effectiveIncoming, effectiveOutgoing, partOfParent, partOfChildren, related };
   }, [graphData]);
 
   const availableDomains = useMemo(() => {
@@ -412,9 +533,9 @@ export default function USGraphViewer() {
 
     const visibleIds = new Set(filtered.map((n) => n.id));
 
-    // Full transitive ancestor & descendant path highlighting when a node is selected
-    const upstreamSet = selectedNodeId ? collectReachable(selectedNodeId, adjacency.incoming) : new Set();
-    const downstreamSet = selectedNodeId ? collectReachable(selectedNodeId, adjacency.outgoing) : new Set();
+    // Full transitive ancestor & descendant path highlighting when a node is selected (part_of-aware)
+    const upstreamSet = selectedNodeId ? collectReachable(selectedNodeId, adjacency.effectiveIncoming) : new Set();
+    const downstreamSet = selectedNodeId ? collectReachable(selectedNodeId, adjacency.effectiveOutgoing) : new Set();
 
     const rawEdges = [];
     for (const e of graphData.edges) {
@@ -440,7 +561,7 @@ export default function USGraphViewer() {
       let stroke = '#a78bfa';
       let strokeDasharray;
       if (e.relation === 'part_of') {
-        stroke = '#64748b';
+        stroke = onUpstreamPath ? '#f59e0b' : onDownstreamPath ? '#22d3ee' : '#64748b';
         strokeDasharray = '6 4';
       } else if (e.relation === 'relates_to') {
         stroke = '#f59e0b';
@@ -479,14 +600,20 @@ export default function USGraphViewer() {
         else if (downstreamSet.has(n.id)) highlightRole = 'downstream';
       }
 
-      // MATATAG filter dims non-matching nodes instead of removing them, preserving US graph shape!
+      // MATATAG & Rigor filters dim non-matching nodes instead of removing them, preserving US graph shape!
       let dimmed = false;
       if (selectedNodeId) {
         dimmed = n.id !== selectedNodeId && !upstreamSet.has(n.id) && !downstreamSet.has(n.id);
-      } else if (matchFilter === 'MATCHED') {
-        dimmed = !hasMatch;
-      } else if (matchFilter === 'UNMATCHED') {
-        dimmed = hasMatch;
+      } else {
+        if (matchFilter === 'MATCHED' && !hasMatch) dimmed = true;
+        else if (matchFilter === 'UNMATCHED' && hasMatch) dimmed = true;
+
+        if (!dimmed && aspectFilter !== 'ALL') {
+          const nodeAspects = Array.isArray(n.aspects) ? n.aspects : [];
+          if (aspectFilter === 'MODELING') dimmed = !n.modeling;
+          else if (aspectFilter === 'UNTAGGED') dimmed = nodeAspects.length > 0 || Boolean(n.modeling);
+          else dimmed = !nodeAspects.includes(aspectFilter);
+        }
       }
 
       return {
@@ -541,6 +668,7 @@ export default function USGraphViewer() {
     singleGrade,
     domainFilter,
     matchFilter,
+    aspectFilter,
     searchQuery,
     showPrereqs,
     showPartOf,
@@ -728,6 +856,21 @@ export default function USGraphViewer() {
             <option value="UNMATCHED">Highlight: US Only</option>
           </select>
 
+          {/* Aspects of Rigor & Modeling Filter */}
+          <select
+            className="premium-input"
+            value={aspectFilter}
+            onChange={(e) => setAspectFilter(e.target.value)}
+            style={{ padding: '7px 10px', fontSize: 12.5, width: 'auto' }}
+          >
+            <option value="ALL">Rigor: All</option>
+            <option value="conceptual understanding">Rigor: Conceptual</option>
+            <option value="Procedural Skill and Fluency">Rigor: Fluency</option>
+            <option value="Application">Rigor: Application</option>
+            <option value="MODELING">Rigor: Modeling ★</option>
+            <option value="UNTAGGED">Rigor: Untagged</option>
+          </select>
+
           {/* Edge Toggles */}
           <label style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#cbd5e1', cursor: 'pointer' }}>
             <input type="checkbox" checked={showPrereqs} onChange={(e) => setShowPrereqs(e.target.checked)} />
@@ -861,8 +1004,47 @@ export default function USGraphViewer() {
                     {selectedNode.cluster_type} • {selectedNode.level}
                   </div>
                 )}
+                {(selectedNode.aspects?.length > 0 || selectedNode.modeling) && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 6 }}>
+                    {(selectedNode.aspects || []).map((asp) => {
+                      const meta = ASPECT_META[asp];
+                      if (!meta) return null;
+                      return (
+                        <span
+                          key={asp}
+                          style={{
+                            fontSize: 10.5,
+                            fontWeight: 700,
+                            padding: '2px 7px',
+                            borderRadius: 6,
+                            background: meta.bg,
+                            color: meta.color,
+                            border: `1px solid ${meta.border}`,
+                          }}
+                        >
+                          {meta.label}
+                        </span>
+                      );
+                    })}
+                    {selectedNode.modeling && (
+                      <span
+                        style={{
+                          fontSize: 10.5,
+                          fontWeight: 700,
+                          padding: '2px 7px',
+                          borderRadius: 6,
+                          background: 'rgba(244, 114, 182, 0.16)',
+                          color: '#f472b6',
+                          border: '1px solid rgba(244, 114, 182, 0.45)',
+                        }}
+                      >
+                        Modeling ★
+                      </span>
+                    )}
+                  </div>
+                )}
                 {selectedNode.hs_courses_traditional?.length > 0 && (
-                  <div style={{ fontSize: 11, color: '#f472b6', marginTop: 3 }}>
+                  <div style={{ fontSize: 11, color: '#f472b6', marginTop: 4 }}>
                     HS Pathway: {selectedNode.hs_courses_traditional.join(', ')}
                   </div>
                 )}
@@ -955,6 +1137,62 @@ export default function USGraphViewer() {
               )}
             </div>
 
+            {/* part_of Hierarchy Links (Parent Standard or Sub-Standards) */}
+            {(selectedNode.parent_standard_id || selectedNode.sub_standard_ids?.length > 0) && (
+              <div>
+                <div
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 700,
+                    color: '#94a3b8',
+                    letterSpacing: '0.05em',
+                    marginBottom: 6,
+                  }}
+                >
+                  {selectedNode.parent_standard_id
+                    ? 'PART OF PARENT STANDARD'
+                    : `SUB-STANDARDS (${selectedNode.sub_standard_ids.length})`}
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  {selectedNode.parent_standard_id && (
+                    <button
+                      onClick={() => jumpToNode(selectedNode.parent_standard_id)}
+                      style={{
+                        fontFamily: 'monospace',
+                        fontSize: 11.5,
+                        padding: '3px 8px',
+                        borderRadius: 6,
+                        background: 'rgba(148, 163, 184, 0.14)',
+                        border: '1px solid rgba(148, 163, 184, 0.4)',
+                        color: '#e2e8f0',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      ↑ {selectedNode.parent_standard_id}
+                    </button>
+                  )}
+                  {(selectedNode.sub_standard_ids || []).map((sid) => (
+                    <button
+                      key={sid}
+                      onClick={() => jumpToNode(sid)}
+                      style={{
+                        fontFamily: 'monospace',
+                        fontSize: 11.5,
+                        padding: '3px 8px',
+                        borderRadius: 6,
+                        background: 'rgba(148, 163, 184, 0.14)',
+                        border: '1px solid rgba(148, 163, 184, 0.4)',
+                        color: '#e2e8f0',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      ↓ {sid}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Direct Upstream Prerequisites */}
             <div>
               <div
@@ -996,6 +1234,43 @@ export default function USGraphViewer() {
                   ))
                 )}
               </div>
+
+              {/* Inherited Prerequisites via part_of */}
+              {selectedNode.inherited_prerequisites?.length > 0 && (
+                <div style={{ marginTop: 10 }}>
+                  <div
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                      color: '#c4b5fd',
+                      letterSpacing: '0.05em',
+                      marginBottom: 5,
+                    }}
+                  >
+                    INHERITED VIA part_of ({selectedNode.inherited_prerequisites.length})
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {selectedNode.inherited_prerequisites.map((pid) => (
+                      <button
+                        key={pid}
+                        onClick={() => jumpToNode(pid)}
+                        style={{
+                          fontFamily: 'monospace',
+                          fontSize: 11.5,
+                          padding: '3px 8px',
+                          borderRadius: 6,
+                          background: 'rgba(139, 92, 246, 0.14)',
+                          border: '1px dashed rgba(167, 139, 250, 0.55)',
+                          color: '#ddd6fe',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {pid}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Direct Downstream Builds Towards */}
@@ -1042,42 +1317,69 @@ export default function USGraphViewer() {
             </div>
 
             {/* Collapsible Learning Commons Atomic Components */}
-            {selectedNode.learning_components?.length > 0 && (
-              <div>
-                <button
-                  onClick={() => setShowComponents((v) => !v)}
-                  style={{
-                    width: '100%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    background: 'rgba(255,255,255,0.04)',
-                    border: '1px solid rgba(255,255,255,0.08)',
-                    borderRadius: 8,
-                    padding: '7px 10px',
-                    color: '#cbd5e1',
-                    fontSize: 11.5,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <Layers className="w-3.5 h-3.5" />
-                    Learning Components ({selectedNode.learning_components.length})
-                  </span>
-                  <span>{showComponents ? 'Hide' : 'Show'}</span>
-                </button>
-                {showComponents && (
-                  <ul style={{ margin: '8px 0 0', paddingLeft: 18, fontSize: 11.5, color: '#cbd5e1', lineHeight: 1.45 }}>
-                    {selectedNode.learning_components.map((c) => (
-                      <li key={c.id} style={{ marginBottom: 4 }}>
-                        {c.description}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            )}
+            {selectedNode.learning_components?.length > 0 && (() => {
+              const matchedLcIds = new Set(
+                (selectedNode.matatag_matches || [])
+                  .map((m) => m.best_learning_component_id)
+                  .filter(Boolean)
+              );
+              const ownCount = selectedNode.learning_components.length;
+              const rolledUp = selectedNode.rolled_up_component_count || ownCount;
+              return (
+                <div>
+                  <button
+                    onClick={() => setShowComponents((v) => !v)}
+                    style={{
+                      width: '100%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      background: 'rgba(255,255,255,0.04)',
+                      border: '1px solid rgba(255,255,255,0.08)',
+                      borderRadius: 8,
+                      padding: '7px 10px',
+                      color: '#cbd5e1',
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <Layers className="w-3.5 h-3.5" />
+                      Learning Components ({ownCount}
+                      {rolledUp > ownCount ? ` • ${rolledUp} w/ sub-standards` : ''})
+                    </span>
+                    <span>{showComponents ? 'Hide' : 'Show'}</span>
+                  </button>
+                  {showComponents && (
+                    <ul style={{ margin: '8px 0 0', paddingLeft: 18, fontSize: 11.5, color: '#cbd5e1', lineHeight: 1.45 }}>
+                      {selectedNode.learning_components.map((c) => {
+                        const covered = matchedLcIds.has(c.id);
+                        return (
+                          <li key={c.id} style={{ marginBottom: 4 }}>
+                            {covered && (
+                              <span
+                                title="Directly covered by a MATATAG best-match LC"
+                                style={{
+                                  display: 'inline-block',
+                                  width: 7,
+                                  height: 7,
+                                  borderRadius: '50%',
+                                  background: '#34d399',
+                                  marginRight: 6,
+                                  verticalAlign: 'middle',
+                                }}
+                              />
+                            )}
+                            {c.description}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         )}
       </div>
