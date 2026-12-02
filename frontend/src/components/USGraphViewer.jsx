@@ -483,7 +483,7 @@ export default function USGraphViewer() {
 
   // Selected node for full-path highlighting & inspector
   const [selectedNodeId, setSelectedNodeId] = useState(null);
-  const [showComponents, setShowComponents] = useState(false);
+  const [showComponents, setShowComponents] = useState(true);
   const [rfInstance, setRfInstance] = useState(null);
 
   const fetchGraph = useCallback(async () => {
@@ -755,7 +755,7 @@ export default function USGraphViewer() {
     const target = nodeMap[targetId];
     if (!target) return;
     setSelectedNodeId(targetId);
-    setShowComponents(false);
+    setShowComponents(true);
     const allowedGrades = singleGrade
       ? new Set([singleGrade])
       : new Set(GRADE_BANDS[gradeBand] || ALL_GRADES);
@@ -977,7 +977,7 @@ export default function USGraphViewer() {
             onInit={setRfInstance}
             onNodeClick={(_, node) => {
               setSelectedNodeId(node.id);
-              setShowComponents(false);
+              setShowComponents(true);
             }}
             onPaneClick={() => setSelectedNodeId(null)}
             translateExtent={translateExtent}
@@ -1149,63 +1149,253 @@ export default function USGraphViewer() {
               {selectedNode.description}
             </div>
 
-            {/* Corresponding MATATAG Learning Competencies */}
-            <div>
-              <div
-                style={{
-                  fontSize: 11.5,
-                  fontWeight: 800,
-                  color: '#34d399',
-                  letterSpacing: '0.05em',
-                  marginBottom: 8,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
-                }}
-              >
-                <CheckCircle2 className="w-4 h-4" />
-                CORRESPONDING MATATAG MATH NODES ({selectedNode.matatag_matches?.length || 0})
-              </div>
+            {/* Learning Components + Matched MATATAG Learning Competencies */}
+            {(() => {
+              const components = [...(selectedNode.learning_components || [])].sort(
+                (a, b) => (a.order_index ?? 0) - (b.order_index ?? 0)
+              );
+              const matatagMatches = selectedNode.matatag_matches || [];
+              const matchesByLcId = new Map();
+              for (const m of matatagMatches) {
+                if (!m.best_learning_component_id) continue;
+                const list = matchesByLcId.get(m.best_learning_component_id) || [];
+                list.push(m);
+                matchesByLcId.set(m.best_learning_component_id, list);
+              }
+              const lcNumberById = new Map();
+              components.forEach((c, idx) => lcNumberById.set(c.id, idx + 1));
 
-              {selectedNode.matatag_matches?.length > 0 ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  {selectedNode.matatag_matches.map((m) => (
-                    <div
-                      key={m.lc_id}
+              const ownCount = components.length;
+              const rolledUp = selectedNode.rolled_up_component_count || ownCount;
+              const matchedComponentCount = components.filter((c) => matchesByLcId.has(c.id)).length;
+
+              return (
+                <>
+                  {/* Learning Components (Expanded by Default) */}
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => setShowComponents((v) => !v)}
                       style={{
-                        padding: '10px 11px',
-                        borderRadius: 9,
-                        background: 'rgba(16, 185, 129, 0.1)',
-                        border: '1px solid rgba(16, 185, 129, 0.35)',
+                        width: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 8,
+                        background: 'rgba(139, 92, 246, 0.1)',
+                        border: '1px solid rgba(139, 92, 246, 0.3)',
+                        borderRadius: 8,
+                        padding: '7px 10px',
+                        color: '#ddd6fe',
+                        fontSize: 11.5,
+                        fontWeight: 800,
+                        letterSpacing: '0.04em',
+                        cursor: 'pointer',
                       }}
                     >
-                      <div
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          gap: 6,
-                          marginBottom: 5,
-                        }}
-                      >
-                        <span style={{ fontFamily: 'monospace', fontWeight: 800, fontSize: 12.5, color: '#6ee7b7' }}>
-                          {m.lc_id}
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', textAlign: 'left' }}>
+                        <Layers className="w-3.5 h-3.5" style={{ color: '#a78bfa', flexShrink: 0 }} />
+                        <span>
+                          LEARNING COMPONENTS ({ownCount}
+                          {rolledUp > ownCount ? ` • ${rolledUp} w/ sub-standards` : ''})
                         </span>
-                        <span style={{ fontSize: 10.5, color: '#a7f3d0', fontWeight: 600 }}>
-                          G{m.grade} Q{m.quarter} • {m.confidence}
-                        </span>
-                      </div>
-                      <div style={{ fontSize: 11, color: '#94a3b8', marginBottom: 4 }}>{m.domain_name}</div>
-                      <div style={{ fontSize: 12.5, lineHeight: 1.45, color: '#f0fdf4' }}>{m.competency}</div>
+                        {ownCount > 0 && matchedComponentCount > 0 && (
+                          <span
+                            style={{
+                              fontSize: 10,
+                              fontWeight: 700,
+                              padding: '1px 6px',
+                              borderRadius: 999,
+                              background: 'rgba(16, 185, 129, 0.18)',
+                              color: '#6ee7b7',
+                              border: '1px solid rgba(16, 185, 129, 0.4)',
+                              letterSpacing: 0,
+                            }}
+                          >
+                            {matchedComponentCount}/{ownCount} MATATAG-matched
+                          </span>
+                        )}
+                      </span>
+                      <span style={{ fontSize: 11, fontWeight: 600, color: '#c4b5fd', flexShrink: 0 }}>
+                        {showComponents ? 'Hide' : 'Show'}
+                      </span>
+                    </button>
+
+                    {showComponents && (
+                      ownCount > 0 ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginTop: 8 }}>
+                          {components.map((c, idx) => {
+                            const linkedMatches = matchesByLcId.get(c.id) || [];
+                            const isMatched = linkedMatches.length > 0;
+                            return (
+                              <div
+                                key={c.id}
+                                style={{
+                                  padding: '8px 10px',
+                                  borderRadius: 8,
+                                  background: isMatched
+                                    ? 'rgba(16, 185, 129, 0.08)'
+                                    : 'rgba(255, 255, 255, 0.03)',
+                                  border: isMatched
+                                    ? '1px solid rgba(16, 185, 129, 0.32)'
+                                    : '1px solid rgba(255, 255, 255, 0.08)',
+                                }}
+                              >
+                                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 7 }}>
+                                  <span
+                                    style={{
+                                      fontFamily: 'monospace',
+                                      fontSize: 10.5,
+                                      fontWeight: 800,
+                                      color: isMatched ? '#6ee7b7' : '#a78bfa',
+                                      background: isMatched
+                                        ? 'rgba(16, 185, 129, 0.16)'
+                                        : 'rgba(139, 92, 246, 0.16)',
+                                      padding: '1px 5px',
+                                      borderRadius: 4,
+                                      flexShrink: 0,
+                                      marginTop: 1,
+                                    }}
+                                  >
+                                    #{idx + 1}
+                                  </span>
+                                  <div style={{ flex: 1, minWidth: 0 }}>
+                                    <div style={{ fontSize: 12, lineHeight: 1.4, color: '#e2e8f0' }}>
+                                      {c.description}
+                                    </div>
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 5 }}>
+                                      {c.assessable_mode === 'classroom_observational' && (
+                                        <span
+                                          style={{
+                                            fontSize: 9.5,
+                                            fontWeight: 700,
+                                            padding: '1px 6px',
+                                            borderRadius: 4,
+                                            background: 'rgba(251, 191, 36, 0.14)',
+                                            color: '#fcd34d',
+                                            border: '1px solid rgba(251, 191, 36, 0.35)',
+                                          }}
+                                        >
+                                          Classroom Observational
+                                        </span>
+                                      )}
+                                      {linkedMatches.map((m) => (
+                                        <span
+                                          key={m.lc_id}
+                                          title={m.competency}
+                                          style={{
+                                            fontFamily: 'monospace',
+                                            fontSize: 10,
+                                            fontWeight: 700,
+                                            padding: '1px 6px',
+                                            borderRadius: 4,
+                                            background: 'rgba(16, 185, 129, 0.18)',
+                                            color: '#6ee7b7',
+                                            border: '1px solid rgba(16, 185, 129, 0.42)',
+                                          }}
+                                        >
+                                          ↔ {m.lc_id} (G{m.grade} Q{m.quarter})
+                                        </span>
+                                      ))}
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div style={{ fontSize: 12, color: '#94a3b8', fontStyle: 'italic', marginTop: 8 }}>
+                          No learning components listed for this node.
+                        </div>
+                      )
+                    )}
+                  </div>
+
+                  {/* Matched MATATAG Learning Competencies */}
+                  <div>
+                    <div
+                      style={{
+                        fontSize: 11.5,
+                        fontWeight: 800,
+                        color: '#34d399',
+                        letterSpacing: '0.05em',
+                        marginBottom: 8,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 6,
+                      }}
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      MATCHED MATATAG LEARNING COMPETENCIES ({matatagMatches.length})
                     </div>
-                  ))}
-                </div>
-              ) : (
-                <div style={{ fontSize: 12, color: '#94a3b8', fontStyle: 'italic' }}>
-                  No direct MATATAG Math competency matched to this US node.
-                </div>
-              )}
-            </div>
+
+                    {matatagMatches.length > 0 ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        {matatagMatches.map((m) => {
+                          const lcNum = m.best_learning_component_id
+                            ? lcNumberById.get(m.best_learning_component_id)
+                            : null;
+                          return (
+                            <div
+                              key={m.lc_id}
+                              style={{
+                                padding: '10px 11px',
+                                borderRadius: 9,
+                                background: 'rgba(16, 185, 129, 0.1)',
+                                border: '1px solid rgba(16, 185, 129, 0.35)',
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'center',
+                                  gap: 6,
+                                  marginBottom: 5,
+                                  flexWrap: 'wrap',
+                                }}
+                              >
+                                <span style={{ fontFamily: 'monospace', fontWeight: 800, fontSize: 12.5, color: '#6ee7b7' }}>
+                                  {m.lc_id}
+                                </span>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                  {lcNum != null && (
+                                    <span
+                                      style={{
+                                        fontFamily: 'monospace',
+                                        fontSize: 10,
+                                        fontWeight: 700,
+                                        padding: '1px 5px',
+                                        borderRadius: 4,
+                                        background: 'rgba(139, 92, 246, 0.2)',
+                                        color: '#ddd6fe',
+                                        border: '1px solid rgba(167, 139, 250, 0.45)',
+                                      }}
+                                    >
+                                      LC #{lcNum}
+                                    </span>
+                                  )}
+                                  <span style={{ fontSize: 10.5, color: '#a7f3d0', fontWeight: 600 }}>
+                                    G{m.grade} Q{m.quarter} • {m.confidence}
+                                  </span>
+                                </div>
+                              </div>
+                              <div style={{ fontSize: 11, color: '#94a3b8', marginBottom: 4 }}>{m.domain_name}</div>
+                              <div style={{ fontSize: 12.5, lineHeight: 1.45, color: '#f0fdf4' }}>{m.competency}</div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: 12, color: '#94a3b8', fontStyle: 'italic' }}>
+                        No direct MATATAG Math learning competency matched to this US node.
+                      </div>
+                    )}
+                  </div>
+                </>
+              );
+            })()}
 
             {/* part_of Hierarchy Links (Parent Standard or Sub-Standards) */}
             {(selectedNode.parent_standard_id || selectedNode.sub_standard_ids?.length > 0) && (
@@ -1423,70 +1613,6 @@ export default function USGraphViewer() {
               )}
             </div>
 
-            {/* Collapsible Learning Commons Atomic Components */}
-            {selectedNode.learning_components?.length > 0 && (() => {
-              const matchedLcIds = new Set(
-                (selectedNode.matatag_matches || [])
-                  .map((m) => m.best_learning_component_id)
-                  .filter(Boolean)
-              );
-              const ownCount = selectedNode.learning_components.length;
-              const rolledUp = selectedNode.rolled_up_component_count || ownCount;
-              return (
-                <div>
-                  <button
-                    onClick={() => setShowComponents((v) => !v)}
-                    style={{
-                      width: '100%',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      background: 'rgba(255,255,255,0.04)',
-                      border: '1px solid rgba(255,255,255,0.08)',
-                      borderRadius: 8,
-                      padding: '7px 10px',
-                      color: '#cbd5e1',
-                      fontSize: 11.5,
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <Layers className="w-3.5 h-3.5" />
-                      Learning Components ({ownCount}
-                      {rolledUp > ownCount ? ` • ${rolledUp} w/ sub-standards` : ''})
-                    </span>
-                    <span>{showComponents ? 'Hide' : 'Show'}</span>
-                  </button>
-                  {showComponents && (
-                    <ul style={{ margin: '8px 0 0', paddingLeft: 18, fontSize: 11.5, color: '#cbd5e1', lineHeight: 1.45 }}>
-                      {selectedNode.learning_components.map((c) => {
-                        const covered = matchedLcIds.has(c.id);
-                        return (
-                          <li key={c.id} style={{ marginBottom: 4 }}>
-                            {covered && (
-                              <span
-                                title="Directly covered by a MATATAG best-match LC"
-                                style={{
-                                  display: 'inline-block',
-                                  width: 7,
-                                  height: 7,
-                                  borderRadius: '50%',
-                                  background: '#34d399',
-                                  marginRight: 6,
-                                  verticalAlign: 'middle',
-                                }}
-                              />
-                            )}
-                            {c.description}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </div>
-              );
-            })()}
           </div>
         )}
       </div>
