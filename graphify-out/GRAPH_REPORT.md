@@ -1,16 +1,16 @@
 # Graph Report - ccmed  (2026-12-02)
 
 ## Corpus Check
-- 2462 files · ~8,410,703 words
+- 2468 files · ~8,525,354 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 7670 nodes · 13205 edges · 546 communities (467 shown, 79 thin omitted)
+- 7720 nodes · 13297 edges · 540 communities (474 shown, 66 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 235 edges (avg confidence: 0.56)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `3c93179a`
+- Built from commit: `2acea810`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -515,10 +515,6 @@
 - [[_COMMUNITY_test_omission_survives_provenance_but_not_coverage|test_omission_survives_provenance_but_not_coverage]]
 - [[_COMMUNITY_test_an_artifact_no_row_claims_is_caught|test_an_artifact_no_row_claims_is_caught]]
 - [[_COMMUNITY_test_shared_bounds_list_is_not_a_provider|test_shared_bounds_list_is_not_a_provider]]
-- [[_COMMUNITY_test_phases_partition_the_whole_contract|test_phases_partition_the_whole_contract]]
-- [[_COMMUNITY_test_phase1_runs_with_the_attestation_corpus_absent|test_phase1_runs_with_the_attestation_corpus_absent]]
-- [[_COMMUNITY_test_provision_reachability_honours_the_curriculum_gate|test_provision_reachability_honours_the_curriculum_gate]]
-- [[_COMMUNITY_test_generic_textual_formatter_is_not_a_provider|test_generic_textual_formatter_is_not_a_provider]]
 - [[_COMMUNITY_test_an_open_row_may_not_keep_a_closing_revision|test_an_open_row_may_not_keep_a_closing_revision]]
 - [[_COMMUNITY_test_in_progress_may_not_be_unclaimed|test_in_progress_may_not_be_unclaimed]]
 - [[_COMMUNITY_test_the_live_ledger_locks_are_consistent|test_the_live_ledger_locks_are_consistent]]
@@ -535,9 +531,7 @@
 - [[_COMMUNITY_test_a_row_numbered_past_the_end_is_caught|test_a_row_numbered_past_the_end_is_caught]]
 - [[_COMMUNITY_test_a_contiguous_run_including_two_digits_is_accepted|test_a_contiguous_run_including_two_digits_is_accepted]]
 - [[_COMMUNITY_test_beginning_over_an_open_intent_is_refused|test_beginning_over_an_open_intent_is_refused]]
-- [[_COMMUNITY_test_an_unknown_intent_kind_is_refused|test_an_unknown_intent_kind_is_refused]]
 - [[_COMMUNITY_test_a_completed_intent_is_kept_not_discarded|test_a_completed_intent_is_kept_not_discarded]]
-- [[_COMMUNITY_test_every_intent_kind_carries_a_next_step|test_every_intent_kind_carries_a_next_step]]
 - [[_COMMUNITY_test_an_unreadable_state_file_is_fatal_not_silently_empty|test_an_unreadable_state_file_is_fatal_not_silently_empty]]
 - [[_COMMUNITY_test_the_live_state_file_parses_and_is_claimed_by_an_H_row|test_the_live_state_file_parses_and_is_claimed_by_an_H_row]]
 
@@ -568,15 +562,15 @@
 ## Import Cycles
 - None detected.
 
-## Communities (546 total, 79 thin omitted)
+## Communities (540 total, 66 thin omitted)
 
 ### Community 0 - "Community 0"
 Cohesion: 0.12
 Nodes (30): _gen_g1_dp_q3_data(), _gen_g1_mg_q1_shapes(), _gen_g1_mg_q2_length(), _gen_g1_mg_q4_time(), _gen_g1_mg_q4_turns(), _gen_g1_na_q2_addition(), _gen_g1_na_q2_counting(), _gen_g1_na_q2_place_value() (+22 more)
 
 ### Community 1 - "Community 1"
-Cohesion: 0.09
-Nodes (28): One reviewer identity may not stamp the whole tree.      Blind review is dispatc, Fail any normalized rationale skeleton shared by more than _MAX_SKELETON_CLUSTER, _validate_reviewer_plurality(), _validate_skeleton_clusters(), test_judgment_antitemplate.py ============================= The judgment gate's, The exact fabrication mechanism: a stem quoted that the packet never contained., Quoting the node's own MATATAG competency is legitimate, not fabrication., student's" must not be parsed as an opening quote — that would fail genuine pros (+20 more)
+Cohesion: 0.06
+Nodes (58): _flatten_shown(), _node_file(), _normalize(), _option_values(), _packet_core_from_review(), _provenance_corpus(), Any, Path (+50 more)
 
 ### Community 2 - "Community 2"
 Cohesion: 0.08
@@ -595,8 +589,8 @@ Cohesion: 0.09
 Nodes (40): _gen_g2_dp_q3_pictograph(), _gen_g2_mg_q1_circles(), _gen_g2_mg_q1_slides(), _gen_g2_mg_q2_measurement(), _gen_g2_mg_q4_perimeter(), _gen_g2_mg_q4_solid_figures(), _gen_g2_mg_q4_time(), _gen_g2_na_q1_addition() (+32 more)
 
 ### Community 6 - "Community 6"
-Cohesion: 0.05
-Nodes (67): attestation_findings_tagged(), _attestation_integrity(), _attestation_records(), _attestation_staleness(), _bound_restricts_to(), _content_words(), declaration_sync_failures(), _declared_nodes() (+59 more)
+Cohesion: 0.06
+Nodes (58): attestation_findings_tagged(), _attestation_integrity(), _attestation_records(), _bound_restricts_to(), _content_words(), declaration_sync_failures(), _declared_nodes(), _load_attestations() (+50 more)
 
 ### Community 7 - "Community 7"
 Cohesion: 0.10
@@ -611,48 +605,48 @@ Cohesion: 0.13
 Nodes (33): _doc(), The H-row ledger's schema gate, proved in both directions.  `tests/hardening_sta, `validate()` judges a DOCUMENT, so a one-row `H-99` fixture is legal there. If t, The whole point: a blocker may not be marked closed with no evidence., Owner ruling 62: a closed row says how each acceptance check was met. Five close, Otherwise the next session reads a finished blocker as someone's live work., The two shapes the lock is FOR must not be flagged., The positive control -- the convention in use must not be flagged. (+25 more)
 
 ### Community 10 - "Community 10"
-Cohesion: 0.12
-Nodes (7): RedisDict, RedisDict, RedisDict, RedisDict, get_cache(), Any, set_cache()
+Cohesion: 0.08
+Nodes (11): RedisDict, RedisDict, get_matatag_lab_interests(), Return ALL available interest themes for word problem personalization., RedisDict, RedisDict, RedisDict, RedisDict (+3 more)
 
 ### Community 11 - "Community 11"
-Cohesion: 0.16
-Nodes (10): _print_stage_ledger(), Print the ledger and return the named failures it produces.      A `scheduled` s, The stage ledger (H-03): a crash must not delete the obligations it never reache, It ran and reported. Its own FAIL line is the finding; this is not a second one., The unattempted-stage path: a fail-fast abort leaves later stages unchecked., The schedule run_all really declares, captured from a green stubbed run., `stage_failure_reaches_verdict`: EVERY stage that runs and reports findings fail, _scheduled_stage_names() (+2 more)
+Cohesion: 0.10
+Nodes (14): _print_stage_ledger(), One scheduled harness stage and what became of it., Print the ledger and return the named failures it produces.      A `scheduled` s, StageResult, The stage ledger (H-03): a crash must not delete the obligations it never reache, It ran and reported. Its own FAIL line is the finding; this is not a second one., The unattempted-stage path: a fail-fast abort leaves later stages unchecked., The schedule run_all really declares, captured from a green stubbed run. (+6 more)
 
 ### Community 12 - "Community 12"
-Cohesion: 0.08
-Nodes (40): decompose_to_places(), "N is H hundreds, T tens, and O ones." (place values whose digit is 0     are om, answer_text(), distractor_text(), member_text(), Any, Structured slots for the ANSWER text a formatter shows (owner rulings 28 and 33;, The keyed answer as a recorded fill (strings only; anything else is returned as (+32 more)
+Cohesion: 0.05
+Nodes (76): QuestionContext, Format-agnostic intermediate produced by the context generator.      Everything, answer_text(), distractor_text(), distractors_field(), member_text(), Any, Structured slots for the ANSWER text a formatter shows (owner rulings 28 and 33; (+68 more)
 
 ### Community 13 - "Community 13"
 Cohesion: 0.13
 Nodes (28): FillInTableParams, ShapeParams, AdminGraphEdge, AdminGraphNode, AdminGraphResponse, AnswerSubmitRequest, AnswerSubmitResponse, Config (+20 more)
 
 ### Community 14 - "Community 14"
-Cohesion: 0.06
-Nodes (66): definition_digest(), environment_fingerprint(), error_family(), evaluate(), input_manifest(), _iter_input_files(), load_proofs(), paths_outside_input_set() (+58 more)
+Cohesion: 0.07
+Nodes (56): definition_digest(), environment_fingerprint(), error_family(), evaluate(), input_manifest(), _iter_input_files(), load_proofs(), paths_outside_input_set() (+48 more)
 
 ### Community 15 - "Community 15"
 Cohesion: 0.06
 Nodes (30): App Hosting CLI Commands, Automated deployment via GitHub (CI/CD), Backend Management, Initialization, `npx -y firebase-tools@latest apphosting:backends:create`, `npx -y firebase-tools@latest apphosting:backends:delete <backend-id>`, `npx -y firebase-tools@latest apphosting:backends:get <backend-id>`, `npx -y firebase-tools@latest apphosting:backends:list` (+22 more)
 
 ### Community 16 - "Community 16"
-Cohesion: 0.09
-Nodes (19): Mutation tests for the capability contract (§6A/§6B/§6C).  These exist because g, Guards against the decoy that cost an earlier audit a day.      483 of 485 provi, The regression §6F exists to stop: someone re-registers what a blind Attester, §6F must clear once a verdict is on file, or it is a counter rather than a check, The invariant that separates §6E from the decoy that cost an earlier audit a day, Ignoring a competency word is possible but visible -- never a silent default., The acceptance test for the entire capability contract: mat_g3_mg_q1_5's     com, At the cap it passes; one over, it fails. The threshold is a visible number. (+11 more)
+Cohesion: 0.04
+Nodes (59): _attestation_copy(), _packet(), Mutation tests for the capability contract (§6A/§6B/§6C).  These exist because g, The discrimination must key on *what survives removing the family*, never on how, Guards against the decoy that cost an earlier audit a day.      483 of 485 provi, The regression §6F exists to stop: someone re-registers what a blind Attester, §6F must clear once a verdict is on file, or it is a counter rather than a check, There is no 'partly provided'. A malformed record is loud, never skipped. (+51 more)
 
 ### Community 17 - "Community 17"
-Cohesion: 0.11
-Nodes (42): _bank_rows(), build_item(), _canon(), digest(), _dump(), family_key(), is_wordless_wrapper(), item_hash() (+34 more)
+Cohesion: 0.10
+Nodes (44): _bank_rows(), build_item(), _canon(), coverage_gaps(), digest(), _dump(), family_key(), field_roles() (+36 more)
 
 ### Community 18 - "Community 18"
-Cohesion: 0.05
-Nodes (40): build_queue(), _current_review_schema(), _legacy_review_paths(), main(), _node_is_declared(), _overall_verdict(), Any, Path (+32 more)
+Cohesion: 0.07
+Nodes (25): The v1 review corpus is preserved as a queue, and never as evidence.  `validate_, Marked once at the top is not enough: a single entry copied out of this file mus, If an entry ever declared v2, it would be readable as filed evidence., The queue is for superseded records; current evidence does not belong in it., A queue that does not say what it costs gets read as a resolution., The enforcement must NOT soften. A v1 review is still unadjudicable; the message, The committed artifact must not drift from the corpus it describes. If this fail, `.responses/<dispatch-id>.json` is provenance, not a review.      `file_reviews` (+17 more)
 
 ### Community 19 - "Community 19"
 Cohesion: 0.07
 Nodes (25): Add Dependencies to Gradle Build, App-level `build.gradle.kts` (`<project>/<app-module>/build.gradle.kts`), Fetch and Activate Values, Firebase Remote Config Android Setup Guide, Follow up Steps, Project and App Setup, Project-level `build.gradle.kts` (`<project>/build.gradle.kts`), Set In-App Defaults (+17 more)
 
 ### Community 20 - "Community 20"
-Cohesion: 0.08
-Nodes (26): 1. Formalization of the "algorithmic" DNA Type, 2. Registry Mismatch (`pictograph_set`), 3. Fraction distractor/correct type mismatch (`1/2` vs `0.5`), 4. Knowledge Graph Rebuild & Prerequisite-Monotonicity Lint, Addendum: a round-2-of-the-rounding-bug bug, caught by a second independent blind pass, `area` — 4 nodes, a genuinely broken fallback, and a mistaken DNA mapping, `calendar` — a "sequence" task type, and a formatter compatibility gap it exposed, Categorized Bugs Identified by Phase 1 (+18 more)
+Cohesion: 0.13
+Nodes (15): Addendum: a round-2-of-the-rounding-bug bug, caught by a second independent blind pass, `area` — 4 nodes, a genuinely broken fallback, and a mistaken DNA mapping, `calendar` — a "sequence" task type, and a formatter compatibility gap it exposed, Final verdict tally (151 genuine, independently blind-reviewed nodes), `geometric_lines` / `length_measurement` — another mistaken DNA mapping, `length_measurement` — 2 more missing task types + word-problem framing, `mass_capacity` / `length_measurement` — "estimate" task type, and a genuine rounding bug, `missing_number` — a documented-but-never-implemented capability (+7 more)
 
 ### Community 21 - "Community 21"
 Cohesion: 0.12
@@ -667,16 +661,16 @@ Cohesion: 0.12
 Nodes (16): 1. Logarithmic Ranges (Exponential Growth), 2. Linear Ranges (Constant Growth), Axis Policy: Result-Bound vs. Operand-Bound (2026-07-01), Bridging to the Next Competency (Scalar > 1), Calculation Logic, Core Concepts, Difficulty Dimensions in Practice Generation, How to add a new axis (+8 more)
 
 ### Community 24 - "Community 24"
-Cohesion: 0.08
-Nodes (32): get_node(), Return the raw knowledge-graph node dict for node_id, or None.      Args:, load_dna(), Practice Generation — Validation Manifest  Central source of truth for the valid, Import the DNA module and return its DNA instance.     Raises ImportError if loa, lint_all_vocab_gated_instances(), Practice Generation — Vocabulary & Concept Constraint Validation  Verifies that, Verify that distractors don't presuppose unknown concepts.      For each distrac (+24 more)
+Cohesion: 0.15
+Nodes (17): get_node(), Return the raw knowledge-graph node dict for node_id, or None.      Args:, lint_all_vocab_gated_instances(), Practice Generation — Vocabulary & Concept Constraint Validation  Verifies that, Verify that distractors don't presuppose unknown concepts.      For each distrac, Generate sample problems for a node and run vocabulary/concept checks.      Args, Run run_vocab_audit for every node in the knowledge graph (full-node mode),, `term` as a whole word or with a regular inflection (-s, -es), case-insensitive. (+9 more)
 
 ### Community 25 - "Community 25"
-Cohesion: 0.23
-Nodes (11): MasteryState, SkillNode, StudentProfile, PlacementEngine, Session, Calculates the active search bounds from the student's attempt history., Concludes placement onboarding, calculates baseline ELO and populates mastery st, Implements a Binary Search Onboarding Placement Engine.     Pinpoints student's (+3 more)
+Cohesion: 0.16
+Nodes (19): Attempt, MasteryState, NodeIntroView, ParentAccount, QuestionFlag, SkillEdge, SkillNode, SpacedRepetition (+11 more)
 
 ### Community 26 - "Community 26"
-Cohesion: 0.13
-Nodes (27): _fresh_tree(), Path, The three-state determination, proved in every direction that matters.  `tests/t, The state the digests cannot see. A session that opened an intent and died may h, `all([])` is True, which is how a deleted corpus certifies a tree., A receipt whose digest key is absent proves nothing; it must not read as current, Half-written JSON from an interrupted run is unreadable, not current., THE WHOLE POINT. Identical digests, identical clean worktree; the only differenc (+19 more)
+Cohesion: 0.11
+Nodes (31): _fresh_tree(), Path, The three-state determination, proved in every direction that matters.  `tests/t, The state the digests cannot see. A session that opened an intent and died may h, `all([])` is True, which is how a deleted corpus certifies a tree., A receipt whose digest key is absent proves nothing; it must not read as current, Half-written JSON from an interrupted run is unreadable, not current., THE WHOLE POINT. Identical digests, identical clean worktree; the only differenc (+23 more)
 
 ### Community 27 - "Community 27"
 Cohesion: 0.08
@@ -735,8 +729,8 @@ Cohesion: 0.33
 Nodes (6): 5. Vocabulary & Cognitive Constraints, Enforcement Points, Grade Knowledge Ceiling, NOT_YET_KNOWN Enforcement, Rule 1: Incorporate — draw from prior vocabulary, Rule 2: Exclude — never use future vocabulary
 
 ### Community 41 - "Community 41"
-Cohesion: 0.18
-Nodes (23): Fill template with interest slots and numeric values.          Handles singular/, _install(), _install_builder(), §2L's classification, pinned against stubbed renders (fast; no generator runs)., The report-only path is gone (H2): a §2L finding is a FAIL line and a False, refuse(caps) -> PacketRefusal to raise, or None for a packet that builds., Same message, different capabilities: deduplicating by text dropped 7 of 41., candidates: [(axis, value)]; render(profile, seed) -> sample dict or raise. (+15 more)
+Cohesion: 0.20
+Nodes (22): _install(), _install_builder(), §2L's classification, pinned against stubbed renders (fast; no generator runs)., The report-only path is gone (H2): a §2L finding is a FAIL line and a False, refuse(caps) -> PacketRefusal to raise, or None for a packet that builds., Same message, different capabilities: deduplicating by text dropped 7 of 41., candidates: [(axis, value)]; render(profile, seed) -> sample dict or raise., b' and 'c' alias; 'a' differs from both. EVERY sibling, so b and c are findings. (+14 more)
 
 ### Community 42 - "Community 42"
 Cohesion: 0.11
@@ -771,12 +765,12 @@ Cohesion: 0.50
 Nodes (4): 13. Validation, Type A Validation (Worked Examples), Type B Validation (Authored Content), Validation Pipeline
 
 ### Community 50 - "Community 50"
-Cohesion: 0.10
-Nodes (46): QuestionContext, Format-agnostic intermediate produced by the context generator.      Everything, _detect_input_type(), format_numeric_input(), _numeric_bounds(), Random, Textual Formatter — Numeric Input (Free-Entry)  Refactored from visual_skeletons, Classify the correct answer into integer, decimal, or fraction. (+38 more)
+Cohesion: 0.11
+Nodes (38): _assert_mcq_succeeds(), _calendar_ctx(), _clock_ctx(), _cloze_ctx(), _ctx(), _emoji_ctx(), _fraction_model_ctx(), _fraction_shade_ctx() (+30 more)
 
 ### Community 51 - "Community 51"
-Cohesion: 0.13
-Nodes (20): get_gemini_models(), get_parent_analytics(), get_parent_config(), get_parent_graph(), get_us_graph(), _load_us_graph_payload(), parent_login(), Any (+12 more)
+Cohesion: 0.04
+Nodes (59): _head_index(), Any, A reusable story template with named slots.      Slots are filled from the stude, Fill template with interest slots and numeric values.          Handles singular/, A spine's text from its template and slot values: the ONE copy of the rule, call, The head word of a count-noun phrase: the word before the first "of" ("boxes of, The plural of a count-noun phrase whose head word is singular; the inverse of, Whether `axis` (and, given `value`, that value of it) applies to an lc whose (+51 more)
 
 ### Community 52 - "Community 52"
 Cohesion: 0.13
@@ -811,8 +805,8 @@ Cohesion: 0.18
 Nodes (20): collect_findings(), _family_diff(), load_records(), main(), parse_reply(), Any, Path, quote_problems() (+12 more)
 
 ### Community 60 - "Community 60"
-Cohesion: 0.10
-Nodes (21): build_budget(), _continuous_axes(), _derived_coverage(), enumerate_obligations(), main(), Obligation, Any, The student-path obligation manifest (plan step 0B, `H-04`).  WHAT AN OBLIGATION (+13 more)
+Cohesion: 0.14
+Nodes (9): enumerate_obligations(), Every reachable (node, DNA, formatter, discrete assignment), and every rejection, Rejection, The obligation manifest (§11, H-04): determinism, and the model it claims.  `H-0, A superseded number must stay visible, or the next agent re-inherits it., The first executor benchmark found 152/1,000 false-reachable entries here., TestDeterminism, TestTheBudgetReportSaysWhatItDoesNotCover (+1 more)
 
 ### Community 61 - "Community 61"
 Cohesion: 0.10
@@ -851,12 +845,12 @@ Cohesion: 0.15
 Nodes (12): Basic Query, Best Practices for Agents, Calling Operations, Client-Side Caching, Data Type Mapping Reference, Dependencies (Package.swift or SPM), Initialization, iOS SDK (+4 more)
 
 ### Community 70 - "Community 70"
-Cohesion: 0.17
-Nodes (6): _emit_wrong(), A submission that is KNOWN wrong for this payload, or None if none is derivable., §10's second direction: the emitters that make an always-true grader detectable., One option means no wrong answer exists; that is an obligation failure, not a pa, The graders score only `has_error` on a no-error item (measured by submission,, TestEmitWrong
+Cohesion: 0.10
+Nodes (39): compute_part_of_effective_maps(), expected_is_plus(), _find_cycles(), main(), Any, Path, validate_us_kg.py  Deterministic 12-gate validator for data/us/us_math_kg_v1.jso, Run all 12 binding US Math KG gates. Returns list of violation dicts. (+31 more)
 
 ### Community 71 - "Community 71"
-Cohesion: 0.15
-Nodes (27): get_node_info(), Return the full knowledge-graph node dict for a node.      Args:         node_id, _apply_attestation_plant(), _apply_judgment_plant(), _assert_placed(), _attestation_pointed_at(), build_attestation_corpus(), build_judgment_corpus() (+19 more)
+Cohesion: 0.18
+Nodes (23): _apply_attestation_plant(), _apply_judgment_plant(), _assert_placed(), _attestation_pointed_at(), build_attestation_corpus(), build_judgment_corpus(), _control_packet(), corpus_nodes() (+15 more)
 
 ### Community 72 - "Community 72"
 Cohesion: 0.17
@@ -871,8 +865,8 @@ Cohesion: 0.15
 Nodes (12): Basic CRUD Schema, Client Subscribe (Web), connector.yaml Template, dataconnect.yaml Template, Event-Driven Refresh, Firebase Init Commands, Many-to-Many Relationship, Realtime Query Templates (+4 more)
 
 ### Community 75 - "Community 75"
-Cohesion: 0.09
-Nodes (39): (seed, error) pairs this module could not render for `node_id`. Never silent., render_failures(), derived_overall(), file_one(), main(), Any, Path, file_reviews.py — put a blind reviewer's verdicts on disk without letting the re (+31 more)
+Cohesion: 0.13
+Nodes (24): (seed, error) pairs this module could not render for `node_id`. Never silent., render_failures(), derived_overall(), file_one(), main(), Any, Path, file_reviews.py — put a blind reviewer's verdicts on disk without letting the re (+16 more)
 
 ### Community 76 - "Community 76"
 Cohesion: 0.12
@@ -883,8 +877,8 @@ Cohesion: 0.17
 Nodes (16): generate_node_id(), get_competencies_for_grade(), get_competency_by_id(), _get_matatag_data_path(), load_matatag_curriculum(), _load_matatag_json(), parse_node_id(), Session (+8 more)
 
 ### Community 78 - "Community 78"
-Cohesion: 0.14
-Nodes (31): _blindness(), build_records(), check_skeletons(), _load(), main(), Any, §6G clustering is tree-wide, so collide the incoming batch against what is on di, _build() (+23 more)
+Cohesion: 0.13
+Nodes (32): _blindness(), build_records(), check_skeletons(), _load(), main(), Any, Attester filing — turn one blind Attester's verdicts into §6F/§6G-valid records., §6G clustering is tree-wide, so collide the incoming batch against what is on di (+24 more)
 
 ### Community 79 - "Community 79"
 Cohesion: 0.12
@@ -916,7 +910,7 @@ Nodes (10): addCrashlyticsRunScriptBuildPhase(), hasCrashlyticsRunScriptBuildPha
 
 ### Community 86 - "Community 86"
 Cohesion: 0.08
-Nodes (38): _answer_value(), _arithmetic(), _direction(), enforce_hint_contract(), _evaluate(), _flatten(), hint_chain_violations(), HintContractError (+30 more)
+Nodes (39): _answer_value(), _arithmetic(), _direction(), enforce_hint_contract(), _evaluate(), _flatten(), hint_chain_violations(), HintContractError (+31 more)
 
 ### Community 87 - "Community 87"
 Cohesion: 0.23
@@ -932,7 +926,7 @@ Nodes (414): 2026-08-21 — tick 18 — the regenerator that never ran, and the 
 
 ### Community 90 - "Community 90"
 Cohesion: 0.04
-Nodes (96): FormattedProblem, Final output of the practice generation pipeline.      Produced by a formatter o, `is_visual` is DERIVED, never asserted by a formatter.          It answers one q, Serialize to dict for API response., Practice Generation — Hint-Gated Experience Wrapper  Hints unlock one at a time., Increment hints_revealed by 1 and return the updated problem.      If the proble, reveal_next_hint(), Practice Generation — Standard Experience Wrapper  Simple pass-through wrapper t (+88 more)
+Nodes (88): FormattedProblem, Final output of the practice generation pipeline.      Produced by a formatter o, `is_visual` is DERIVED, never asserted by a formatter.          It answers one q, Practice Generation — Hint-Gated Experience Wrapper  Hints unlock one at a time., Apply the hint-gated experience wrapper.      Sets problem.experience to "hint_g, Increment hints_revealed by 1 and return the updated problem.      If the proble, reveal_next_hint(), wrap_hint_gated() (+80 more)
 
 ### Community 91 - "Community 91"
 Cohesion: 0.10
@@ -940,15 +934,15 @@ Nodes (20): 1. Architecture Overview, 2. Automated CI/CD (GitHub Actions Workflo
 
 ### Community 92 - "Community 92"
 Cohesion: 0.06
-Nodes (38): augment_distractors(), Any, _distractor_fallback.py — Distractor Augmentation Helper  Per AGENTS.md rule #4:, Return a list of distractors padded to at least ``target`` items.      Parameter, _build_balance_params(), _build_traps(), format_balance_scale(), Random (+30 more)
+Nodes (40): augment_distractors(), Any, _distractor_fallback.py — Distractor Augmentation Helper  Per AGENTS.md rule #4:, Return a list of distractors padded to at least ``target`` items.      Parameter, _build_traps(), _build_visual_params(), format_clock(), Random (+32 more)
 
 ### Community 93 - "Community 93"
-Cohesion: 0.12
-Nodes (21): max_regrouping_places(), Check if a pair satisfies regrouping difficulty based on COUNT of places.      C, Largest carry count physically achievable for any (a, b) with a + b <= max_resul, True if `level` can be satisfied by some (a, b) with a + b <= max_result., regrouping_is_feasible(), _satisfies_regrouping(), _get_max_regrouping_places(), Max regrouping/borrowing places feasible for a given number range.      Thin wra (+13 more)
+Cohesion: 0.18
+Nodes (12): Check if a pair satisfies regrouping difficulty based on COUNT of places.      C, _satisfies_regrouping(), _borrows(), _brute_max_borrows(), _brute_max_carries(), _carries(), test_regrouping_feasibility.py ============================== Verifies the regro, The old code silently returned a pair ignoring the regrouping constraint     whe (+4 more)
 
 ### Community 94 - "Community 94"
-Cohesion: 0.13
-Nodes (15): _build_all_enabled_config(), _combined_interests(), flag_question(), get_practice_question(), get_practice_question_batch(), Session, Merge parent-set interest_tags and student-set student_interest_tags into a, Build the (formatters, difficulties, contexts) triple mirroring the     Matatag (+7 more)
+Cohesion: 0.22
+Nodes (10): flag_question(), get_practice_question(), get_practice_question_batch(), Session, Stores a flagged question for post-mortem review., Onboarding Placement / Elo Match practice question dispatch router.     Integrat, Returns a batch of 3 questions.      ELA/Verbal — batch-of-3 LLM strategy:, Bypasses placement for a subject and seeds based on student grade. (+2 more)
 
 ### Community 95 - "Community 95"
 Cohesion: 0.19
@@ -967,16 +961,16 @@ Cohesion: 0.20
 Nodes (9): 1. Add Dependencies, 2. Initialize Firestore, 3. Add Data, 4. Read Data, 5. Update Data, 6. Delete Data, Cloud Firestore on Android (Kotlin), Enable Firestore via CLI (+1 more)
 
 ### Community 99 - "Community 99"
-Cohesion: 0.17
-Nodes (19): bookkeeping_only_streak(), coverage(), _cputime_to_seconds(), _etime_to_seconds(), ledger_state(), main(), matrix_evidence(), _newest_pipeline_mtime() (+11 more)
+Cohesion: 0.13
+Nodes (23): get_node_info(), Return the full knowledge-graph node dict for a node.      Args:         node_id, bookkeeping_only_streak(), coverage(), _cputime_to_seconds(), _etime_to_seconds(), ledger_state(), main() (+15 more)
 
 ### Community 100 - "Community 100"
 Cohesion: 0.25
 Nodes (7): Decisions of sequencing (not curriculum, but binding on agents), Owner Rulings — curriculum decisions an agent may not make alone, R-1 · Patterns stay numerical and alphabetical (2026-09-10), R-2 · "Given orally or in pictures" is a disjunction (2026-09-10), R-3 · `mat_g1_na_q4_6`: written substitutes for oral, pictures ≥ 50% (2026-09-11), R-4 · No routing bias: uniform choice across allowed combinations (2026-09-11), R-5 · `requires_ignore` is human-authored ground truth (2026-09-11)
 
 ### Community 101 - "Community 101"
-Cohesion: 0.10
-Nodes (23): Any, Practice Generation — Pipeline Coordinator =====================================, Generate a single practice problem and return it as a dict.      This is the sin, Generate a batch of varied practice problems and return them as dicts.      Args, run(), run_batch(), Execute the Lab v2 and portal seams with identical production inputs.      One i, validate_lab_portal_equivalence() (+15 more)
+Cohesion: 0.09
+Nodes (25): get_pipeline_status(), Any, Practice Generation — Pipeline Coordinator =====================================, Return a health-check dict for the pipeline.      Checks:       - Whether each o, Generate a single practice problem and return it as a dict.      This is the sin, Generate a batch of varied practice problems and return them as dicts.      Args, run(), run_batch() (+17 more)
 
 ### Community 102 - "Community 102"
 Cohesion: 0.09
@@ -984,7 +978,7 @@ Nodes (29): _generate_addition_examples(), _generate_comparing_examples(), _gene
 
 ### Community 103 - "Community 103"
 Cohesion: 0.03
-Nodes (80): 1. Distractor Non-Determinism Fix in `place_value.py`, 1. Fractions answer-key false positive — `mat_g2_na_q4_0`/`_1`/`_2`, 2026-08-13 — length_measurement: the largest FAIL cluster in the tree, 2026-08-13 — perimeter: an impossible triangle, and two shapes that never appeared, 2026-08-19 — Unit 3 completion + full `run_all` verification, 2026-08-20 — §5 worker death: a silent unbounded wait in the last gate, 2026-08-20 (tick 6) — There is no pytest deadlock, and three tests I broke in tick 3, 2026-08-23 — §6G: an attestation must show its work (+72 more)
+Nodes (75): 1. Distractor Non-Determinism Fix in `place_value.py`, 1. Fractions answer-key false positive — `mat_g2_na_q4_0`/`_1`/`_2`, 2026-08-13 — length_measurement: the largest FAIL cluster in the tree, 2026-08-13 — The G1 measure items: a visual for the task, and a size model for the units, 2026-08-14 — "2-digit by 1-digit" bounds two operands, and only one had a key, 2026-08-19 — Unit 3 completion + full `run_all` verification, 2026-08-20 (tick 7) — The harness now runs its own tests, 2026-08-23 — §6G: an attestation must show its work (+67 more)
 
 ### Community 104 - "Community 104"
 Cohesion: 0.07
@@ -1019,8 +1013,8 @@ Cohesion: 0.22
 Nodes (8): Collection Group Support, Collections, Document Data Model, Documents, Examples, Firestore Data Model Reference, Subcollections, Use Cases
 
 ### Community 112 - "validate_compat.py"
-Cohesion: 0.11
-Nodes (20): _as_number(), collect_findings(), _emit_malformed(), _emit_whitespace_equivalent(), _Findings, _fmt(), main(), _mcq_keys() (+12 more)
+Cohesion: 0.08
+Nodes (26): _as_number(), collect_findings(), _emit_malformed(), _emit_whitespace_equivalent(), _emit_wrong(), _Findings, _fmt(), main() (+18 more)
 
 ### Community 113 - "Community 113"
 Cohesion: 0.22
@@ -1043,8 +1037,8 @@ Cohesion: 0.08
 Nodes (26): _invert_number_line_axis(), _new_marker_path(), _plant_contradicted_entry(), _plant_inverted_bound(), _plant_orphan_provider(), _plant_prerequisite_vocab_loss(), _plant_stale_generated_graph(), _plant_stem_reply() (+18 more)
 
 ### Community 118 - "Community 118"
-Cohesion: 0.05
-Nodes (66): get_axes_for_concept(), Return the UI-ready axis list for a concept, or [] if not found., _max_difficulty_profile(), A difficulty_profile pinning every continuous axis of every DNA this node     ma, finding_key(), The FINDING_CLASS row an emitted label resolves to, or None when no row names it, _are_values_equal(), Compare numeric values exactly, without binary-float approximation. (+58 more)
+Cohesion: 0.06
+Nodes (59): get_supported_variants(), get_variant_curriculum_gate(), is_variant_available_at(), node_grade_quarter(), Return variants supported by a specific DNA + formatter combination.      Applie, The (grade, quarter) a node sits at, parsed from its id.      One copy, because, Return the curriculum introduction point for a variant, or None if no gate., Check if a variant is available at a specific grade/quarter per curriculum. (+51 more)
 
 ### Community 119 - "Community 119"
 Cohesion: 0.25
@@ -1095,8 +1089,8 @@ Cohesion: 0.29
 Nodes (7): 1. `google_sign_in` 7.2.0 API Changes, 2. Initialization & Web Hang/Crash Pitfalls, 3. Web Logout Crashes, 4. Prototyping Workaround: Bypassing Firestore Composite Indices, 5. Robust `AuthService` Boilerplate, 6. Troubleshooting `auth/unauthorized-domain` on Flutter Web, Firebase Auth & Google Sign-In for Flutter
 
 ### Community 131 - "Community 131"
-Cohesion: 0.10
-Nodes (34): get_db(), FastAPI dependency that yields a database session.     Guarantees session closur, SessionLocal(), _combined_interests(), health(), Merge parent-set interest_tags and student-set student_interest_tags into a, Background task to pre-generate questions into the cache.     Uses parallel exec, Liveness probe. Reaching this proves the whole module graph imported and     uvi (+26 more)
+Cohesion: 0.05
+Nodes (83): EngineProxy, get_db(), get_engine(), FastAPI dependency that yields a database session.     Guarantees session closur, SessionLocal(), _combined_interests(), health(), Merge parent-set interest_tags and student-set student_interest_tags into a (+75 more)
 
 ### Community 132 - "Community 132"
 Cohesion: 0.29
@@ -1203,16 +1197,16 @@ Cohesion: 0.67
 Nodes (3): App Check, Remote Config, Security & Production
 
 ### Community 162 - "Community 162"
-Cohesion: 0.11
-Nodes (22): Deterministic sample covering all finite dimensions first, then spread uniformly, Shards needed so each stays under TARGET_SHARD_SECONDS with SHARD_HEADROOM to sp, recommended_shard_count(), representative_indices(), stable_seed(), Executable controls for H-04's finite obligation executor., The defect directly: the strided component stopped at 83.4% of the range., Uniformity, stated as a bound rather than an exact count: sentinels are included (+14 more)
+Cohesion: 0.18
+Nodes (13): cache_key_count(), Deterministic sample covering all finite dimensions first, then spread uniformly, representative_indices(), The defect directly: the strided component stopped at 83.4% of the range., Uniformity, stated as a bound rather than an exact count: sentinels are included, No truncation of the high tail, no short return, same answer every call., The top-up bisects gaps, which must never displace a sentinel: the sentinels are, The boundary: no strided points to emit, and the stride must not divide by zero. (+5 more)
 
 ### Community 164 - "Community 164"
 Cohesion: 0.17
 Nodes (11): _make_state(), _pure_numbers_are_subset_of_word(), test_separation_of_concerns.py ================================ Tests for the re, Verify the auditor file actually contains the relaxed check., Reference implementation of the relaxed separation-of-concerns check.      Mirro, Build a synthetic numeric state with the given (number, count) pairs., Positive cases — pure is a subset of word_problem; no violation., Negative cases — pure is NOT a subset of word_problem; violation. (+3 more)
 
 ### Community 180 - "Spine"
-Cohesion: 0.17
-Nodes (22): _benchmark_findings(), collect_findings(), main(), _print_routes(), §11 — the student-path obligation manifest and executor hold themselves to produ, One named content finding per registered route no obligation can reach (ruling 5, (integrity findings, the registered routes no obligation can reach)., Every route the manifest rejects as FORMATTER_VARIANT_SUPPORT must be refused by (+14 more)
+Cohesion: 0.27
+Nodes (14): _benchmark_findings(), collect_findings(), main(), _print_routes(), §11 — the student-path obligation manifest and executor hold themselves to produ, One named content finding per registered route no obligation can reach (ruling 5, (integrity findings, the registered routes no obligation can reach)., Every route the manifest rejects as FORMATTER_VARIANT_SUPPORT must be refused by (+6 more)
 
 ### Community 181 - "SKILL.md"
 Cohesion: 0.33
@@ -1228,7 +1222,7 @@ Nodes (14): _errors(), Negative controls for the versioned, lossless Phase-2 jud
 
 ### Community 184 - "mastery_drill.py"
 Cohesion: 0.13
-Nodes (18): _context_applies(), generate_hints(), generate_params(), _noun_slot(), Any, DNA: Subtraction (Number & Algebra)  Refactored from:   - matatag_skeletons.py, `count_noun(count, plural)` as a slot whose domain is the pool's words in either, Check if a pair satisfies borrowing difficulty based on COUNT of places.      Fo (+10 more)
+Nodes (21): _answer_leaks_into_stem(), _normalize_stem(), _numeric_payload_values(), _option_in_stem(), _profile_echo_keys(), Every `given_values` key that is an echo of the request rather than generated, Every plain number a generated problem exposes to the student, labelled for, Lowercase the stem and render LaTeX fractions as 'a/b' so an option like     '1/ (+13 more)
 
 ### Community 185 - "Native SQL Examples"
 Cohesion: 0.12
@@ -1251,16 +1245,16 @@ Cohesion: 0.13
 Nodes (25): _answer_display(), `(value, resolved_through_a_key)` for this sample's keyed answer.      `read_mcq, The keyed answer as a reader can act on it: the value, not the slot it landed in, _resolved_answer(), _keyed(), test_judgment_answer_resolution.py ================================== §5 freshne, mat_g3_na_q1_0 seed 45, reduced: keyed 'C' before and after, while the item move, The case the option multiset CANNOT cover: identical stem, identical option (+17 more)
 
 ### Community 191 - "fractions.py"
-Cohesion: 0.14
-Nodes (8): The declared schedule, and the state each stage actually reached., StageLedger, _dial(), The owed work named a PHASE 1 gate. §5 and §6F-§6H remain uncovered, and this, TestPhase1StagesAreGuarded, TestTheControls, KeyboardInterrupt and SystemExit are how a stage most often dies in CI., TestStageLedger
+Cohesion: 0.12
+Nodes (12): The declared schedule, and the state each stage actually reached., StageLedger, _dial(), `phase1_hermetic` (2026-09-16): every Phase 1 stage runs inside the socket guard, The owed work named a PHASE 1 gate. §5 and §6F-§6H remain uncovered, and this, Stand in for the real connect, so an absent guard is visible but harmless., recorder(), TestPhase1StagesAreGuarded (+4 more)
 
 ### Community 192 - "counting.py"
 Cohesion: 0.18
 Nodes (10): name, private, scripts, build, dev, lint, preview, test (+2 more)
 
 ### Community 193 - "get_gemini_models"
-Cohesion: 0.15
-Nodes (17): _apply(), _first_failure_line(), _marker_present(), Mutation, _now(), Any, One planted bug plus the command expected to catch it., Apply every edit, returning original contents for restoration. (+9 more)
+Cohesion: 0.16
+Nodes (15): _apply(), _first_failure_line(), _marker_present(), Mutation, _now(), Any, One planted bug plus the command expected to catch it., Apply every edit, returning original contents for restoration. (+7 more)
 
 ### Community 194 - "compute_difficulty_scalar"
 Cohesion: 0.07
@@ -1295,8 +1289,8 @@ Cohesion: 0.40
 Nodes (4): Layout, PG Pipeline Test Infrastructure, Rules, Running
 
 ### Community 202 - "_combined_interests"
-Cohesion: 0.10
-Nodes (23): indefinite_article(), _number_takes_an(), True when the spoken number begins with a vowel sound ("eight", "eleven", "eight, a' or 'an' for the word (or phrase) that follows it, decided by sound., `phrase` preceded by its indefinite article ("an art fair"); `capitalize` for a, The singular of a count-noun phrase. Returns `phrase` unchanged when already sin, to_singular_phrase(), with_article() (+15 more)
+Cohesion: 0.08
+Nodes (31): indefinite_article(), _number_takes_an(), True when the spoken number begins with a vowel sound ("eight", "eleven", "eight, a' or 'an' for the word (or phrase) that follows it, decided by sound., `phrase` preceded by its indefinite article ("an art fair"); `capitalize` for a, The singular of a count-noun phrase. Returns `phrase` unchanged when already sin, to_singular_phrase(), with_article() (+23 more)
 
 ### Community 203 - "get_interest_themes"
 Cohesion: 0.21
@@ -1316,23 +1310,23 @@ Nodes (12): 2026-07-26 audit — the harness was green while not looking, 2026-0
 
 ### Community 210 - "_get_available_formats"
 Cohesion: 0.07
-Nodes (39): attach_rendered_visual_descriptions(), Any, Python bridge to the same browserless renderer used by the frontend evidence sui, Attach render-derived evidence to visual samples in one Node invocation.      ``, _renderer_input_digest(), §12/§5/§6F — two concurrent renderer invocations may not contaminate each other., The behaviour the two invariants exist to protect, under real concurrency., Scratch is cleaned on the success path; a FAILED render keeps its directory on (+31 more)
+Nodes (39): Turn "Look at the model: <ascii> (gloss). Which ...?" into "Look at the model., _strip_model_gloss(), fmt_geometry_figure's own `_strip_model_gloss`, called by name (one copy; H3-R2), strip_model_gloss(), attach_rendered_visual_descriptions(), Any, Python bridge to the same browserless renderer used by the frontend evidence sui, Attach render-derived evidence to visual samples in one Node invocation.      `` (+31 more)
 
 ### Community 211 - "test_semantic_leak_guards.py"
-Cohesion: 0.06
-Nodes (46): extract_continuous_scalar(), extract_discrete_level(), Extracts a discrete level from the difficulty profile.     If the value is a str, Extracts a continuous scalar from the difficulty profile.     Handles floats, di, generate_hints(), generate_params(), Any, DNA: Bar Graphs (Data & Probability)  Covers MATATAG grade 3 bar graph competenc (+38 more)
+Cohesion: 0.09
+Nodes (29): extract_continuous_scalar(), extract_discrete_level(), Extracts a discrete level from the difficulty profile.     If the value is a str, Extracts a continuous scalar from the difficulty profile.     Handles floats, di, generate_hints(), generate_params(), Any, Returns visual_params for the BarChart formatter (G3 only).     {"categories": l (+21 more)
 
 ### Community 212 - "test_semantic_leak_guards.py"
 Cohesion: 0.25
 Nodes (8): 2026-08-19 — Hardening Unit 4 (batch 1): the first blind Attester ruling, A content defect the Attester found that no machine check catches, Carried forward, The action taken, The dispatch, The verdicts, Tooling: `tests/attester_packets.py` (new), Unit 1's tripwire closes, for the right reason
 
 ### Community 213 - "shapes_2d.py"
-Cohesion: 0.08
-Nodes (43): distractors_field(), `ctx.distractors` passed through to the payload, its strings recorded (a non-lis, _build_pure_question(), Build a pure equation question based on concept., format_ordering(), _fraction_sort_key(), _infer_direction(), Random (+35 more)
+Cohesion: 0.12
+Nodes (29): _build_addition_params(), _build_multiplication_params(), _build_subtraction_params(), _build_traps(), _build_visual_params(), _correct_value(), format_number_line(), Random (+21 more)
 
 ### Community 214 - "hardening_supervisor.py"
-Cohesion: 0.07
-Nodes (40): _count_decimal_places(), generate_number_by_window(), _magnitude_edge_band(), _magnitude_key(), Any, Random, Order candidates by magnitude. Fractions compare by value, not by the     tuple', The top (scalar 1.0) or bottom (scalar 0.0) `w`-fraction of the pool by     magn (+32 more)
+Cohesion: 0.13
+Nodes (21): _draw_numbers(), _draw_pairs(), Unit tests for the two behaviours changed on 2026-07-30:    * difficulty window, §1A-reach depends on this: sampling the top *score* band is not enough,     beca, (1, 2) is larger than (1, 10); lexicographic order says otherwise., `max_minuend` is bound by the registry but is not a catalog axis, so     nothing, The regression this exists for: argmax ignored rng completely., Pins the design intent against a re-introduced argmax: scalar 1.0 means     "the (+13 more)
 
 ### Community 215 - "mastery_drill.py"
 Cohesion: 0.06
@@ -1343,8 +1337,8 @@ Cohesion: 0.50
 Nodes (3): Fixer correction to `batch_B1.json` — 2026-08-12, Note on evaluator reliability, Rejected void: `mat_g1_na_q1_8`
 
 ### Community 217 - "CLAUDE.md"
-Cohesion: 0.11
-Nodes (16): Content Rules (student-facing text, DNA files, generators), Definition of Done (memorize this), Engineering Protocols, File Management, If you are a judge (reviewer or attester), Mission, Reporting Style, Terminology (+8 more)
+Cohesion: 0.09
+Nodes (15): Agent Environment, AI Agent Workflow (Graphify & MCP), The Pipeline, Documentation Rules (meta-rules), Contract Rules Table, Core Principles, PG Pipeline Contract, PG Pipeline — Engineering Guide & Hardening Record (+7 more)
 
 ### Community 218 - "AuditHarnessError"
 Cohesion: 0.22
@@ -1363,8 +1357,8 @@ Cohesion: 0.16
 Nodes (18): collect_findings(), exhibited_keys(), _flat(), hint_runs_unshown(), _is_hint(), main(), _paths(), Any (+10 more)
 
 ### Community 222 - "models.py"
-Cohesion: 0.13
-Nodes (28): _answer_value(), An answer field reduced for comparison, WITHOUT `_normalize`'s falsy collapse., _attach_visual(), _opts(), test_attestation_freshness.py ============================= §6F freshness at §5, Same stem, same option multiset, same correct VALUE, different letter., The `_normalize` false positive this gate would otherwise have inherited., What the answer comparison structurally cannot see: only the offer moved. (+20 more)
+Cohesion: 0.12
+Nodes (30): _attestation_staleness(), §6F freshness -- an attestation is evidence about *specific rendered content*, a, _answer_value(), An answer field reduced for comparison, WITHOUT `_normalize`'s falsy collapse., _attach_visual(), _opts(), test_attestation_freshness.py ============================= §6F freshness at §5, Same stem, same option multiset, same correct VALUE, different letter. (+22 more)
 
 ### Community 223 - "fmt_numeric_input.py"
 Cohesion: 0.12
@@ -1387,8 +1381,8 @@ Cohesion: 0.33
 Nodes (6): 2026-08-12 — Tick C cluster 4: a named notation generated only as a wrong answer, Before / after, Fix, Fresh blind re-review (reviewer never saw the fix), Root cause, The failing rationale
 
 ### Community 228 - "CompetencyConfiguration"
-Cohesion: 0.03
-Nodes (114): count_noun(), DimensionSpec, DNA, ErrorPattern, _head_index(), interpolate(), number_group_name(), Any (+106 more)
+Cohesion: 0.06
+Nodes (52): DimensionSpec, Specification for a single difficulty dimension.      Defines how a dimension sc, _context_applies(), decompose_to_places(), generate_hints(), generate_params(), _property_hints(), Any (+44 more)
 
 ### Community 229 - "models.py"
 Cohesion: 0.25
@@ -1423,8 +1417,8 @@ Cohesion: 0.22
 Nodes (9): 2026-08-13 — The g3_mg_q1 area cluster: four siblings, one unbound key (Tick C), A defect the fix exposed, and fixed, A second, opposite defect in the same table, A trap paid for in this tick, not rediscovered, Also fixed: a duplicate registry key, Root cause, The failing rationales that motivated the fix, The fix (+1 more)
 
 ### Community 237 - "health"
-Cohesion: 0.08
-Nodes (42): enumerate_profiles(), extract_numerical_limits(), get_dimension_ranges(), _make_predicates(), measure_acceptance_rate(), normalize_difficulty(), Any, Random (+34 more)
+Cohesion: 0.13
+Nodes (23): enumerate_profiles(), extract_numerical_limits(), get_dimension_ranges(), _make_predicates(), measure_acceptance_rate(), normalize_difficulty(), Any, Random (+15 more)
 
 ### Community 238 - "get_engine"
 Cohesion: 0.33
@@ -1435,8 +1429,8 @@ Cohesion: 0.19
 Nodes (17): build(), _classify_occurrence(), _head_short(), _is_container_like(), _liveness(), main(), _normalise(), observe() (+9 more)
 
 ### Community 240 - "_combined_interests"
-Cohesion: 0.12
-Nodes (24): _estimate_min_reading(), generate_hints(), generate_params(), _nudge_off_round(), Any, DNA: Mass and Capacity (Measurement & Geometry)  Covers MATATAG grade 3 mass and, Pick a sensible rounding granularity for an estimate task by magnitude.      Eve, The smallest reading an estimate task may pose.      Below HALF its rounding col (+16 more)
+Cohesion: 0.21
+Nodes (14): _estimate_min_reading(), generate_hints(), generate_params(), _nudge_off_round(), Any, DNA: Mass and Capacity (Measurement & Geometry)  Covers MATATAG grade 3 mass and, Pick a sensible rounding granularity for an estimate task by magnitude.      Eve, The smallest reading an estimate task may pose.      Below HALF its rounding col (+6 more)
 
 ### Community 241 - "_gen_g2_na_q1_numbers"
 Cohesion: 0.33
@@ -1488,7 +1482,7 @@ Nodes (9): §6F does not honour `supersedes`, and that blocks the re-review prog
 
 ### Community 253 - "_profile_echo_keys"
 Cohesion: 0.18
-Nodes (12): coverage_gaps(), field_roles(), {id(fill): (fields, parents)} for every reaching fill (owner ruling 46a). `field, (seed, formatter, text) for every learner-read field whose producing fill -- or,, Any, Every string a payload value contributes, flattened. [] when it contributes none, (where, text) for every string a pupil reads. Nested statements included.      A, Every string-bearing payload key this module has never been told how to treat. (+4 more)
+Nodes (18): get_dnas_for_formatter(), Return all DNA concept names that support a given formatter.      Performs a rev, experience_values(), finite_obligation_count(), Count before seed slots: base × interest requests × experience wrappers., represented_execution_count(), build_budget(), _continuous_axes() (+10 more)
 
 ### Community 254 - "2026-08-13 — perimeter: an impossible triangle, and two shapes that never appeared"
 Cohesion: 0.15
@@ -1504,7 +1498,7 @@ Nodes (9): 2026-07-26 — Audit of the `pgen_hardening.md` / `doc_rem.md` implem
 
 ### Community 257 - "2026-08-14 — "2-digit by 1-digit" bounds two operands, and only one had a key"
 Cohesion: 0.06
-Nodes (45): linear_interpolate(), log_interpolate(), Logarithmic interpolation between min_val and max_val at position t.      Produc, Linear interpolation between min_val and max_val at position t., generate_hints(), generate_params(), _object_pool(), Any (+37 more)
+Nodes (46): log_interpolate(), Logarithmic interpolation between min_val and max_val at position t.      Produc, generate_hints(), generate_params(), _object_pool(), Any, DNA: Length Measurement (Measurement & Geometry)  Covers MATATAG grades 1–2 leng, The objects worth measuring in this unit. A pencil is not metres long and a (+38 more)
 
 ### Community 258 - "2026-08-20 (tick 6) — There is no pytest deadlock, and three tests I broke in tick 3"
 Cohesion: 0.33
@@ -1519,8 +1513,8 @@ Cohesion: 0.22
 Nodes (14): collect_findings(), main(), _normalised_text(), _options(), Any, §1K — option degeneracy: a choice item must offer choices a pupil can tell apart, The option list as the pupil is shown it, using the packet builder's own extract, (violations, equal_valued_distractor_pairs, unjudged_pairs) for one option set. (+6 more)
 
 ### Community 261 - "_get_available_formats"
-Cohesion: 0.33
-Nodes (10): _build_traps(), _build_visual_params(), format_bar_chart(), _grade_scale(), _pick_categories(), Random, fmt_bar_chart.py — BarChart visual formatter  Produces a FormattedProblem with b, Build BarChart visual_params.      visual_params keys:         categories     — (+2 more)
+Cohesion: 0.16
+Nodes (19): _declared_grades(), _eval_formula(), Any, Practice Generation — DNA Validation Suite  Validates structural correctness and, Exercise every applicable node and declared grade at deterministic seeds., Validate a formula-type DNA for structural correctness.      Checks:       1. an, Validate a visual_read-type DNA.      Checks:       1. answer_formula is None., Validate a static_bank-type DNA.      Checks:       1. answer_formula is None. (+11 more)
 
 ### Community 262 - ".axis_level_index"
 Cohesion: 0.33
@@ -1567,8 +1561,8 @@ Cohesion: 0.33
 Nodes (6): 1. §2D — the saved-config path bypassed curriculum gating (live), 2026-08-28 — Track S: gate the student-facing boundary (§9 render, §10 grading), and §2D, 2. §9 — the render contract, 3. §10 — the grading contract, 4. Kill-safe mutation restore, Carried, not fixed
 
 ### Community 273 - "test_regrouping_feasibility.py"
-Cohesion: 0.28
-Nodes (17): get_pipeline_status(), Return a health-check dict for the pipeline.      Checks:       - Whether each o, base_manifest_digest(), _base_obligations(), benchmark(), cache_key_count(), decode_cache_index(), experience_values() (+9 more)
+Cohesion: 0.21
+Nodes (17): base_manifest_digest(), _base_obligations(), changed_base_indices(), decode_cache_index(), encode_cache_index(), _first_base_indices_by_dimension(), interest_request_values(), pr_indices() (+9 more)
 
 ### Community 274 - "2026-08-21 (tick 17) — §2B was guarding one direction only"
 Cohesion: 0.09
@@ -1576,7 +1570,7 @@ Nodes (38): check_phase_registry_failures(), declared_assertion_labels(), declar
 
 ### Community 275 - "test_attestation_without_samples_cannot_be_checked_and_fails"
 Cohesion: 0.03
-Nodes (99): A spine's text from its template and slot values: the ONE copy of the rule, call, render_spine_text(), generate_hints(), generate_params(), Any, DNA: Probability Language (Data & Probability)  Covers MATATAG grade 3 probabili, Sample one scenario from the static pool filtered by difficulty profile., generate_hints() (+91 more)
+Nodes (100): count_noun(), DNA, ErrorPattern, number_group_name(), Practice Generation — DNA Base Definitions  All dataclasses, enums, and shared u, A pedagogically meaningful wrong answer.      formula:          SymPy expression, A mathematical term fragment gated behind vocab knowledge.      preferred:    Te, The count noun to write after `count`. Singular when the count is exactly 1. (+92 more)
 
 ### Community 276 - "test_omission_survives_provenance_but_not_coverage"
 Cohesion: 0.12
@@ -1595,8 +1589,8 @@ Cohesion: 0.20
 Nodes (10): §1J FIXED, and the tree re-proved a SECOND time, 2026-09-20 — H-06: the 2026-09-19 batch re-proved, and the regression it was hiding, A FOURTH red stage, which no handoff predicted, NAMED LIMIT — §1J never lints hints, and a live violation is standing, State established before anything ran, The §6F cluster came back INVALID, which is not the same as SURVIVED, The chain, in the documented order, The second re-proof, and the gate proving itself after the change (+2 more)
 
 ### Community 280 - "run_all.py"
-Cohesion: 0.11
-Nodes (24): _contains_forbidden_term(), get_grade_appropriate_interests(), get_interest_emoji(), get_interest_slots(), pick_interest(), Random, Practice Generation — Interest Bank =====================================  Loads, Return all interest IDs whose grade_band covers the given grade.      An interes (+16 more)
+Cohesion: 0.13
+Nodes (21): _contains_forbidden_term(), get_grade_appropriate_interests(), get_interest_slots(), pick_interest(), Random, Practice Generation — Interest Bank =====================================  Loads, Return all interest IDs whose grade_band covers the given grade.      An interes, Build a single-problem slot dict for the given interest theme.      Randomly sel (+13 more)
 
 ### Community 281 - "2026-08-20 — Tick C: `mat_g2_mg_q4_3` content defects fixed at root, and `explain` built"
 Cohesion: 0.29
@@ -1604,7 +1598,7 @@ Nodes (7): 2026-08-20 — Tick C: `mat_g2_mg_q4_3` content defects fixed at root
 
 ### Community 282 - "2026-08-13 — The G1 measure items: a visual for the task, and a size model for the units"
 Cohesion: 0.05
-Nodes (56): Translate a FormattedProblem to the legacy skeleton dict format.      This shim, to_legacy_dict(), log_scale_value(), The integer a 0-1 position `t` maps to on a logarithmic axis [min_val, max_val]., get_supported_variants(), Return variants supported by a specific DNA + formatter combination.      Applie, get_matatag_lab_config(), Return full lab configuration for a MATATAG node.      Includes:     - difficult (+48 more)
+Nodes (50): Translate a FormattedProblem to the legacy skeleton dict format.      This shim, to_legacy_dict(), log_scale_value(), The integer a 0-1 position `t` maps to on a logarithmic axis [min_val, max_val]., True if `level` can be satisfied by some (a, b) with a + b <= max_result., regrouping_is_feasible(), get_matatag_difficulty_axes(), Return the difficulty axes for a specific MATATAG node.      Axes are specific t (+42 more)
 
 ### Community 283 - "get_node_capabilities"
 Cohesion: 0.22
@@ -1643,8 +1637,8 @@ Cohesion: 0.60
 Nodes (3): check(), load_runner_fns(), test_runner_classify.sh script
 
 ### Community 292 - "2026-08-14 — The blank landed on a given, not on the unknown"
-Cohesion: 0.17
-Nodes (16): _packet(), The shape a real dispatch produces must not trip any of the three checks., One sentence frame filled in per clause is a form, not judgement.      This is t, A PROVIDED verdict asserts specific items exhibit the clause; it must say which., Citing a seed that was never in the packet is citing an item never shown., A record larger than a batch is one pass over the table wearing a batch's name., A verdict with no reasoning is a vote, and the contract does not count votes., A superseded record is no longer evidence, and failing it forever would leave no (+8 more)
+Cohesion: 0.16
+Nodes (15): load_dna(), Practice Generation — Validation Manifest  Central source of truth for the valid, Import the DNA module and return its DNA instance.     Raises ImportError if loa, H-05 controls for grade breadth and exact DNA value comparisons., test_declared_grades_parse_every_digit(), test_formula_structure_samples_every_declared_grade(), test_generation_failure_is_named_with_grade_and_seed(), catalog_problems() (+7 more)
 
 ### Community 293 - "test_planted_mutation_bounds_only_provider_is_caught_by_name"
 Cohesion: 0.43
@@ -1703,12 +1697,12 @@ Cohesion: 0.14
 Nodes (14): 2026-09-24 — §5 campaign started, and the gate that was punishing honest reviewers (`claude-h06-s5-campaign-2026-09-24`), A determinism defect found while diffing two §5 runs, A fourth defect, found because the first three changed a count, `_apply` could leak a plant into production source (Priority 3), Baseline §5, measured, Left for the next session, One node end-to-end first, as the prompt requires, State on arrival — the handoff prompt I was given was STALE, and the command won (+6 more)
 
 ### Community 308 - "load_matatag_curriculum_endpoint"
-Cohesion: 0.19
-Nodes (14): _assert_cases_determine(), _estimation_distractors(), generate_hints(), generate_params(), Any, Random, DNA: Area (Measurement & Geometry)  Covers MATATAG grade 3 area competencies onl, Three wrong tile counts, each far enough from the true one to be told apart by (+6 more)
+Cohesion: 0.11
+Nodes (22): interpolate(), linear_interpolate(), Compute the dimension value at difficulty scalar t.          If override_min/ove, Linear interpolation between min_val and max_val at position t., Interpolate between min_val and max_val using the given scale type.      scale_t, _assert_cases_determine(), _estimation_distractors(), generate_hints() (+14 more)
 
 ### Community 309 - "_combined_interests"
-Cohesion: 0.11
-Nodes (21): Every §-ref registered to `phase`., refs_in_phase(), _check_stage_phases(), _classify_verdict(), content_naming_failures(), finding_class_registry_failures(), _parse_contract_section_refs(), _print_hermeticity_banner() (+13 more)
+Cohesion: 0.09
+Nodes (22): Every §-ref registered to `phase`., refs_in_phase(), _check_stage_phases(), content_naming_failures(), _parse_contract_section_refs(), _print_hermeticity_banner(), _print_verdict(), _printed_labels() (+14 more)
 
 ### Community 310 - "fmt_numeric_input.py"
 Cohesion: 0.32
@@ -1723,8 +1717,8 @@ Cohesion: 0.22
 Nodes (9): 2026-09-08 — §8 was measuring 37% of the harness; §2I to zero; §2C at pair granularity, §2C: the floor could not see the regression it exists to catch, §2I: 12 → 0, cleared in both directions, Consequence to carry forward, Evidence, The finding that reorders everything else, The root cause under that, and all eight instances, Two mutations that were not testing anything (+1 more)
 
 ### Community 313 - "get_node_capabilities"
-Cohesion: 0.06
-Nodes (36): 0. Establish a reproducible baseline and complete migration inventory, 0A. Make Phase 1 hermetic, complete, and honest before repairing content, 0B. Build and budget the student-path obligation manifest, 1. Define the merged evidence record and lossless filing path, 2. Unify rendering, sample coverage, and freshness before retiring packets, 3. Finish the landed §1J/§1K bounded lints, 3A. Build contextual logic as a separately staged capability, 3B. Generalize the clause→payload rule table (+28 more)
+Cohesion: 0.09
+Nodes (23): 6. Fix all content by root cause, including required capabilities, 7. Review stable content in one programme, 8. Final verification and evidence filing, 8A. Retire the two `slow` audits as gates, keeping the module, Confirm the tree before trusting any number here, Evidence and current implementation state, Evidence for preparation and implementation-state review, Implementation file map (+15 more)
 
 ### Community 314 - "Part 1 — Extending the pipeline"
 Cohesion: 0.20
@@ -1815,7 +1809,7 @@ Cohesion: 0.67
 Nodes (3): 2026-08-13 — Tick C (the g3_mg_q1 area cluster — queue item 1), Next tick should:, What the blind re-review actually bought
 
 ### Community 336 - "_combined_interests"
-Cohesion: 0.20
+Cohesion: 0.18
 Nodes (6): ALL_GRADES, ASPECT_META, GRADE_BANDS, GRADE_COLORS, nodeTypes, USGraphViewer()
 
 ### Community 356 - "Tick 23 — 2026-08-22 — the contradiction closes, and the Attester's aside was the next bug"
@@ -1823,8 +1817,8 @@ Cohesion: 0.20
 Nodes (10): 2026-10-10 — H3: structured slots (ruling 28) and the §14 field-domain check — infrastructure and prototype, Baseline (full tree, 23 s), Byte identity, Found, not fixed (named here so the next agent does not rediscover them), Measurements that shaped the design (2026-10-10, student path), Mutations (all on `mat_g2_na_q3_8`, whose §14 baseline is clean; `--node-ids` scoped), NAMED LIMITS (also in `validate_slots`'s docstring and the contract's §14 row), Owner rulings 33-34 (asked this session; recorded verbatim in the plan doc in `eb3ce6cc`) (+2 more)
 
 ### Community 357 - "_numeric_payload_values"
-Cohesion: 0.16
-Nodes (26): CacheResult, changed_base_indices(), difficulty_profile_for(), encode_cache_index(), _execute_cache_key(), execute_indices(), ExecutionFailure, _first_base_indices_by_dimension() (+18 more)
+Cohesion: 0.21
+Nodes (19): range, benchmark(), main(), _percentile(), _print_summary(), Any, Path, Execute the finite student-path obligation manifest (plan step 0B, H-04).  The e (+11 more)
 
 ### Community 360 - "PG Pipeline Judgment Guide"
 Cohesion: 0.19
@@ -1832,7 +1826,7 @@ Nodes (15): apply(), convert(), _enclosing_func(), ensure_import(), _flatten_add
 
 ### Community 361 - "Any"
 Cohesion: 0.04
-Nodes (90): generate_hints(), generate_params(), _positive_frequencies(), Any, Random, DNA: Probability Experiment (Data & Probability)  Covers MATATAG grade 3 compete, `n` recorded frequencies, each at least 1, summing exactly to `total`.      Allo, Generate parameters for collecting and recording data from simple experiments. (+82 more)
+Nodes (91): _clock_hints(), _elapsed_hints(), generate_hints(), generate_params(), _include_ampm_applies(), _precision_applies(), _problem_hints(), Any (+83 more)
 
 ### Community 362 - "2026-08-13 — The G1 measure items: a visual for the task, and a size model for the units"
 Cohesion: 0.25
@@ -1863,20 +1857,20 @@ Cohesion: 0.38
 Nodes (4): _node(), Scale-safety regressions for the registry and explicit KG-edge checks., test_monotonicity_reports_loss_on_an_explicit_edge(), test_monotonicity_uses_declared_edges_not_sorted_adjacency()
 
 ### Community 369 - "generate_params"
-Cohesion: 0.23
-Nodes (14): _build_traps(), _build_visual_params(), format_peso_money(), _grade_denominations(), _greedy(), Random, fmt_peso_money.py — PesoMoney visual formatter  Produces a FormattedProblem with, Generate PesoMoney visual_params.      visual_params keys:         coins (+6 more)
+Cohesion: 0.18
+Nodes (16): CacheResult, difficulty_profile_for(), _execute_cache_key(), execute_indices(), ExecutionFailure, Execute a bounded work queue and stop submitting on the first failure.      ``Pr, _rss_bytes(), stable_seed() (+8 more)
 
 ### Community 370 - "generate_params"
-Cohesion: 0.08
-Nodes (27): _get_available_formats(), get_intro_status(), get_matatag_difficulty_axes(), get_matatag_lab_interests(), get_matatag_nodes(), get_matatag_progress(), get_node_config(), LabV2ConfigSaveRequest (+19 more)
+Cohesion: 0.10
+Nodes (28): CompetencyConfiguration, get_intro_status(), get_matatag_progress(), get_node_config(), LabV2ConfigSaveRequest, LabV2GenerateRequest, mark_intro_viewed(), matatag_lab_generate() (+20 more)
 
 ### Community 371 - "generate_params"
 Cohesion: 0.25
 Nodes (5): LearningDomain, Any, Enforces Grade-Level Vocabulary Constraints (Community 2), Extracts common misconceptions (Community 5), Base class for Domain Services.     Encapsulates DNA generation logic, curriculu
 
 ### Community 372 - "TestDifficultyIsARangeNotTwoPoints"
-Cohesion: 0.07
-Nodes (42): _import_dna_module(), Dynamically import the DNA module for a given concept name.      Looks up the co, get_node_capabilities(), LabV2SubmitRequest, matatag_lab_submit(), matatag_lab_v2_submit(), Background task to pre-generate questions into the cache.     Uses parallel exec, Request body for /api/matatag/lab/v2/submit (+34 more)
+Cohesion: 0.11
+Nodes (18): answers_match(), parse_bool_answer(), Compare a submitted answer to the correct one by VALUE, for any non-MCQ format., Parse a true/false submission STRICTLY. `None` means "not a true/false answer"., test_answers_match.py ===================== Pins `backend.app.services.scoring.a, These are ordering answers -- a set comparison would accept a wrong sequence., REGRESSION GUARD. Parsing digits out of both sides ([9, 35] == [9, 35]) would ma, A shape mismatch must not fall through to a string compare that accidentally pas (+10 more)
 
 ### Community 373 - "2026-08-13 — Object-to-unit pairing: the numbers were right, the things were wrong"
 Cohesion: 0.40
@@ -1895,20 +1889,20 @@ Cohesion: 0.18
 Nodes (11): 2026-10-21 — Phase 2 DONE (supersedes the 2026-10-20 claim): ruling-62 gates, H-05 §9/§10 on `paths()`, H-08 on served payloads, §4 at the adapter gate (owner rulings 58-65; `claude-opus-5-5-p2c-20261021`), A. The record, then ruling 62's two gates (`7417a955`, `78c676ab`), B. H-05: §9/§10 on `validate_slots.paths()` (rulings 58-59; `f15e4731`), C. H-08 (ruling 64; `c4e5abbd`), Content findings (the generators' queue; not mine), D. §4 (ruling 65; `c4e5abbd`), F. Exit verification (`p2cCD` on `c4e5abbd`), Mistakes of my own, caught before they counted (+3 more)
 
 ### Community 377 - "2026-08-13 — length_measurement: the largest FAIL cluster in the tree"
-Cohesion: 0.36
-Nodes (4): compute_difficulty_scalar(), Compute a 0.0–1.0 difficulty scalar from the selected axis values.      For each, When ``scale == 'logarithmic'``, scalar 0.5 must map to the     geometric mean o, TestComputeDifficultyScalarLogMapping
+Cohesion: 0.07
+Nodes (27): compute_difficulty_scalar(), Compute a 0.0–1.0 difficulty scalar from the selected axis values.      For each, max_regrouping_places(), Largest carry count physically achievable for any (a, b) with a + b <= max_resul, get_matatag_lab_config(), _get_max_regrouping_places(), Max regrouping/borrowing places feasible for a given number range.      Thin wra, Return full lab configuration for a MATATAG node.      Includes:     - difficult (+19 more)
 
 ### Community 378 - "_numeric_payload_values"
 Cohesion: 0.50
 Nodes (4): dict_assignments(), main(), Guard against a dict literal defining the same key twice in a pipeline registry., Yield (name, ast.Dict) for every module-level dict literal, annotated or not.
 
 ### Community 379 - "_plant_attester_without_evidence"
-Cohesion: 0.33
-Nodes (5): is_mastered(), Practice Generation — Mastery Drill Experience Wrapper  Rapid-fire practice unti, Return an updated session state after one answer.      Correct answer  → consecu, Return True if the student has reached mastery.      Args:         session_state, update_drill_state()
+Cohesion: 0.25
+Nodes (7): is_mastered(), Practice Generation — Mastery Drill Experience Wrapper  Rapid-fire practice unti, Apply the mastery-drill experience wrapper.      Sets problem.experience to "mas, Return an updated session state after one answer.      Correct answer  → consecu, Return True if the student has reached mastery.      Args:         session_state, update_drill_state(), wrap_mastery_drill()
 
 ### Community 380 - "2026-08-20 (tick 4) — An exploitable answer-key pattern across the whole tree, and why it cannot be fixed yet"
-Cohesion: 0.11
-Nodes (16): hermetic_database(), HermeticNetworkError, no_network(), An isolated, network-free database for harness checks that must exercise real ro, Bind `backend.app.database` to a throwaway SQLite file for the duration.      Yi, A hermetic block attempted an outbound network connection., Any outbound non-loopback connection inside this block raises by name., The isolated database fixture, pinned in both directions.  `H-01` was not "§10 c (+8 more)
+Cohesion: 0.13
+Nodes (12): hermetic_database(), HermeticNetworkError, no_network(), An isolated, network-free database for harness checks that must exercise real ro, Bind `backend.app.database` to a throwaway SQLite file for the duration.      Yi, A hermetic block attempted an outbound network connection., Any outbound non-loopback connection inside this block raises by name., The isolated database fixture, pinned in both directions.  `H-01` was not "§10 c (+4 more)
 
 ### Community 381 - "H-04 (first half) — the obligation manifest, and a number that could not be re-derived"
 Cohesion: 0.33
@@ -1943,8 +1937,8 @@ Cohesion: 0.40
 Nodes (5): 2026-08-13 — The unanswerable measure item was a routing bug, not a wording one, Second defect, same tick — a competency serving two of its three parts, That reasoning held, and the table showed exactly why, The blast radius the previous tick warned about did not materialise, The failing rationale
 
 ### Community 389 - "_plant_template_attestation"
-Cohesion: 0.22
-Nodes (12): _problem(), test_is_visual_invariant.py =========================== Pins the FormattedProble, The fmt_true_false bug: category label mistaken for a payload., An empty dict is not a picture -- the component would render nothing., A Calendar node serving a text question is legitimate. visual_type is the NODE's, Every node/seed the pipeline can serve must satisfy the invariant., test_claiming_not_visual_with_a_payload_is_corrected(), test_claiming_visual_without_a_payload_is_corrected() (+4 more)
+Cohesion: 0.27
+Nodes (10): _problem(), test_is_visual_invariant.py =========================== Pins the FormattedProble, The fmt_true_false bug: category label mistaken for a payload., An empty dict is not a picture -- the component would render nothing., A Calendar node serving a text question is legitimate. visual_type is the NODE's, test_claiming_not_visual_with_a_payload_is_corrected(), test_claiming_visual_without_a_payload_is_corrected(), test_empty_payload_is_not_visual() (+2 more)
 
 ### Community 390 - "PG Pipeline Judgment Guide"
 Cohesion: 0.22
@@ -1955,8 +1949,8 @@ Cohesion: 0.33
 Nodes (6): 2026-09-22/23 — H-06 owner-ruling-9 prevalence re-dispatch, complete, Baseline and scope, Completed replacement corpus, Digest and remaining work, Filing controls and caught malformed returns, Measured result — stage run alone
 
 ### Community 392 - ".axis_level_index"
-Cohesion: 0.05
-Nodes (78): max_regrouping_places(), Largest borrow count achievable for any (a, b) with a <= max_minuend, a >= b., _bound_allows(), build_group(), build_packet(), _continuous_axis_names(), finalize_samples(), _floor_difficulty_profile() (+70 more)
+Cohesion: 0.07
+Nodes (54): max_regrouping_places(), Largest borrow count achievable for any (a, b) with a <= max_minuend, a >= b., _bound_allows(), build_group(), build_packet(), _continuous_axis_names(), finalize_samples(), _floor_difficulty_profile() (+46 more)
 
 ### Community 393 - "TestLogScaleDeclarations"
 Cohesion: 0.40
@@ -1987,16 +1981,16 @@ Cohesion: 0.40
 Nodes (5): 2026-08-13 — "less than N" was parsed as "up to N", PROTOCOL 5 CORRECTION — two assertions modified, reported here as required, Root cause, The failing rationales, Verification — operands, across ~1300 items
 
 ### Community 400 - "H-04 executor and H-05 scale-safety partial implementation (2026-09-14)"
-Cohesion: 0.17
-Nodes (7): _printed_labels(), Write through to the real stdout while keeping a copy for label extraction., Every label a stage's output reported under `  FAIL <label>`, in order., Execute one scheduled stage behind an exception boundary and a network guard., Run the fast unit suite and report it as a harness stage (§0).      Subprocess r, _run_unit_tests(), _StdoutTee
+Cohesion: 0.19
+Nodes (15): build_queue(), _current_review_schema(), _legacy_review_paths(), main(), _node_is_declared(), _overall_verdict(), Any, Path (+7 more)
 
 ### Community 401 - "test_omission_survives_provenance_but_not_coverage"
 Cohesion: 0.50
 Nodes (3): Answer, Q: Review the claimed completion of docs/phase2_hardening_completion_plan.md, Source Nodes
 
 ### Community 402 - "test_shared_bounds_list_is_not_a_provider"
-Cohesion: 0.06
-Nodes (25): classification(), compose_for_node(), dropped_formatters(), Medium composition — owner ruling 15 (2026-10-02).  When a MATATAG competency na, The text formatters ruling 15 removes from this node, across all its composed cl, Apply ruling 15 to a node's candidate formatters, preserving order.      Raises, Which list classifies (node, requirement), or None if unclassified., PracticeOrchestrator (+17 more)
+Cohesion: 0.16
+Nodes (8): formatter_supports_profile(), Mirror the orchestrator's per-DNA×formatter compatibility check     (backend/app, test_formatter_supports_profile.py =================================== Regressio, The orchestrator must set problem.dna_name to the actually-chosen DNA., The complementary case: when the formatter IS offered by the node's own DNA,, formatter_supports_profile must reject formatters not in the     DNA's compatibl, TestFormatterSupportsProfileGate1, TestOrchestratorAnnotatesDnaName
 
 ### Community 403 - "2026-08-21 (tick 13) — §2B: a node may not advertise a formatter it cannot serve"
 Cohesion: 0.40
@@ -2027,8 +2021,8 @@ Cohesion: 0.33
 Nodes (6): Owner ruling 53: no floor -- ONE content gap is reported by name (exit 2), not a, One integrity finding beside a content finding: still exit 1., _tagged_phase1(), test_a_capability_integrity_finding_exits_1_beside_content(), test_no_capability_finding_passes(), test_one_capability_content_finding_exits_2_and_is_printed_by_name()
 
 ### Community 410 - "fmt_fraction_shade.py"
-Cohesion: 0.39
-Nodes (7): _formatters(), test_emoji_formatter_range_gate.py ================================== Emoji-base, The auditor's range-filtered supported_formatters must equal the lab     config', test_emoji_dropped_on_grade3_large_range(), test_emoji_dropped_when_range_just_over_100(), test_emoji_offered_on_grade1_small_range(), test_lab_config_and_auditor_agree_on_formatters()
+Cohesion: 0.29
+Nodes (15): _file(), MonkeyPatch, Path, mat_g2_mg_q2_2 was filed `overall: PASS` beside a CONCERN finding; the stored, _reply(), _skeleton(), test_file_one_accepts_an_overall_that_follows_from_its_findings(), test_file_one_allows_refiling_the_same_reply() (+7 more)
 
 ### Community 411 - "Part 1 — Extending the pipeline"
 Cohesion: 0.40
@@ -2059,8 +2053,8 @@ Cohesion: 0.21
 Nodes (9): §8's own bookkeeping directions, driven against a STUBBED proof state (2026-09-1, A complete, otherwise-valid proof record. Every REQUIRED_FIELD is present so tha, The real `validate_coverage_tagged`, over the real tree, minus the execution deb, The coverage state §8 would see if every mutation's claim held.      `proven` is, A registered mutation for the synthetic record to belong to.      Without one, `, _stubbed_proof_state(), _synthetic_mutation(), _synthetic_record() (+1 more)
 
 ### Community 418 - "socratic_chat_exchange"
-Cohesion: 0.32
-Nodes (11): _build_traps(), _build_visual_params(), format_clock(), Random, fmt_clock.py — ClockSet visual formatter  Produces a FormattedProblem with clock, Extract up to 3 distinct trap time-strings (excluding the correct answer)., Generate clock visual_params deterministically from (grade, diff_level, rng)., Build a ClockSet FormattedProblem from a QuestionContext.      interaction_mode (+3 more)
+Cohesion: 0.19
+Nodes (13): _expanded_form(), generate_hints(), generate_params(), _include_zeros_applies(), Any, Random, DNA: Place Value (Number & Algebra)  Refactored from:   - matatag_skeletons.py, Return expanded form string, e.g. 3_digit 253 → '200 + 50 + 3'. (+5 more)
 
 ### Community 419 - "TestInterestIsPinned"
 Cohesion: 0.20
@@ -2071,8 +2065,8 @@ Cohesion: 0.50
 Nodes (4): 2026-09-23 — lossless §5 filing repair, first genuine v2 review, and complete re-proof, Blind dispatch outcome and named limitation, Re-proof and interruption-safe recovery, Root cause and repair
 
 ### Community 421 - "get_node_capabilities"
-Cohesion: 0.21
-Nodes (13): finding_class(), The class of one emitted label (see `finding_key`), or None when unclassified., blocks(), finding_problems(), _known_lcs(), _known_routes(), main(), problems_in_output() (+5 more)
+Cohesion: 0.15
+Nodes (17): finding_class(), The class of one emitted label (see `finding_key`), or None when unclassified., _classify_verdict(), finding_class_registry_failures(), `finding_class_registry_complete`: FINDING_CLASS names exactly the labels the ha, (integrity failures, {content label: [stage, ...]}) for every in-scope stage., blocks(), finding_problems() (+9 more)
 
 ### Community 422 - "test_contradicted_entry_is_caught_by_name"
 Cohesion: 0.33
@@ -2083,8 +2077,8 @@ Cohesion: 0.25
 Nodes (8): 2026-10-12 — H4-0-R2: the ruling-42 rollout completed (937 -> 0; 151 of 151 lcs at 0), Found, not fixed (generator content; named for the generator queue), How each slot was tightened (file by file; each file proven byte-identical before the next), Mistakes of my own, caught before any commit, Mutations, NAMED LIMITS (also in the contract's §14 row), Phase 0 re-measure (2026-10-12, on `a506796d`): every number equals the handoff, Unit suite and chain (on `ea3c1600`)
 
 ### Community 424 - "test_attestation_goes_stale_when_content_drifts"
-Cohesion: 0.50
-Nodes (4): audit_blast_radius(), get_nodes_for_dna(), Find all node IDs sharing the target DNA., Renders seeds across all sibling nodes sharing DNA and checks output stability.
+Cohesion: 0.15
+Nodes (13): 0. Establish a reproducible baseline and complete migration inventory, 0A. Make Phase 1 hermetic, complete, and honest before repairing content, 0B. Build and budget the student-path obligation manifest, 1. Define the merged evidence record and lossless filing path, 2. Unify rendering, sample coverage, and freshness before retiring packets, 3. Finish the landed §1J/§1K bounded lints, 3A. Build contextual logic as a separately staged capability, 3B. Generalize the clause→payload rule table (+5 more)
 
 ### Community 425 - "stem_file.py"
 Cohesion: 0.35
@@ -2099,12 +2093,12 @@ Cohesion: 0.22
 Nodes (9): 2026-10-09 — H1: §2L declared variants must reach the render (ruling 26), and a verdict hole in run_all, §2L — what it proves, A verdict hole in run_all (Mandate 3), found while wiring the stage, Baseline (full tree, 5 min 33 s), Chain, Mutations (dev loop, each alone), Phase 0, Refusals were deduplicated by message text (found by the first chain, fixed in `3449378b`) (+1 more)
 
 ### Community 428 - "fmt_fraction_shade.py"
-Cohesion: 0.04
-Nodes (72): find_node_id(), get_all_node_ids(), get_node_competency_bounds(), get_node_dnas(), get_node_formatters(), _parse_competency_bounds(), Practice Generation — Node Registry ======================================  Maps, True when the competency names BOTH the with- and without-regrouping cases. (+64 more)
+Cohesion: 0.03
+Nodes (93): FormatterNotEligible, A formatter was asked for a combination it is not ELIGIBLE for -- as opposed to, classification(), compose_for_node(), dropped_formatters(), Medium composition — owner ruling 15 (2026-10-02).  When a MATATAG competency na, The text formatters ruling 15 removes from this node, across all its composed cl, Apply ruling 15 to a node's candidate formatters, preserving order.      Raises (+85 more)
 
 ### Community 429 - "fmt_mcq.py"
-Cohesion: 0.22
-Nodes (9): _build_word_problem(), _evaluate_left_to_right(), generate_hints(), generate_params(), Any, DNA: Order of Operations (Number & Algebra)  G3 only — addition and subtraction, Generate an order-of-operations problem (G3 only, + and − left to right).      R, Return 2–4 step-by-step hints for an order-of-operations problem. (+1 more)
+Cohesion: 0.06
+Nodes (50): generate_hints(), generate_params(), _positive_frequencies(), Any, Random, DNA: Probability Experiment (Data & Probability)  Covers MATATAG grade 3 compete, `n` recorded frequencies, each at least 1, summing exactly to `total`.      Allo, Generate parameters for collecting and recording data from simple experiments. (+42 more)
 
 ### Community 430 - "TestDocumentationDriftEndToEnd"
 Cohesion: 0.40
@@ -2119,8 +2113,8 @@ Cohesion: 0.18
 Nodes (5): Neutralise every validator so only run_all's own control flow is under test., stubbed_harness(), Ruling 52: every content finding names its lc (or route), a witness seed or the, The real §1J site on mat_g2_na_q2_2, with its defect planted back.      Until 20, test_a_real_1J_finding_is_named()
 
 ### Community 433 - "models.py"
-Cohesion: 0.07
-Nodes (43): The generator function a recorded renderer name refers to., renderer(), collect_findings(), main(), §9/§12 — payload schema plus consumed browserless React render evidence.  Why th, Consume, but never regenerate, the digest-bound React render result.      The ar, The contract itself lives with the auditor; reuse it rather than restating it., Every (node, seed) whose visual payload omits a key the component reads. (+35 more)
+Cohesion: 0.09
+Nodes (35): The generator function a recorded renderer name refers to., renderer(), _all_lcs(), _bank(), check_slot(), collect_findings(), _enum(), lc_vocab() (+27 more)
 
 ### Community 435 - "H-04 — the finite release sweep, executed (2026-09-16)"
 Cohesion: 0.33
@@ -2128,15 +2122,15 @@ Nodes (6): §11, and the harness, H-04 — the finite release sweep, executed (2
 
 ### Community 436 - "2026-08-14 — "2-digit by 1-digit" bounds two operands, and only one had a key"
 Cohesion: 0.05
-Nodes (68): apply_experience(), apply_formatter(), generate_batch(), generate_problem(), _get_dna_instance(), Any, Random, Practice Generation — API Adapter ===================================  Main entr (+60 more)
+Nodes (59): apply_experience(), apply_formatter(), generate_batch(), generate_problem(), _get_dna_instance(), Any, Random, Practice Generation — API Adapter ===================================  Main entr (+51 more)
 
 ### Community 438 - "test_attester_packet_stratification.py"
-Cohesion: 0.36
-Nodes (9): CompetencyConfiguration, _all_node_ids(), _audit_node_grader(), _emit_correct(), main(), Any, Frontend grader-contract round-trip auditor.  Catches the class of bugs where th, Return the known-correct submission shape per answer_collection. (+1 more)
+Cohesion: 0.29
+Nodes (11): _answer_from_bond(), _build_bond(), _build_traps(), format_number_bond(), _max_whole(), Random, fmt_number_bond.py — NumberBond visual formatter  NEW formatter — gap analysis a, Return up to 3 distractor values.      Traps:         wrong_op   — student adds (+3 more)
 
 ### Community 439 - "socratic_chat_exchange"
-Cohesion: 0.39
-Nodes (8): Attempt, NodeIntroView, ParentAccount, QuestionFlag, SkillEdge, SpacedRepetition, TelemetrySession, Base
+Cohesion: 0.27
+Nodes (10): collect_findings(), main(), §9/§12 — payload schema plus consumed browserless React render evidence.  Why th, Consume, but never regenerate, the digest-bound React render result.      The ar, The contract itself lives with the auditor; reuse it rather than restating it., Every (node, seed) whose visual payload omits a key the component reads., Full tree: compare against the floor.     Subset (`node_ids`): require ZERO find, _required_keys() (+2 more)
 
 ### Community 440 - "Family"
 Cohesion: 0.25
@@ -2171,7 +2165,7 @@ Cohesion: 0.25
 Nodes (8): Ground Rule 2 note — no ground-truth (KG/competency-bounds) corrections were made, Phase 1 — Remaining vocabulary_gating / answer_key_integrity / structural bugs, Phase 2 — Feasibility gate + `run_all` chaining, Phase 3 — CI enforcement, Phase 4 — Mutation testing (7/7 detected), Phase 5 — Strict response schema; kill frontend fallbacks, Phase 6 — LLM-path audit, Session Continuation: Phase 1 Completion, Phases 2–6, and Definition of Done
 
 ### Community 449 - "Live Bug: Bridge-Scalar Inconsistency"
-Cohesion: 0.29
+Cohesion: 0.33
 Nodes (6): 1. Description of Inconsistency, 2. Window-Design Math Evidence, 3. Temporary Mitigation, Live Bug: Bridge-Scalar Inconsistency, Option A: Scalar = 1.1 (Current Portal Level 4), Option B: Scalar = 1.25 (Current Lab UI)
 
 ### Community 450 - "Tick 21 — 2026-08-22 — the candidate pool was quadratic in a curriculum ceiling"
@@ -2243,8 +2237,8 @@ Cohesion: 0.40
 Nodes (5): 2026-08-14 — A stated width is a floor as well as a ceiling, Recorded, not fixed: the verb `Illustrate`, Root cause — two layers, and the first fix was not enough, The failing rationale, Verification
 
 ### Community 474 - "2026-08-14 — "2-digit by 1-digit" bounds two operands, and only one had a key"
-Cohesion: 0.50
-Nodes (4): 2026-08-14 — "2-digit by 1-digit" bounds two operands, and only one had a key, The failing rationale, Verification, Why binding alone was not enough — and what had to be built
+Cohesion: 0.36
+Nodes (10): _artifact(), Negative controls for consumed frontend evidence completeness., `renderer_registration_disposition_12`, direction 1: a gap with no explanation., Direction 2: stale bookkeeping.      A disposition naming something no longer un, test_a_disposition_for_a_reachable_registration_fails(), test_an_undispositioned_unreachable_registration_fails(), test_complete_roundtrip_artifact_passes(), test_duplicate_modes_cannot_hide_an_unrendered_mode() (+2 more)
 
 ### Community 475 - "2026-08-23 — tick 24 — 90 clauses attested; the medium clauses are where the tree is thinnest"
 Cohesion: 0.50
@@ -2255,12 +2249,16 @@ Cohesion: 0.33
 Nodes (3): cases, corpus, emissions
 
 ### Community 477 - "2026-07-27 (cont.) — closing the reach gaps and re-reviewing the judgment layer"
-Cohesion: 0.33
+Cohesion: 0.29
 Nodes (6): Anti-template checks, Enforcement, PG Pipeline Judgment Guide, The six items, What the enforcer accepts, Who reviews, and how
 
 ### Community 478 - "_attestation_copy"
-Cohesion: 0.33
-Nodes (6): _attestation_copy(), Point §6F at a COPY of the attestation corpus for a test that rewrites a record., An attestation is evidence about specific rendered content and stops being evide, A record that cannot be re-rendered is not evidence — and is never silently skip, test_attestation_goes_stale_when_content_drifts(), test_attestation_without_samples_cannot_be_checked_and_fails()
+Cohesion: 0.18
+Nodes (11): 1. Formalization of the "algorithmic" DNA Type, 2. Registry Mismatch (`pictograph_set`), 3. Fraction distractor/correct type mismatch (`1/2` vs `0.5`), 4. Knowledge Graph Rebuild & Prerequisite-Monotonicity Lint, Categorized Bugs Identified by Phase 1, Ground Rule 2: Spec Corrections & Baseline Fixes, Hardening Evidence Log, Implementation Details: (+3 more)
+
+### Community 479 - "get_engine"
+Cohesion: 0.22
+Nodes (10): Score a whole number or decimal based on divisibility, digits, and magnitude., Score signed integers, adding a small penalty for negative numbers., Score a fraction n/d based on:     - Denominator size (40%)     - Numerator/Deno, Ordinal difficulty scales linearly with magnitude (1st is easiest, 100th is hard, Unified scoring router based on number type., score_candidate(), score_fraction(), score_ordinal() (+2 more)
 
 ### Community 480 - "2026-08-28 — D0 (§6H) and the first D1 blind re-review batch"
 Cohesion: 0.40
@@ -2275,8 +2273,8 @@ Cohesion: 0.40
 Nodes (5): Full-suite residual measured through Phase 2, H-04 executor and H-05 scale-safety partial implementation (2026-09-14), H-05 measured breadth and residual, Mutation proof and hermetic Phase 1, Root cause and executor measurement
 
 ### Community 483 - "PG Pipeline Judgment Guide"
-Cohesion: 0.10
-Nodes (16): Documentation Rules (meta-rules), Contract Rules Table, Core Principles, PG Pipeline Contract, PG Pipeline — Engineering Guide & Hardening Record, 2026-07-27 — Track 1: converting judgment debt into enforcement, Bug 1 — my own array_grid alias collided with a pre-existing, differently-scoped alias, Bug 2 — error_detect never handled a non-result blank_target, pre-existing (+8 more)
+Cohesion: 0.17
+Nodes (11): 2026-07-27 — Track 1: converting judgment debt into enforcement, Bug 1 — my own array_grid alias collided with a pre-existing, differently-scoped alias, Bug 2 — error_detect never handled a non-result blank_target, pre-existing, Correction to the review pass above, Final state (RED, itemised), Fixed, Ground Rule 2 disclosure, Phase C — formatter fabrication — 2026-07-31 (+3 more)
 
 ### Community 484 - "test_unattested_capability_is_a_failure_not_a_skip"
 Cohesion: 0.06
@@ -2291,12 +2289,16 @@ Cohesion: 0.40
 Nodes (3): Family, Freshness of one digest-bound artifact family., A family is fresh only if it has files and every one of them is current.
 
 ### Community 487 - "Tick 21 — 2026-08-22 — the candidate pool was quadratic in a curriculum ceiling"
-Cohesion: 0.50
-Nodes (4): 2026-08-20 (tick 7) — The harness now runs its own tests, Proved, not assumed, What shipped, Why
+Cohesion: 0.20
+Nodes (9): Content Rules (student-facing text, DNA files, generators), Definition of Done (memorize this), Engineering Protocols, File Management, If you are a judge (reviewer or attester), Mission, Reporting Style, Terminology (+1 more)
 
 ### Community 488 - "2026-08-21 (tick 17) — §2B was guarding one direction only"
 Cohesion: 0.40
 Nodes (5): 2026-08-21 (tick 17) — §2B was guarding one direction only, Fixed and proved, The 33 single-formatter nodes, surveyed, The gap I shipped, Why I did not broaden them this tick
+
+### Community 489 - "TestStagePhaseMatchesManifest"
+Cohesion: 0.33
+Nodes (5): get_interest_emoji(), Return the declared learner-visible emoji for a supported interest.      Unlike, test_emoji_pictorial_uses_the_requested_theme_emoji(), test_interest_emoji_is_grade_gated_and_has_no_silent_fallback(), test_theme_survives_a_formatter_that_rebuilds_the_question()
 
 ### Community 490 - "2026-09-24 — GPT §5 Luna one-node dispatch filed; queue now 149 v1 reviews (`codex-h06-s5-luna-campaign-2026-09-24`)"
 Cohesion: 0.40
@@ -2324,7 +2326,7 @@ Nodes (4): Exemptions are keyed to the path relative to the artifact directory, 
 
 ### Community 499 - "2026-08-20 — §5 worker death: a silent unbounded wait in the last gate"
 Cohesion: 0.50
-Nodes (4): 2026-08-13 — The G1 measure items: a visual for the task, and a size model for the units, A regression I introduced and caught by measuring, Defect 1 — the dataless distance item, Defect 2 — object and unit drawn independently
+Nodes (4): chronological_sort_key(), rebuild_knowledge_graph.py  Regenerates data/knowledge_graph_g1_3.json from data, Return a sort key that respects grade → quarter → branch → index ordering., rebuild()
 
 ### Community 500 - "2026-09-22 — REVIEW OF THE CLOSEOUT BATCH, and the two copies it could not have found"
 Cohesion: 0.40
@@ -2339,40 +2341,60 @@ Cohesion: 0.50
 Nodes (4): 2026-08-20 (tick 8) — A dispatch-only tick: coverage 52 → 127, Content defects found unasked, The dominant shape of the failures, Why this tick was dispatches only
 
 ### Community 511 - "2026-09-30 — PHASE E W1 checkpoint: 10 stale reviews refreshed on GPT-5.6 Luna medium"
+Cohesion: 0.80
+Nodes (4): _current(), _rendered(), test_corrupt_rendered_visual_is_stale(), test_missing_rendered_visual_is_unadjudicable()
+
+### Community 512 - "test_generic_formatter_does_not_mask_a_specific_one"
+Cohesion: 0.40
+Nodes (5): 2026-08-13 — perimeter: an impossible triangle, and two shapes that never appeared, A false alarm of my own, corrected, Defect 1 — the DNA emitted triangles that cannot exist, Defect 2 — a silent default made two of three named shapes unreachable, Left deliberately, with the reasoning, for the next tick
+
+### Community 513 - "test_unattested_capability_is_a_failure_not_a_skip"
 Cohesion: 0.50
-Nodes (4): 2026-09-30 — PHASE E W1 checkpoint: 10 stale reviews refreshed on GPT-5.6 Luna medium, Baseline and measured checkpoint, Claims checked against live renders, Dispatches, model identity, and audit
+Nodes (4): 2026-08-20 — §5 worker death: a silent unbounded wait in the last gate, Proved by killing a worker mid-run, The guard, Two related findings recorded while diagnosing
 
 ### Community 514 - "_require_fresh_sample"
-Cohesion: 0.19
-Nodes (16): _clear_marker(), _install_kill_safety(), main(), _pid_is_live(), _plant_silent_substitution(), Mutation harness — verify the verifier (pgen_hardening.md Phase 4).  The validat, Disable BOTH redundant gates that refuse an unsupported variant/formatter pair., Assert a fixture sample still renders what its record says, and return the rende (+8 more)
+Cohesion: 0.17
+Nodes (18): _clear_marker(), _install_kill_safety(), main(), _pid_is_live(), _plant_silent_substitution(), Mutation harness — verify the verifier (pgen_hardening.md Phase 4).  The validat, Disable BOTH redundant gates that refuse an unsupported variant/formatter pair., Assert a fixture sample still renders what its record says, and return the rende (+10 more)
+
+### Community 515 - "test_attestation_verdict_must_be_binary"
+Cohesion: 0.50
+Nodes (4): 2026-08-20 (tick 6) — There is no pytest deadlock, and three tests I broke in tick 3, New finding, quantified: the node formatter list advertises what the orchestrator refuses, The "deadlock" was a misdiagnosis, carried for five ticks, Three tests I broke in tick 3, invisible because run_all does not run pytest
 
 ### Community 516 - "test_an_open_row_may_not_keep_a_closing_revision"
 Cohesion: 0.40
 Nodes (5): 2026-08-21 (tick 12) — An array cannot depict a zero factor, A wrong first attempt, and why the second is better, One remaining §1G finding, newly diagnosed, The defect was a false declaration, not code, What remains, and it is informative rather than broken
+
+### Community 517 - "test_invention_is_caught_by_provenance"
+Cohesion: 0.50
+Nodes (4): 2026-08-28 — D0 (§6H) and the first D1 blind re-review batch, §6H — Attester identity and plurality (the blocker before any Attester campaign), Carried forward, D1 batch 1 — three nodes re-reviewed blind
+
+### Community 518 - "test_omission_survives_provenance_but_not_coverage"
+Cohesion: 0.50
+Nodes (4): 2026-09-22 — REVIEW OF THE CLOSEOUT BATCH, and the two copies it could not have found, Chain re-run after the review's two corrections — executed, nothing else running, What it missed, and why the fault is in the PROMPT, not the agent, What the closeout got right, verified by execution rather than by reading its report
 
 ### Community 519 - "test_an_artifact_no_row_claims_is_caught"
 Cohesion: 0.18
 Nodes (15): input_digest(), One digest over the input manifest. Recomputed on every read; never cached., build_corpus(), main(), Any, Path, Build and execute the browserless frontend render evidence (§12).  The suite der, A student-path render whose formatter the lc serves but does not advertise. (+7 more)
 
 ## Knowledge Gaps
-- **2483 isolated node(s):** `graphify`, `PackageDescription`, `Foundation`, `PathKit`, `graphify-mcp` (+2478 more)
+- **2485 isolated node(s):** `graphify`, `PackageDescription`, `Foundation`, `PathKit`, `graphify-mcp` (+2480 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **79 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **66 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `get_all_node_ids()` connect `fmt_fraction_shade.py` to `2026-08-13 — length_measurement: the largest FAIL cluster in the tree`, `_plant_template_attestation`, `Community 6`, `test_an_artifact_no_row_claims_is_caught`, `.axis_level_index`, `Community 16`, `test_regrouping_feasibility.py`, `test_shared_bounds_list_is_not_a_provider`, `Community 24`, `2026-08-13 — The G1 measure items: a visual for the task, and a size model for the units`, `get_node_capabilities`, `Community 39`, `Tick 22 — 2026-08-22 — the range fix lands, and a third zero-factor path`, `models.py`, `fmt_numeric_input.py`, `Native SQL Examples`, `Community 59`, `Community 60`, `Community 71`, `_combined_interests`, `Community 75`, `Section 5: Grader-contract round-trip`, `Community 86`, `mass_capacity.py`, `fmt_numeric_input.py`, `Community 99`, `test_unattested_capability_is_a_failure_not_a_skip`, `Community 101`, `socratic_chat_exchange`, `RedisDict`, `validate_compat.py`, `Community 118`, `Community 125`?**
-  _High betweenness centrality (0.044) - this node is a cross-community bridge._
-- **Why does `get_node_info()` connect `Community 71` to `test_unattested_capability_is_a_failure_not_a_skip`, `Community 1`, `Community 6`, `.axis_level_index`, `Community 16`, `Community 17`, `Community 18`, `run_all.py`, `Community 24`, `2026-08-13 — The G1 measure items: a visual for the task, and a size model for the units`, `Community 39`, `fmt_fraction_shade.py`, `Tick 22 — 2026-08-22 — the range fix lands, and a third zero-factor path`, `2026-08-14 — "2-digit by 1-digit" bounds two operands, and only one had a key`, `1. Local Prototyping: Data Seeding`, `Native SQL Examples`, `Community 79`, `Community 99`, `CompetencyConfiguration`, `Community 101`, `test_unattested_capability_is_a_failure_not_a_skip`, `health`, `generate_params`, `TestDifficultyIsARangeNotTwoPoints`, `Community 118`?**
-  _High betweenness centrality (0.029) - this node is a cross-community bridge._
-- **Why does `FormattedProblem` connect `Community 90` to `Community 4`, `_get_available_formats`, `_plant_template_attestation`, `Community 12`, `Community 13`, `test_attestation_without_samples_cannot_be_checked_and_fails`, `2026-08-13 — The G1 measure items: a visual for the task, and a size model for the units`, `socratic_chat_exchange`, `fmt_fraction_shade.py`, `Community 50`, `2026-08-14 — "2-digit by 1-digit" bounds two operands, and only one had a key`, `shapes_2d.py`, `Community 87`, `Community 92`, `CompetencyConfiguration`, `Any`, `_combined_interests`, `generate_params`, `TestDifficultyIsARangeNotTwoPoints`, `_plant_attester_without_evidence`?**
-  _High betweenness centrality (0.027) - this node is a cross-community bridge._
+- **Why does `get_all_node_ids()` connect `fmt_fraction_shade.py` to `Community 1`, `2026-08-13 — length_measurement: the largest FAIL cluster in the tree`, `_plant_template_attestation`, `Community 6`, `test_an_artifact_no_row_claims_is_caught`, `.axis_level_index`, `Community 16`, `Community 24`, `2026-08-13 — The G1 measure items: a visual for the task, and a size model for the units`, `get_node_capabilities`, `Community 39`, `Tick 22 — 2026-08-22 — the range fix lands, and a third zero-factor path`, `models.py`, `fmt_numeric_input.py`, `socratic_chat_exchange`, `Native SQL Examples`, `Community 59`, `Community 60`, `Community 71`, `_combined_interests`, `Community 75`, `Section 5: Grader-contract round-trip`, `Community 86`, `mass_capacity.py`, `fmt_numeric_input.py`, `Community 99`, `test_unattested_capability_is_a_failure_not_a_skip`, `Community 101`, `socratic_chat_exchange`, `RedisDict`, `validate_compat.py`, `Community 118`, `_profile_echo_keys`, `Community 125`?**
+  _High betweenness centrality (0.043) - this node is a cross-community bridge._
+- **Why does `get_node_info()` connect `Community 99` to `Community 1`, `Community 131`, `_get_available_formats`, `Community 6`, `.axis_level_index`, `H-04 executor and H-05 scale-safety partial implementation (2026-09-14)`, `Community 17`, `Community 16`, `test_attestation_without_samples_cannot_be_checked_and_fails`, `run_all.py`, `Community 24`, `2026-08-13 — The G1 measure items: a visual for the task, and a size model for the units`, `Community 39`, `fmt_fraction_shade.py`, `Tick 22 — 2026-08-22 — the range fix lands, and a third zero-factor path`, `2026-08-14 — "2-digit by 1-digit" bounds two operands, and only one had a key`, `1. Local Prototyping: Data Seeding`, `Native SQL Examples`, `Community 71`, `Community 79`, `test_unattested_capability_is_a_failure_not_a_skip`, `Community 101`, `generate_params`, `Community 118`?**
+  _High betweenness centrality (0.032) - this node is a cross-community bridge._
+- **Why does `FormattedProblem` connect `Community 90` to `Community 131`, `CompetencyConfiguration`, `Community 4`, `_plant_template_attestation`, `Community 12`, `fmt_mcq.py`, `Community 13`, `fmt_fraction_shade.py`, `Community 50`, `Community 51`, `test_attestation_without_samples_cannot_be_checked_and_fails`, `2026-08-14 — "2-digit by 1-digit" bounds two operands, and only one had a key`, `test_attester_packet_stratification.py`, `shapes_2d.py`, `Community 87`, `2026-08-13 — The G1 measure items: a visual for the task, and a size model for the units`, `_plant_attester_without_evidence`, `Community 92`?**
+  _High betweenness centrality (0.028) - this node is a cross-community bridge._
 - **Are the 14 inferred relationships involving `S` (e.g. with `DimensionSpec` and `DNA`) actually correct?**
   _`S` has 14 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 3 inferred relationships involving `E` (e.g. with `build_item()` and `check_slot()`) actually correct?**
   _`E` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `graphify`, `PackageDescription`, `Foundation` to the rest of the system?**
-  _4023 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _4033 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Community 0` be split into smaller, more focused modules?**
   _Cohesion score 0.12043010752688173 - nodes in this community are weakly interconnected._

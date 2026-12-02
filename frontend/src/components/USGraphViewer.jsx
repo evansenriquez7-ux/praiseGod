@@ -50,7 +50,7 @@ const NODE_W = 280;
 const NODE_H = 166;
 
 const ASPECT_META = {
-  'conceptual understanding': {
+  'Conceptual Understanding': {
     short: 'Conceptual',
     label: 'Conceptual Understanding',
     color: '#818cf8',
@@ -79,6 +79,7 @@ function USGraphNode({ data }) {
   const gradeColor = GRADE_COLORS[data.grade] || '#64748b';
   const aspects = Array.isArray(data.aspects) ? data.aspects : [];
   const isModeling = Boolean(data.modeling);
+  const isPlus = Boolean(data.is_plus);
   const isSubStandard = data.level === 'Sub-standard';
 
   let borderColor = hasMatatag ? 'rgba(16, 185, 129, 0.8)' : 'rgba(148, 163, 184, 0.35)';
@@ -171,8 +172,8 @@ function USGraphNode({ data }) {
           {data.description}
         </div>
 
-        {/* Compact Rigor / Modeling / Sub-standard Pills */}
-        {(aspects.length > 0 || isModeling || isSubStandard) && (
+        {/* Compact Rigor / Modeling / Plus / Sub-standard Pills */}
+        {(aspects.length > 0 || isModeling || isPlus || isSubStandard) && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>
             {aspects.map((asp) => {
               const meta = ASPECT_META[asp];
@@ -209,6 +210,23 @@ function USGraphNode({ data }) {
                 }}
               >
                 Modeling ★
+              </span>
+            )}
+            {isPlus && (
+              <span
+                title="CCSSM (+) STEM Extension Standard"
+                style={{
+                  fontSize: 9,
+                  fontWeight: 700,
+                  padding: '1px 5px',
+                  borderRadius: 4,
+                  background: 'rgba(251, 146, 60, 0.16)',
+                  color: '#fb923c',
+                  border: '1px solid rgba(251, 146, 60, 0.45)',
+                  lineHeight: 1.3,
+                }}
+              >
+                (+) STEM
               </span>
             )}
             {isSubStandard && (
@@ -368,15 +386,79 @@ function layoutPureDagreTB(rawNodes, rawEdges) {
   return positioned;
 }
 
-function collectReachable(startId, adjMap) {
+/**
+ * Leak-free upstream traversal (part_of-aware):
+ * - A sub-standard inherits ONLY direct prerequisites of its parent (NEVER siblings' prerequisites).
+ * - A parent standard rolls up its direct prerequisites AND its sub-standards' prerequisites.
+ */
+function collectUpstream(startId, adjacency) {
+  const { incoming, partOfParent, partOfChildren } = adjacency;
   const visited = new Set();
-  const stack = [...(adjMap[startId] || [])];
+  const stack = [];
+  const enqueue = (id, viaChild) => {
+    if (id !== startId && !visited.has(id)) {
+      visited.add(id);
+      stack.push({ id, viaChild });
+    }
+  };
+
+  for (const src of incoming[startId] || []) enqueue(src, false);
+  const startParent = partOfParent[startId];
+  if (startParent) {
+    for (const src of incoming[startParent] || []) enqueue(src, false);
+  } else {
+    for (const childId of partOfChildren[startId] || []) enqueue(childId, true);
+  }
+
+  while (stack.length > 0) {
+    const { id: curr, viaChild } = stack.pop();
+    for (const src of incoming[curr] || []) enqueue(src, false);
+    const parentId = partOfParent[curr];
+    if (parentId) {
+      for (const src of incoming[parentId] || []) enqueue(src, false);
+    } else if (!viaChild) {
+      for (const childId of partOfChildren[curr] || []) enqueue(childId, true);
+    }
+  }
+  return visited;
+}
+
+/**
+ * Full downstream traversal (part_of-aware):
+ * - A sub-standard reaches its own outgoing targets AND its parent's outgoing targets.
+ * - A parent standard reaches its own outgoing targets AND its sub-standards' external targets.
+ */
+function collectDownstream(startId, adjacency) {
+  const { outgoing, partOfParent, partOfChildren } = adjacency;
+  const visited = new Set();
+  const stack = [];
+  const enqueue = (id) => {
+    if (id !== startId && !visited.has(id)) {
+      visited.add(id);
+      stack.push(id);
+    }
+  };
+
+  for (const tgt of outgoing[startId] || []) enqueue(tgt);
+  const startParent = partOfParent[startId];
+  if (startParent) {
+    for (const tgt of outgoing[startParent] || []) enqueue(tgt);
+  } else {
+    for (const childId of partOfChildren[startId] || []) {
+      for (const tgt of outgoing[childId] || []) enqueue(tgt);
+    }
+  }
+
   while (stack.length > 0) {
     const curr = stack.pop();
-    if (visited.has(curr)) continue;
-    visited.add(curr);
-    for (const next of adjMap[curr] || []) {
-      if (!visited.has(next)) stack.push(next);
+    for (const tgt of outgoing[curr] || []) enqueue(tgt);
+    const parentId = partOfParent[curr];
+    if (parentId) {
+      for (const tgt of outgoing[parentId] || []) enqueue(tgt);
+    } else {
+      for (const childId of partOfChildren[curr] || []) {
+        for (const tgt of outgoing[childId] || []) enqueue(tgt);
+      }
     }
   }
   return visited;
@@ -392,9 +474,10 @@ export default function USGraphViewer() {
   const [singleGrade, setSingleGrade] = useState('');
   const [domainFilter, setDomainFilter] = useState('ALL');
   const [matchFilter, setMatchFilter] = useState('ALL'); // ALL | MATCHED | UNMATCHED
-  const [aspectFilter, setAspectFilter] = useState('ALL'); // ALL | conceptual understanding | Procedural Skill and Fluency | Application | MODELING | UNTAGGED
+  const [aspectFilter, setAspectFilter] = useState('ALL'); // ALL | Conceptual Understanding | Procedural Skill and Fluency | Application | MODELING | UNTAGGED
   const [searchQuery, setSearchQuery] = useState('');
   const [showPrereqs, setShowPrereqs] = useState(true);
+  const [showTransitive, setShowTransitive] = useState(false);
   const [showPartOf, setShowPartOf] = useState(true);
   const [showRelated, setShowRelated] = useState(false);
 
@@ -432,17 +515,15 @@ export default function USGraphViewer() {
     return m;
   }, [graphData]);
 
-  // Adjacency for upstream/downstream traversal across the FULL graph (part_of-aware)
+  // Adjacency for leak-free upstream/downstream traversal across the FULL graph (part_of-aware)
   const adjacency = useMemo(() => {
     const incoming = {};
     const outgoing = {};
-    const effectiveIncoming = {};
-    const effectiveOutgoing = {};
     const partOfParent = {};
     const partOfChildren = {};
     const related = {};
     if (!graphData) {
-      return { incoming, outgoing, effectiveIncoming, effectiveOutgoing, partOfParent, partOfChildren, related };
+      return { incoming, outgoing, partOfParent, partOfChildren, related };
     }
     const pushUnique = (map, k, v) => {
       const list = (map[k] ||= []);
@@ -452,35 +533,15 @@ export default function USGraphViewer() {
       if (e.relation === 'builds_towards') {
         pushUnique(outgoing, e.source, e.target);
         pushUnique(incoming, e.target, e.source);
-        pushUnique(effectiveOutgoing, e.source, e.target);
-        pushUnique(effectiveIncoming, e.target, e.source);
       } else if (e.relation === 'part_of') {
         // e.source is Sub-standard, e.target is Parent standard
         partOfParent[e.source] = e.target;
         pushUnique(partOfChildren, e.target, e.source);
-        // Visual & logical hierarchy: Parent sits above Sub-standard
-        pushUnique(effectiveIncoming, e.source, e.target);
-        pushUnique(effectiveOutgoing, e.target, e.source);
       } else if (e.relation === 'relates_to') {
         pushUnique(related, e.source, e.target);
       }
     }
-    // For parent standards with 0 direct incoming builds_towards whose sub-standards carry
-    // external prerequisites (18 standards like 3.MD.C.7), propagate external upstream links.
-    for (const [parentId, children] of Object.entries(partOfChildren)) {
-      if ((incoming[parentId] || []).length === 0) {
-        const childSet = new Set(children);
-        for (const childId of children) {
-          for (const src of incoming[childId] || []) {
-            if (!childSet.has(src) && src !== parentId) {
-              pushUnique(effectiveIncoming, parentId, src);
-              pushUnique(effectiveOutgoing, src, parentId);
-            }
-          }
-        }
-      }
-    }
-    return { incoming, outgoing, effectiveIncoming, effectiveOutgoing, partOfParent, partOfChildren, related };
+    return { incoming, outgoing, partOfParent, partOfChildren, related };
   }, [graphData]);
 
   const availableDomains = useMemo(() => {
@@ -533,14 +594,15 @@ export default function USGraphViewer() {
 
     const visibleIds = new Set(filtered.map((n) => n.id));
 
-    // Full transitive ancestor & descendant path highlighting when a node is selected (part_of-aware)
-    const upstreamSet = selectedNodeId ? collectReachable(selectedNodeId, adjacency.effectiveIncoming) : new Set();
-    const downstreamSet = selectedNodeId ? collectReachable(selectedNodeId, adjacency.effectiveOutgoing) : new Set();
+    // Full transitive ancestor & descendant path highlighting when a node is selected (leak-free part_of-aware)
+    const upstreamSet = selectedNodeId ? collectUpstream(selectedNodeId, adjacency) : new Set();
+    const downstreamSet = selectedNodeId ? collectDownstream(selectedNodeId, adjacency) : new Set();
 
     const rawEdges = [];
     for (const e of graphData.edges) {
       if (!visibleIds.has(e.source) || !visibleIds.has(e.target)) continue;
       if (e.relation === 'builds_towards' && !showPrereqs) continue;
+      if (e.relation === 'builds_towards' && e.is_transitive && !showTransitive) continue;
       if (e.relation === 'part_of' && !showPartOf) continue;
       if (e.relation === 'relates_to' && !showRelated) continue;
 
@@ -671,6 +733,7 @@ export default function USGraphViewer() {
     aspectFilter,
     searchQuery,
     showPrereqs,
+    showTransitive,
     showPartOf,
     showRelated,
     selectedNodeId,
@@ -864,7 +927,7 @@ export default function USGraphViewer() {
             style={{ padding: '7px 10px', fontSize: 12.5, width: 'auto' }}
           >
             <option value="ALL">Rigor: All</option>
-            <option value="conceptual understanding">Rigor: Conceptual</option>
+            <option value="Conceptual Understanding">Rigor: Conceptual</option>
             <option value="Procedural Skill and Fluency">Rigor: Fluency</option>
             <option value="Application">Rigor: Application</option>
             <option value="MODELING">Rigor: Modeling ★</option>
@@ -875,6 +938,13 @@ export default function USGraphViewer() {
           <label style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#cbd5e1', cursor: 'pointer' }}>
             <input type="checkbox" checked={showPrereqs} onChange={(e) => setShowPrereqs(e.target.checked)} />
             <span style={{ color: '#a78bfa' }}>Prerequisites</span>
+          </label>
+          <label
+            title="Show transitively redundant shortcut edges in addition to Hasse cover edges"
+            style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#cbd5e1', cursor: 'pointer' }}
+          >
+            <input type="checkbox" checked={showTransitive} onChange={(e) => setShowTransitive(e.target.checked)} />
+            <span style={{ color: '#c4b5fd' }}>Shortcuts</span>
           </label>
           <label style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#cbd5e1', cursor: 'pointer' }}>
             <input type="checkbox" checked={showPartOf} onChange={(e) => setShowPartOf(e.target.checked)} />
@@ -1314,6 +1384,43 @@ export default function USGraphViewer() {
                   ))
                 )}
               </div>
+
+              {/* Inherited Downstream via part_of */}
+              {selectedNode.inherited_dependents?.length > 0 && (
+                <div style={{ marginTop: 10 }}>
+                  <div
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                      color: '#67e8f9',
+                      letterSpacing: '0.05em',
+                      marginBottom: 5,
+                    }}
+                  >
+                    INHERITED DOWNSTREAM VIA part_of ({selectedNode.inherited_dependents.length})
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {selectedNode.inherited_dependents.map((tid) => (
+                      <button
+                        key={tid}
+                        onClick={() => jumpToNode(tid)}
+                        style={{
+                          fontFamily: 'monospace',
+                          fontSize: 11.5,
+                          padding: '3px 8px',
+                          borderRadius: 6,
+                          background: 'rgba(6, 182, 212, 0.1)',
+                          border: '1px dashed rgba(34, 211, 238, 0.5)',
+                          color: '#a5f3fc',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {tid}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Collapsible Learning Commons Atomic Components */}

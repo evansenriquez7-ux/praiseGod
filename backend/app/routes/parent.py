@@ -548,8 +548,9 @@ def _load_us_graph_payload() -> Dict[str, Any]:
     kg_nodes = kg_data.get("nodes", {})
     kg_edges = kg_data.get("edges", [])
 
-    # Precompute builds_towards and part_of adjacency for deterministic prerequisite inheritance & roll-up
+    # Precompute builds_towards and part_of adjacency for deterministic prerequisite & dependent inheritance
     bt_in: Dict[str, List[str]] = {}
+    bt_out: Dict[str, List[str]] = {}
     part_of_parent: Dict[str, str] = {}
     part_of_children: Dict[str, List[str]] = {}
     for edge in kg_edges:
@@ -558,6 +559,7 @@ def _load_us_graph_payload() -> Dict[str, Any]:
         tgt = edge.get("target")
         if rel == "builds_towards":
             bt_in.setdefault(tgt, []).append(src)
+            bt_out.setdefault(src, []).append(tgt)
         elif rel == "part_of":
             part_of_parent[src] = tgt
             part_of_children.setdefault(tgt, []).append(src)
@@ -571,23 +573,38 @@ def _load_us_graph_payload() -> Dict[str, Any]:
         parent_std = part_of_parent.get(us_id)
         sub_stds = sorted(part_of_children.get(us_id, []))
         direct_prereqs = sorted(set(bt_in.get(us_id, [])))
+        direct_dependents = sorted(set(bt_out.get(us_id, [])))
 
         if parent_std:
-            # Sub-standards inherit external prerequisites attached to their parent standard
+            # Sub-standards inherit ONLY direct prerequisites/dependents attached to their parent (never siblings)
             inherited_prereqs = sorted(set(bt_in.get(parent_std, [])) - set(direct_prereqs))
-        elif sub_stds and not direct_prereqs:
-            # Parent standards whose incoming prerequisites land on sub-standards surface them
+            inherited_dependents = sorted(set(bt_out.get(parent_std, [])) - set(direct_dependents))
+        elif sub_stds:
             sub_set = set(sub_stds)
-            inherited_prereqs = sorted({
-                src
-                for child_id in sub_stds
-                for src in bt_in.get(child_id, [])
-                if src not in sub_set and src != us_id
-            })
+            inherited_prereqs = sorted(
+                {
+                    src
+                    for child_id in sub_stds
+                    for src in bt_in.get(child_id, [])
+                    if src not in sub_set and src != us_id
+                }
+                - set(direct_prereqs)
+            )
+            inherited_dependents = sorted(
+                {
+                    tgt
+                    for child_id in sub_stds
+                    for tgt in bt_out.get(child_id, [])
+                    if tgt not in sub_set and tgt != us_id
+                }
+                - set(direct_dependents)
+            )
         else:
             inherited_prereqs = []
+            inherited_dependents = []
 
         effective_prereqs = sorted(set(direct_prereqs) | set(inherited_prereqs))
+        effective_dependents = sorted(set(direct_dependents) | set(inherited_dependents))
 
         # Deduplicated UUID union of own + part_of sub-standards' Learning Components
         rolled_up_uuids = {lc["id"] for lc in node.get("learning_components", []) if lc.get("id")}
@@ -608,6 +625,7 @@ def _load_us_graph_payload() -> Dict[str, Any]:
             "parent_standard_id": parent_std,
             "sub_standard_ids": sub_stds,
             "cluster_type": node.get("cluster_type", ""),
+            "is_plus": bool(node.get("is_plus", False)),
             "aspects": node.get("aspects", []),
             "modeling": bool(node.get("modeling", False)),
             "description": node.get("description", ""),
@@ -618,6 +636,9 @@ def _load_us_graph_payload() -> Dict[str, Any]:
             "direct_prerequisites": direct_prereqs,
             "inherited_prerequisites": inherited_prereqs,
             "effective_prerequisites": effective_prereqs,
+            "direct_dependents": direct_dependents,
+            "inherited_dependents": inherited_dependents,
+            "effective_dependents": effective_dependents,
             "matatag_matches": matches,
         })
 
@@ -627,8 +648,12 @@ def _load_us_graph_payload() -> Dict[str, Any]:
             "matched_us_nodes": sum(1 for n in nodes_out if n["matatag_matches"]),
             "total_matatag_links": sum(len(n["matatag_matches"]) for n in nodes_out),
             "total_edges": len(kg_edges),
+            "hasse_edges": sum(
+                1 for e in kg_edges if e.get("relation") == "builds_towards" and not e.get("is_transitive")
+            ),
             "aspects_tagged_nodes": sum(1 for n in nodes_out if n["aspects"]),
             "modeling_nodes": sum(1 for n in nodes_out if n["modeling"]),
+            "is_plus_nodes": sum(1 for n in nodes_out if n["is_plus"]),
             "part_of_substandards": len(part_of_parent),
         },
         "nodes": nodes_out,
