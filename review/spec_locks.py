@@ -1,28 +1,45 @@
-"""Canonical effective-closure lock hashing & verification for Stage A DNA specs.
+"""Canonical effective-closure lock hashing & verification for Phase 1 DNA specs.
 
 Shared single source of truth used by both `review/verify_plan.py` and
 `review/build_visualizer.py`.
 
-When a DNA is marked APPROVED in `review/review_ledger.json`, we lock its full
-effective closure across six named buckets:
+Stage A (Math Core: DNA, CV, DD) and Stage B (Formatters & Delivery) are locked
+**independently** in `review/review_ledger.json` (`ledger["stage_a"]` and
+`ledger["stage_b"]`) so Stage B formatter/delivery changes never trip Stage A
+math-core locks, while any accidental Stage A math-core edit during Stage B trips
+Stage A locks immediately.
+
+Stage A 6-bucket effective closure:
   1. `dd`                — difficulty_axes, stage_param_bounds, number_difficulty_policy,
                            accepted_bound_keys, bound_key_contracts
   2. `cv`                — variants, variant_gates, variant_applicability,
-                           variant_exhibit_contract, formatter_variant_support,
-                           scope_members
-  3. `forms_and_slices`  — symbolic_forms, operand_roles, slices (including lc_slices)
-  4. `dna_other`         — remaining fields of roots[i] (excluding derived `rank`)
-  5. `referenced_shared` — ONLY the shared top-level registry entries referenced by this DNA
-                           (its formatters, backing engines, answer contracts, canonical
-                           answer forms, canonical bound keys, stage/term vocab & language
-                           gates, and LC-scoped errata/widget/proof/fluency entries)
-  6. `global_policy`     — schema-wide invariants (stage_order, stage_tier,
-                           stage_b_delivery_rules, dag_gating, non_ccssm_banned_math_terms,
+                           variant_exhibit_contract, scope_members
+  3. `forms_and_slices`  — symbolic_forms, operand_roles, and slices projected to
+                           Stage A math-core fields (excluding Stage B route/medium fields)
+  4. `dna_other`         — remaining Stage A fields of roots[i] (excluding derived `rank`
+                           and Stage B formatter/delivery fields)
+  5. `referenced_shared` — ONLY the Stage A shared top-level registry entries referenced
+                           by this DNA (answer contracts, canonical answer forms, canonical
+                           bound keys, stage/term vocab & language gates, and LC-scoped
+                           errata/retired/proof/fluency entries)
+  6. `global_policy`     — Stage A schema-wide invariants (stage_order, stage_tier,
+                           dag_gating, non_ccssm_banned_math_terms,
                            glyph_normalization_rules, measurement_unit_policy, schema_version)
 
+Stage B 4-bucket effective closure:
+  1. `formatter_bindings`   — compatible_formatters, formatter_delivery_modes,
+                              formatter_stage_gates, formatter_variant_support,
+                              stage_b_delivery_modes
+  2. `slice_routes`         — per-slice (node_id, stage_key) + allowed_textual_routes,
+                              allowed_visual_routes, required_visual_families,
+                              optional_visual_families, medium_clause
+  3. `referenced_formatters`— ONLY the formatters, backing engines, and
+                              tech_assisted_lc_widgets referenced by this DNA
+  4. `stage_b_policy`       — stage_b_delivery_rules, stage_b_pending_route_decisions
+
 Adding brand-new shared entries for an unapproved DNA does NOT alter an approved DNA's
-`referenced_shared` hash; modifying or removing an entry that an approved DNA depends on
-DOES trip the lock and fails `verify_plan.py` loudly until the owner reviews and re-locks.
+lock hash; modifying or removing an entry that an approved DNA depends on DOES trip the
+lock and fails `verify_plan.py` loudly until the owner reviews and re-locks.
 """
 
 from __future__ import annotations
@@ -56,7 +73,6 @@ CV_ROOT_KEYS = (
     "variant_gates",
     "variant_applicability",
     "variant_exhibit_contract",
-    "formatter_variant_support",
     "scope_members",
 )
 
@@ -70,15 +86,49 @@ GLOBAL_POLICY_KEYS = (
     "schema_version",
     "stage_order",
     "stage_tier",
-    "stage_b_delivery_rules",
     "dag_gating",
     "non_ccssm_banned_math_terms",
     "glyph_normalization_rules",
     "measurement_unit_policy",
+    "canonical_decomp_modes",
 )
 
+STAGE_B_LOCK_BUCKETS = (
+    "formatter_bindings",
+    "slice_routes",
+    "referenced_formatters",
+    "stage_b_policy",
+)
+
+STAGE_B_ROOT_KEYS = (
+    "compatible_formatters",
+    "formatter_delivery_modes",
+    "formatter_stage_gates",
+    "formatter_variant_support",
+    "stage_b_delivery_modes",
+)
+
+STAGE_B_SLICE_KEYS = (
+    "allowed_textual_routes",
+    "allowed_visual_routes",
+    "required_visual_families",
+    "optional_visual_families",
+    "medium_clause",
+)
+
+STAGE_B_POLICY_KEYS = (
+    "stage_b_delivery_rules",
+    "stage_b_pending_route_decisions",
+)
+
+_STAGE_B_SLICE_KEY_SET: Set[str] = set(STAGE_B_SLICE_KEYS)
+
 _CATEGORIZED_ROOT_KEYS: Set[str] = (
-    set(DD_ROOT_KEYS) | set(CV_ROOT_KEYS) | set(FORMS_AND_SLICES_KEYS) | {"rank"}
+    set(DD_ROOT_KEYS)
+    | set(CV_ROOT_KEYS)
+    | set(FORMS_AND_SLICES_KEYS)
+    | set(STAGE_B_ROOT_KEYS)
+    | {"rank"}
 )
 
 
@@ -88,7 +138,7 @@ def _canonical_sha256(obj: Any) -> str:
 
 
 def _extract_referenced_shared(plan: dict, root: dict) -> dict:
-    """Extract only the shared top-level definitions referenced by `root`."""
+    """Extract only the Stage A shared top-level definitions referenced by `root`."""
     root_name = root["root_name"]
     stages: Set[str] = set(root.get("stages", []))
     node_ids: Set[str] = {sl["node_id"] for sl in root.get("slices", [])}
@@ -96,30 +146,7 @@ def _extract_referenced_shared(plan: dict, root: dict) -> dict:
         u for sl in root.get("slices", []) for u in sl.get("lc_uuids", [])
     }
 
-    # 1. Referenced formatters & their backing engines
-    fmt_names: Set[str] = set(root.get("compatible_formatters", []))
-    for sl in root.get("slices", []):
-        for key in (
-            "allowed_textual_routes",
-            "allowed_visual_routes",
-            "required_visual_families",
-            "optional_visual_families",
-        ):
-            for val in sl.get(key, []) or []:
-                if isinstance(val, str):
-                    fmt_names.add(val)
-
-    formatters = sorted(
-        (f for f in plan.get("formatters", []) if f.get("name") in fmt_names),
-        key=lambda f: f["name"],
-    )
-    engine_names: Set[str] = {f["engine"] for f in formatters if f.get("engine")}
-    engines = sorted(
-        (e for e in plan.get("engines", []) if e.get("name") in engine_names),
-        key=lambda e: e["name"],
-    )
-
-    # 2. Referenced answer contracts & canonical answer forms
+    # 1. Referenced answer contracts & canonical answer forms
     ac_ids: Set[str] = set(root.get("answer_contracts", []))
     answer_contracts = sorted(
         (ac for ac in plan.get("answer_contracts", []) if ac.get("id") in ac_ids),
@@ -133,7 +160,7 @@ def _extract_referenced_shared(plan: dict, root: dict) -> dict:
     all_caf = plan.get("canonical_answer_forms", {})
     canonical_answer_forms = {k: all_caf[k] for k in sorted(caf_ids) if k in all_caf}
 
-    # 3. Referenced canonical bound keys
+    # 2. Referenced canonical bound keys
     bk_names: Set[str] = set(root.get("accepted_bound_keys", []))
     all_cbk = plan.get("canonical_bound_keys", {})
     for sl in root.get("slices", []):
@@ -148,7 +175,7 @@ def _extract_referenced_shared(plan: dict, root: dict) -> dict:
                         bk_names.add(k)
     canonical_bound_keys = {k: all_cbk[k] for k in sorted(bk_names) if k in all_cbk}
 
-    # 4. Vocab & English language gates relevant to this root's terms and stages
+    # 3. Vocab & English language gates relevant to this root's terms and stages
     vocab_terms: Set[str] = set()
     raw_terms: Set[str] = set()
     for item in root.get("vocab_gated_terms", []):
@@ -174,10 +201,11 @@ def _extract_referenced_shared(plan: dict, root: dict) -> dict:
         "bands": relevant_bands,
         "token_whitelist_rule": elg.get("token_whitelist_rule"),
         "not_yet_known_rule": elg.get("not_yet_known_rule"),
+        "phase2_vocab_policy": elg.get("phase2_vocab_policy"),
         "global_tts_policy": elg.get("global_tts_policy"),
     }
 
-    # 5. LC / standard-scoped registries affecting this root
+    # 4. Stage A LC / standard-scoped registries affecting this root
     lc_errata = [
         o for o in plan.get("lc_errata_overrides", [])
         if o.get("standard") in node_ids or o.get("lc_uuid") in lc_uuids
@@ -185,12 +213,6 @@ def _extract_referenced_shared(plan: dict, root: dict) -> dict:
     retired_lcs = [
         r for r in plan.get("retired_lcs", [])
         if r.get("standard") in node_ids or r.get("lc_uuid") in lc_uuids
-    ]
-    tech_widgets = [
-        w for w in plan.get("tech_assisted_lc_widgets", [])
-        if w.get("root_name") == root_name
-        or w.get("standard") in node_ids
-        or w.get("lc_uuid") in lc_uuids
     ]
     proof_registry = [
         pr for pr in plan.get("component_proof_lc_registry", [])
@@ -203,8 +225,6 @@ def _extract_referenced_shared(plan: dict, root: dict) -> dict:
     )
 
     return {
-        "formatters": formatters,
-        "engines": engines,
         "answer_contracts": answer_contracts,
         "canonical_answer_forms": canonical_answer_forms,
         "canonical_bound_keys": canonical_bound_keys,
@@ -213,24 +233,86 @@ def _extract_referenced_shared(plan: dict, root: dict) -> dict:
         "english_language_gates": english_language_gates,
         "lc_errata_overrides": lc_errata,
         "retired_lcs": retired_lcs,
-        "tech_assisted_lc_widgets": tech_widgets,
         "component_proof_lc_registry": proof_registry,
         "fluency_timed_standards": fluency_standards,
     }
 
 
-def extract_dna_closure(plan: dict, root_name: str) -> Dict[str, Any]:
-    """Return the 6-bucket effective closure dict for `root_name`."""
+def _extract_stage_b_referenced(plan: dict, root: dict) -> dict:
+    """Extract only the Stage B shared formatter/engine/widget definitions referenced by `root`."""
+    root_name = root["root_name"]
+    node_ids: Set[str] = {sl["node_id"] for sl in root.get("slices", [])}
+    lc_uuids: Set[str] = {
+        u for sl in root.get("slices", []) for u in sl.get("lc_uuids", [])
+    }
+
+    route_to_fam = {
+        rt: f["name"] for f in plan.get("formatters", []) for rt in f.get("routes", [])
+    }
+    fmt_names: Set[str] = set()
+    for val in root.get("compatible_formatters", []) or []:
+        if isinstance(val, str):
+            fmt_names.add(route_to_fam.get(val, val))
+    for k in (root.get("formatter_stage_gates") or {}).keys():
+        fmt_names.add(route_to_fam.get(k, k))
+    for sl in root.get("slices", []):
+        for key in (
+            "allowed_textual_routes",
+            "allowed_visual_routes",
+            "required_visual_families",
+            "optional_visual_families",
+        ):
+            for val in sl.get(key, []) or []:
+                if isinstance(val, str):
+                    fmt_names.add(route_to_fam.get(val, val))
+
+    formatters = sorted(
+        (f for f in plan.get("formatters", []) if f.get("name") in fmt_names),
+        key=lambda f: f["name"],
+    )
+    engine_names: Set[str] = {f["engine"] for f in formatters if f.get("engine")}
+    engines = sorted(
+        (e for e in plan.get("engines", []) if e.get("name") in engine_names),
+        key=lambda e: e["name"],
+    )
+    tech_widgets = [
+        w for w in plan.get("tech_assisted_lc_widgets", [])
+        if w.get("root_name") == root_name
+        or w.get("standard") in node_ids
+        or w.get("lc_uuid") in lc_uuids
+    ]
+    return {
+        "formatters": formatters,
+        "engines": engines,
+        "tech_assisted_lc_widgets": tech_widgets,
+    }
+
+
+def _find_root(plan: dict, root_name: str) -> dict:
     matches = [r for r in plan.get("roots", []) if r.get("root_name") == root_name]
     if len(matches) != 1:
         raise KeyError(
             f"Expected exactly 1 root named {root_name!r} in plan, found {len(matches)}"
         )
-    root = matches[0]
+    return matches[0]
+
+
+def extract_dna_closure(plan: dict, root_name: str) -> Dict[str, Any]:
+    """Return the Stage A 6-bucket effective closure dict for `root_name`."""
+    root = _find_root(plan, root_name)
+    stage_a_slices = [
+        {k: v for k, v in sl.items() if k not in _STAGE_B_SLICE_KEY_SET}
+        for sl in root.get("slices", [])
+    ]
+    forms_and_slices = {
+        k: (stage_a_slices if k == "slices" else root[k])
+        for k in FORMS_AND_SLICES_KEYS
+        if k in root
+    }
     return {
         "dd": {k: root[k] for k in DD_ROOT_KEYS if k in root},
         "cv": {k: root[k] for k in CV_ROOT_KEYS if k in root},
-        "forms_and_slices": {k: root[k] for k in FORMS_AND_SLICES_KEYS if k in root},
+        "forms_and_slices": forms_and_slices,
         "dna_other": {
             k: v for k, v in root.items() if k not in _CATEGORIZED_ROOT_KEYS
         },
@@ -239,13 +321,62 @@ def extract_dna_closure(plan: dict, root_name: str) -> Dict[str, Any]:
     }
 
 
+def extract_stage_b_closure(plan: dict, root_name: str) -> Dict[str, Any]:
+    """Return the Stage B 4-bucket effective closure dict for `root_name`."""
+    root = _find_root(plan, root_name)
+    slice_routes = [
+        {
+            "node_id": sl["node_id"],
+            "stage_key": sl["stage_key"],
+            **{k: sl[k] for k in STAGE_B_SLICE_KEYS if k in sl},
+        }
+        for sl in root.get("slices", [])
+    ]
+    return {
+        "formatter_bindings": {k: root[k] for k in STAGE_B_ROOT_KEYS if k in root},
+        "slice_routes": slice_routes,
+        "referenced_formatters": _extract_stage_b_referenced(plan, root),
+        "stage_b_policy": {k: plan[k] for k in STAGE_B_POLICY_KEYS if k in plan},
+    }
+
+
 def compute_dna_lock(plan: dict, root_name: str) -> Dict[str, Any]:
-    """Compute canonical SHA-256 hashes for all 6 buckets and the composite closure."""
+    """Compute canonical SHA-256 hashes for all 6 Stage A buckets and composite closure."""
     closure = extract_dna_closure(plan, root_name)
     buckets = {b: _canonical_sha256(closure[b]) for b in LOCK_BUCKETS}
     return {
         "closure_sha256": _canonical_sha256(buckets),
         "buckets": buckets,
+    }
+
+
+def compute_stage_b_lock(plan: dict, root_name: str) -> Dict[str, Any]:
+    """Compute canonical SHA-256 hashes for all 4 Stage B buckets and composite closure."""
+    closure = extract_stage_b_closure(plan, root_name)
+    buckets = {b: _canonical_sha256(closure[b]) for b in STAGE_B_LOCK_BUCKETS}
+    return {
+        "closure_sha256": _canonical_sha256(buckets),
+        "buckets": buckets,
+    }
+
+
+def build_stage_b_lock_record(
+    plan: dict,
+    root_name: str,
+    repo_root: Path,
+    *,
+    reason: str = "",
+    source: str = "cli",
+) -> Dict[str, Any]:
+    """Build the `lock` sub-object stored on an APPROVED Stage B DNA in review_ledger.json."""
+    lock = compute_stage_b_lock(plan, root_name)
+    return {
+        "closure_sha256": lock["closure_sha256"],
+        "buckets": lock["buckets"],
+        "approved_commit": get_git_head_sha(repo_root),
+        "locked_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "source": source,
+        "reason": reason,
     }
 
 
@@ -285,36 +416,41 @@ def build_lock_record(
     }
 
 
-def verify_ledger_locks(plan: dict, ledger: dict) -> List[str]:
-    """Verify every APPROVED DNA in `ledger['stage_a']` matches its locked closure hashes."""
+def _verify_stage_ledger_locks(
+    plan: dict,
+    stage_entries: Any,
+    *,
+    stage_label: str,
+    bucket_names: tuple,
+    compute_fn,
+) -> List[str]:
     errs: List[str] = []
-    stage_a = ledger.get("stage_a", {})
-    if not isinstance(stage_a, dict):
-        return ["review_ledger.json: 'stage_a' must be a JSON object"]
+    if not isinstance(stage_entries, dict):
+        return [f"review_ledger.json: '{stage_label}' must be a JSON object"]
 
     plan_root_names = {r["root_name"] for r in plan.get("roots", [])}
-    for root_name, entry in sorted(stage_a.items()):
+    for root_name, entry in sorted(stage_entries.items()):
         if not isinstance(entry, dict):
-            errs.append(f"review_ledger.json: stage_a.{root_name} must be an object")
+            errs.append(f"review_ledger.json: {stage_label}.{root_name} must be an object")
             continue
         status = entry.get("status", "PENDING")
         if status not in ("PENDING", "APPROVED"):
             errs.append(
-                f"review_ledger.json: stage_a.{root_name} has invalid status {status!r}"
+                f"review_ledger.json: {stage_label}.{root_name} has invalid status {status!r}"
             )
             continue
         if status != "APPROVED":
             continue
         if root_name not in plan_root_names:
             errs.append(
-                f"LOCK VIOLATION [{root_name}]: APPROVED root missing from us_specs_plan.json"
+                f"LOCK VIOLATION [{stage_label}:{root_name}]: APPROVED root missing from us_specs_plan.json"
             )
             continue
 
         lock = entry.get("lock")
         if not isinstance(lock, dict):
             errs.append(
-                f"LOCK VIOLATION [{root_name}]: status is APPROVED but 'lock' metadata is missing "
+                f"LOCK VIOLATION [{stage_label}:{root_name}]: status is APPROVED but 'lock' metadata is missing "
                 f"(re-approve via build_visualizer.py --approve {root_name})"
             )
             continue
@@ -322,24 +458,46 @@ def verify_ledger_locks(plan: dict, ledger: dict) -> List[str]:
         rec_buckets = lock.get("buckets")
         if not isinstance(rec_closure, str) or not isinstance(rec_buckets, dict):
             errs.append(
-                f"LOCK VIOLATION [{root_name}]: malformed lock record (missing closure_sha256 or buckets)"
+                f"LOCK VIOLATION [{stage_label}:{root_name}]: malformed lock record (missing closure_sha256 or buckets)"
             )
             continue
-        missing_buckets = [b for b in LOCK_BUCKETS if b not in rec_buckets]
+        missing_buckets = [b for b in bucket_names if b not in rec_buckets]
         if missing_buckets:
             errs.append(
-                f"LOCK VIOLATION [{root_name}]: lock record missing bucket(s) {missing_buckets}"
+                f"LOCK VIOLATION [{stage_label}:{root_name}]: lock record missing bucket(s) {missing_buckets}"
             )
             continue
 
-        cur = compute_dna_lock(plan, root_name)
-        changed = [b for b in LOCK_BUCKETS if cur["buckets"][b] != rec_buckets[b]]
+        cur = compute_fn(plan, root_name)
+        changed = [b for b in bucket_names if cur["buckets"][b] != rec_buckets[b]]
         if changed or cur["closure_sha256"] != rec_closure:
             commit = lock.get("approved_commit", "unknown")
             errs.append(
-                f"LOCK VIOLATION [{root_name}]: approved spec was modified in bucket(s) "
+                f"LOCK VIOLATION [{stage_label}:{root_name}]: approved spec was modified in bucket(s) "
                 f"{changed or ['closure_sha256']} (approved_commit={commit[:12]}). "
                 f"Human judgment required: inspect diff and either revert or run "
                 f"`build_visualizer.py --relock {root_name} --reason \"...\"`."
             )
+    return errs
+
+
+def verify_ledger_locks(plan: dict, ledger: dict) -> List[str]:
+    """Verify every APPROVED DNA in `ledger['stage_a']` and `ledger['stage_b']` independently."""
+    errs = _verify_stage_ledger_locks(
+        plan,
+        ledger.get("stage_a", {}),
+        stage_label="stage_a",
+        bucket_names=LOCK_BUCKETS,
+        compute_fn=compute_dna_lock,
+    )
+    if "stage_b" in ledger:
+        errs.extend(
+            _verify_stage_ledger_locks(
+                plan,
+                ledger.get("stage_b", {}),
+                stage_label="stage_b",
+                bucket_names=STAGE_B_LOCK_BUCKETS,
+                compute_fn=compute_stage_b_lock,
+            )
+        )
     return errs
