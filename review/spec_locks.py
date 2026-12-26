@@ -53,7 +53,6 @@ from typing import Any, Dict, List, Set
 
 LOCK_BUCKETS = (
     "dd",
-    "cv",
     "forms_and_slices",
     "dna_other",
     "referenced_shared",
@@ -76,6 +75,10 @@ CV_ROOT_KEYS = (
     "scope_members",
 )
 
+ANSWER_CONTRACT_ROOT_KEYS = (
+    "answer_contracts",
+)
+
 FORMS_AND_SLICES_KEYS = (
     "symbolic_forms",
     "operand_roles",
@@ -94,6 +97,8 @@ GLOBAL_POLICY_KEYS = (
 )
 
 STAGE_B_LOCK_BUCKETS = (
+    "cv",
+    "answer_contracts",
     "formatter_bindings",
     "slice_routes",
     "referenced_formatters",
@@ -106,6 +111,11 @@ STAGE_B_ROOT_KEYS = (
     "formatter_stage_gates",
     "formatter_variant_support",
     "stage_b_delivery_modes",
+)
+
+STAGE_B_VARIANT_TEMPLATE_KEYS = (
+    "binds_variant",
+    "required_answer_form",
 )
 
 STAGE_B_SLICE_KEYS = (
@@ -122,10 +132,12 @@ STAGE_B_POLICY_KEYS = (
 )
 
 _STAGE_B_SLICE_KEY_SET: Set[str] = set(STAGE_B_SLICE_KEYS)
+_STAGE_B_VARIANT_TEMPLATE_KEY_SET: Set[str] = set(STAGE_B_VARIANT_TEMPLATE_KEYS)
 
 _CATEGORIZED_ROOT_KEYS: Set[str] = (
     set(DD_ROOT_KEYS)
     | set(CV_ROOT_KEYS)
+    | set(ANSWER_CONTRACT_ROOT_KEYS)
     | set(FORMS_AND_SLICES_KEYS)
     | set(STAGE_B_ROOT_KEYS)
     | {"rank"}
@@ -146,21 +158,7 @@ def _extract_referenced_shared(plan: dict, root: dict) -> dict:
         u for sl in root.get("slices", []) for u in sl.get("lc_uuids", [])
     }
 
-    # 1. Referenced answer contracts & canonical answer forms
-    ac_ids: Set[str] = set(root.get("answer_contracts", []))
-    answer_contracts = sorted(
-        (ac for ac in plan.get("answer_contracts", []) if ac.get("id") in ac_ids),
-        key=lambda ac: ac["id"],
-    )
-    caf_ids: Set[str] = set()
-    for sf in root.get("symbolic_forms", []):
-        for v in sf.get("variants", []):
-            for raf in v.get("required_answer_form", []) or []:
-                caf_ids.add(raf)
-    all_caf = plan.get("canonical_answer_forms", {})
-    canonical_answer_forms = {k: all_caf[k] for k in sorted(caf_ids) if k in all_caf}
-
-    # 2. Referenced canonical bound keys
+    # 1. Referenced canonical bound keys (Stage A; answer_contracts & canonical_answer_forms live in Stage B)
     bk_names: Set[str] = set(root.get("accepted_bound_keys", []))
     all_cbk = plan.get("canonical_bound_keys", {})
     for sl in root.get("slices", []):
@@ -225,8 +223,6 @@ def _extract_referenced_shared(plan: dict, root: dict) -> dict:
     )
 
     return {
-        "answer_contracts": answer_contracts,
-        "canonical_answer_forms": canonical_answer_forms,
         "canonical_bound_keys": canonical_bound_keys,
         "us_math_vocab_registry": referenced_vocab,
         "vocab_homonym_guards": referenced_homonyms,
@@ -235,6 +231,35 @@ def _extract_referenced_shared(plan: dict, root: dict) -> dict:
         "retired_lcs": retired_lcs,
         "component_proof_lc_registry": proof_registry,
         "fluency_timed_standards": fluency_standards,
+    }
+
+
+def _extract_stage_b_answer_contracts(plan: dict, root: dict) -> dict:
+    """Extract Stage B answer_contracts & canonical_answer_forms referenced by `root`."""
+    ac_ids: Set[str] = set(root.get("answer_contracts", []))
+    answer_contracts = sorted(
+        (ac for ac in plan.get("answer_contracts", []) if ac.get("id") in ac_ids),
+        key=lambda ac: ac["id"],
+    )
+    caf_ids: Set[str] = set()
+    template_answer_forms = []
+    for sf in root.get("symbolic_forms", []):
+        for v in sf.get("variants", []):
+            rafs = v.get("required_answer_form", []) or []
+            for raf in rafs:
+                caf_ids.add(raf)
+            template_answer_forms.append({
+                "form_id": sf.get("id", ""),
+                "expr": v.get("expr", ""),
+                "required_answer_form": rafs,
+            })
+    all_caf = plan.get("canonical_answer_forms", {})
+    canonical_answer_forms = {k: all_caf[k] for k in sorted(caf_ids) if k in all_caf}
+    return {
+        "root_answer_contracts": root.get("answer_contracts", []),
+        "template_answer_forms": template_answer_forms,
+        "referenced_answer_contracts": answer_contracts,
+        "referenced_canonical_answer_forms": canonical_answer_forms,
     }
 
 
@@ -298,20 +323,41 @@ def _find_root(plan: dict, root_name: str) -> dict:
 
 
 def extract_dna_closure(plan: dict, root_name: str) -> Dict[str, Any]:
-    """Return the Stage A 6-bucket effective closure dict for `root_name`."""
+    """Return the Stage A 5-bucket pure-math-core effective closure dict for `root_name`."""
     root = _find_root(plan, root_name)
-    stage_a_slices = [
-        {k: v for k, v in sl.items() if k not in _STAGE_B_SLICE_KEY_SET}
-        for sl in root.get("slices", [])
-    ]
+    cv_axis_keys: Set[str] = set((root.get("variants") or {}).keys())
+
+    stage_a_slices = []
+    for sl in root.get("slices", []):
+        sl_a = {k: v for k, v in sl.items() if k not in _STAGE_B_SLICE_KEY_SET}
+        if isinstance(sl_a.get("numeric_and_scope_bounds"), dict) and cv_axis_keys:
+            sl_a["numeric_and_scope_bounds"] = {
+                k: v for k, v in sl_a["numeric_and_scope_bounds"].items()
+                if k not in cv_axis_keys
+            }
+        stage_a_slices.append(sl_a)
+
+    stage_a_symbolic_forms = []
+    for sf in root.get("symbolic_forms", []):
+        sf_a = dict(sf)
+        if "variants" in sf_a:
+            sf_a["variants"] = [
+                {k: v for k, v in var.items() if k not in _STAGE_B_VARIANT_TEMPLATE_KEY_SET}
+                for var in sf_a["variants"]
+            ]
+        stage_a_symbolic_forms.append(sf_a)
+
     forms_and_slices = {
-        k: (stage_a_slices if k == "slices" else root[k])
+        k: (
+            stage_a_slices
+            if k == "slices"
+            else (stage_a_symbolic_forms if k == "symbolic_forms" else root[k])
+        )
         for k in FORMS_AND_SLICES_KEYS
         if k in root
     }
     return {
         "dd": {k: root[k] for k in DD_ROOT_KEYS if k in root},
-        "cv": {k: root[k] for k in CV_ROOT_KEYS if k in root},
         "forms_and_slices": forms_and_slices,
         "dna_other": {
             k: v for k, v in root.items() if k not in _CATEGORIZED_ROOT_KEYS
@@ -322,8 +368,34 @@ def extract_dna_closure(plan: dict, root_name: str) -> Dict[str, Any]:
 
 
 def extract_stage_b_closure(plan: dict, root_name: str) -> Dict[str, Any]:
-    """Return the Stage B 4-bucket effective closure dict for `root_name`."""
+    """Return the Stage B 6-bucket (CVs, Answer Contracts, Formatters & Delivery) closure dict."""
     root = _find_root(plan, root_name)
+    cv_axis_keys: Set[str] = set((root.get("variants") or {}).keys())
+    slice_cv_filters = [
+        {
+            "node_id": sl["node_id"],
+            "stage_key": sl["stage_key"],
+            "cv_bounds": {
+                k: v for k, v in (sl.get("numeric_and_scope_bounds") or {}).items()
+                if k in cv_axis_keys
+            },
+        }
+        for sl in root.get("slices", [])
+    ]
+    template_cv_bindings = [
+        {
+            "form_id": sf.get("id", ""),
+            "expr": var.get("expr", ""),
+            "binds_variant": var.get("binds_variant", {}),
+        }
+        for sf in root.get("symbolic_forms", [])
+        for var in sf.get("variants", [])
+    ]
+    cv_bucket = {
+        **{k: root[k] for k in CV_ROOT_KEYS if k in root},
+        "template_cv_bindings": template_cv_bindings,
+        "slice_cv_filters": slice_cv_filters,
+    }
     slice_routes = [
         {
             "node_id": sl["node_id"],
@@ -333,6 +405,8 @@ def extract_stage_b_closure(plan: dict, root_name: str) -> Dict[str, Any]:
         for sl in root.get("slices", [])
     ]
     return {
+        "cv": cv_bucket,
+        "answer_contracts": _extract_stage_b_answer_contracts(plan, root),
         "formatter_bindings": {k: root[k] for k in STAGE_B_ROOT_KEYS if k in root},
         "slice_routes": slice_routes,
         "referenced_formatters": _extract_stage_b_referenced(plan, root),

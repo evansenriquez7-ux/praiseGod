@@ -611,15 +611,17 @@ def _matrix_from_symbolic_forms(
         def _build_cv_groups(chips_list: List[dict]) -> List[dict]:
             grouped_by_vi: Dict[int, List[dict]] = defaultdict(list)
             for c in chips_list:
-                grouped_by_vi[_primary_cv_idx(c["nid"])].append(c)
+                vis = nid_var_idxs.get(c["nid"], [])
+                if not vis:
+                    grouped_by_vi[-1].append(c)
+                else:
+                    for vi in vis:
+                        grouped_by_vi[vi].append(c)
             groups_out: List[dict] = []
             for vi in sorted(grouped_by_vi.keys()):
                 members = sorted(grouped_by_vi[vi], key=_dd_bound_sort_key)
                 if 0 <= vi < len(sf_variants):
                     v_expr = sf_variants[vi]["expr"]
-                    # If every member in V1 also shares V0 (e.g. a + b = ? and c - a = ?), label both
-                    if vi == 1 and sf_variants and all(0 in nid_var_idxs.get(m["nid"], []) for m in members):
-                        v_expr = f"{sf_variants[0]['expr']}   |   {sf_variants[1]['expr']}"
                 else:
                     v_expr = "General"
                 groups_out.append({"cv_expr": v_expr, "chips": members})
@@ -635,7 +637,13 @@ def _matrix_from_symbolic_forms(
                         seen_nids.add(c["nid"])
                         all_chips.append(c)
             cv_groups = _build_cv_groups(all_chips)
-            ordered_chips = [c for g in cv_groups for c in g["chips"]]
+            ordered_chips: List[dict] = []
+            seen_ord: set = set()
+            for g in cv_groups:
+                for c in g["chips"]:
+                    if c["nid"] not in seen_ord:
+                        seen_ord.add(c["nid"])
+                        ordered_chips.append(c)
             bounds_out = [{
                 "expr": general_expr,
                 "feasible": "",
@@ -1360,6 +1368,157 @@ def build_visualizer() -> Path:
                     "max_sentences_per_stem": b["max_sentences_per_stem"],
                     "max_syllables_non_math": b["max_syllables_non_math"],
                 })
+        variant_gates = root_doc.get("variant_gates", {})
+        variant_app = root_doc.get("variant_applicability", {})
+        # Build per-(nid) allowed values from slices so each CV value shows only standards that actually allow it
+        nid_slices_map: Dict[str, List[dict]] = defaultdict(list)
+        for sl in root_doc["slices"]:
+            nid_slices_map[sl["node_id"]].append(sl)
+
+        def _nid_allows_cv(nid: str, ax: str, val: str, unlock_tier: int) -> bool:
+            sls = nid_slices_map.get(nid, [])
+            if not sls:
+                return True
+            for sl in sls:
+                sl_tier = stage_tier.get(sl["stage_key"], 99)
+                if sl_tier < unlock_tier:
+                    continue
+                nb = sl.get("numeric_and_scope_bounds", {})
+                if ax in nb and isinstance(nb[ax], list):
+                    if val in nb[ax]:
+                        return True
+                else:
+                    return True
+            return False
+
+        _CV_PHRASE_MAP = {
+            "substitution_test": r"\bsubstitut\w*\b",
+            "solve_equation": r"\b(?:solve|solving|isolat\w*|equation|equations)\b",
+            "solution_count_0_1_inf": r"\b(?:one,?\s*no,?\s*or\s*infinit\w*|no\s+solutions?|infinitely\s+many|many\s+solutions|number\s+of\s+solutions)\b",
+            "justify_steps": r"\b(?:justif\w*|convincing\s+argument|each\s+step)\b",
+            "literal_formula": r"\b(?:formula|formulas|literal|letters|quantity\s+of\s+interest|specific\s+variable)\b",
+            "contextual_model": r"\b(?:real-world|contextual\s+situation|context|constraints?)\b",
+            "parenthesized": r"p\(x\s*\+\s*q\)|\b(?:parenthes\w*|distributive)\b",
+            "absolute_value": r"\babsolute\s+value\b",
+            "square_root_radical": r"\b(?:square\s+root|radical)\b",
+            "inverse_variation": r"\binverse\s+variation\b",
+            "dep_indep_vars": r"\b(?:dependent|independent)\b",
+            "proportional_slope": r"\b(?:proportional|unit\s+rate|slope)\b",
+            "derive_slope_intercept": r"\b(?:y\s*=\s*mx\s*\+\s*b|slope|intercept|similar\s+triangles)\b",
+            "linear_vs_nonlinear": r"\b(?:non-?linear|not\s+linear|linear\s+function)\b",
+            "rate_and_initial": r"\b(?:rate\s+of\s+change|initial\s+value)\b",
+            "avg_rate_of_change": r"\baverage\s+rate\s+of\s+change\b",
+            "graph_intercepts": r"\b(?:graph\w*|intercepts?)\b",
+            "construct_linear": r"\b(?:construct\w*|create|write\s+a\s+linear)\b",
+            "result_unknown": r"\b(?:result\s+unknown|put\s+together|take\s+apart|add\s+to|take\s+from|sum|difference|total)\b",
+            "change_unknown": r"\b(?:change\s+unknown|unknown[- ]addend|missing|unknown\s+number)\b",
+            "start_unknown": r"\b(?:start\s+unknown|unknown\s+in\s+all\s+positions)\b",
+            "compare": r"\b(?:compar\w*|how\s+many\s+more|how\s+many\s+fewer)\b",
+            "add": r"\b(?:add\w*|sum|put\s+together)\b",
+            "subtract": r"\b(?:subtract\w*|difference|take\s+from|take\s+apart)\b",
+            "equivalent": r"\b(?:equal\s+sign|equivalen\w*|true\s+or\s+false|commutative|associative)\b",
+            "multiply": r"\b(?:multipl\w*|product|times|equal\s+groups|arrays?)\b",
+            "divide": r"\b(?:divid\w*|division|quotient|partition\w*)\b",
+            "even_odd": r"\b(?:even|odd)\b",
+            "equal_groups_array": r"\b(?:equal\s+groups|arrays?|area\s+model)\b",
+            "multiplicative_comparison": r"\b(?:multiplicative\s+comparison|times\s+as\s+many)\b",
+            "graph": r"\bgraph\w*\b",
+            "table": r"\btables?\b",
+            "equation": r"\bequations?\b",
+            "verbal": r"\b(?:verbal\w*|descriptions?|words?|real-world|context)\b",
+            "standard": r"\b(?:linear\s+equation|equation|equations|x\s*\+\s*p\s*=\s*q|px\s*=\s*q|px\s*\+\s*q\s*=\s*r)\b",
+        }
+        _CV_STOPWORDS = {
+            "of", "and", "or", "the", "to", "in", "by", "on", "at", "for", "with",
+            "from", "as", "vs", "var", "vars", "form", "type", "set", "one", "two",
+            "only", "all", "non", "step", "steps", "both", "sides",
+        }
+
+        def _cv_evidence_regex(ax: str, val: str, bound_v_objs: List[dict]) -> str:
+            # 1. Exact phrase mapping for common cross-grade CV values
+            if val in _CV_PHRASE_MAP:
+                return _CV_PHRASE_MAP[val]
+            # 2. If val is exclusively bound by 1+ symbolic form templates, reuse their curated evidence_regex
+            excl_rxs = []
+            for v in bound_v_objs:
+                vals_on_ax = (v.get("binds_variant") or {}).get(ax, [])
+                rx = (v.get("evidence_regex") or "").strip()
+                if len(vals_on_ax) == 1 and rx and rx not in excl_rxs:
+                    excl_rxs.append(rx)
+            if excl_rxs:
+                return "|".join(f"(?:{r})" for r in excl_rxs) if len(excl_rxs) > 1 else excl_rxs[0]
+            # 3. Synthesize token regex from the CV value's meaningful snake_case words
+            toks = [t for t in re.split(r"[^a-zA-Z0-9]+", val.lower()) if len(t) >= 3 and t not in _CV_STOPWORDS]
+            if toks:
+                parts = [re.escape(t[:-1] if len(t) > 4 and t.endswith("s") else t) + r"\w*" for t in toks]
+                return r"\b(?:" + "|".join(parts) + r")\b"
+            # 4. Fallback to union of bound templates' evidence_regex
+            any_rxs = [(v.get("evidence_regex") or "").strip() for v in bound_v_objs if (v.get("evidence_regex") or "").strip()]
+            return "|".join(f"(?:{r})" for r in dict.fromkeys(any_rxs)) if any_rxs else ""
+
+        # DNA-wide CV axes aggregated across ALL form_rows (never split across multi-form rows)
+        cv_axes_out = []
+        for ax, vals in root_doc.get("variants", {}).items():
+            val_cards = []
+            for val in vals:
+                unlock_stage = variant_gates.get(f"{ax}::{val}", min_stage)
+                unlock_tier = stage_tier.get(unlock_stage, 0)
+                bound_tpls = []
+                bound_v_objs = []
+                seen_tpls = set()
+                seen_nids = set()
+                cand_nids = []
+                for sf_raw, frow in zip(root_doc["symbolic_forms"], form_rows):
+                    for v_raw, v in zip(sf_raw.get("variants", []), frow["variants"]):
+                        if val not in (v.get("binds_variant") or {}).get(ax, []):
+                            continue
+                        bound_v_objs.append(v_raw)
+                        tpl_key = (v["expr"], v.get("anchor_id", ""))
+                        if tpl_key not in seen_tpls:
+                            seen_tpls.add(tpl_key)
+                            pg = v.get("pg_example")
+                            anc = v.get("anchor_id", "")
+                            bound_tpls.append({
+                                "expr": v["expr"],
+                                "pg_node": pg.get("node_id", "") if pg else "",
+                                "pg_uid8": pg.get("lc_uuid", "")[:8] if pg else "",
+                                "anchor_id": anc if (pg and anc) else "",
+                                "exact_example": bool(pg and (pg.get("variant_values") or {}).get(ax) == val),
+                            })
+                        for ch in v.get("chips", []):
+                            nid = ch["nid"]
+                            if nid in seen_nids:
+                                continue
+                            if _nid_allows_cv(nid, ax, val, unlock_tier):
+                                seen_nids.add(nid)
+                                cand_nids.append(nid)
+                cv_rx = _cv_evidence_regex(ax, val, bound_v_objs)
+                cv_chips = []
+                for nid in cand_nids:
+                    if nid not in nid_lcs:
+                        continue
+                    sl_lcs = nid_lcs[nid]
+                    st = "EXPLICIT" if (cv_rx and _is_explicit(nodes[nid], sl_lcs, cv_rx)) else "INFERRED"
+                    cv_chips.append({
+                        "nid": nid,
+                        "lc_count": len(sl_lcs),
+                        "status": st,
+                        "regex": cv_rx,
+                        "ctx": f"CV: {ax}={val}",
+                        "form_id": "",
+                    })
+                val_cards.append({
+                    "val": val,
+                    "unlock_stage": unlock_stage,
+                    "gated": f"{ax}::{val}" in variant_gates,
+                    "templates": bound_tpls,
+                    "chips": cv_chips,
+                })
+            cv_axes_out.append({
+                "axis": ax,
+                "applicability": _normalize_glyphs(variant_app.get(ax, "")),
+                "values": val_cards,
+            })
         all_roots_payload[rname] = {
             "rank": rank,
             "tier": tier,
@@ -1398,6 +1557,7 @@ def build_visualizer() -> Path:
             "stage_b_lc_count": sb_lc_count,
             "stage_b_tags": sorted(sb_tag_counts.items(), key=lambda kv: (-kv[1], kv[0])),
             "form_rows": form_rows,
+            "cv_axes": cv_axes_out,
             "primary_bound_axes": primary_bound_axes,
             "other_dd_rows": other_dd_rows,
             "phase1_hooks": {
@@ -1624,10 +1784,11 @@ def build_visualizer() -> Path:
     overflow-wrap: anywhere; word-break: break-word;
   }}
   table.data-table tr:last-child td {{ border-bottom: none; }}
-  .col-form {{ width: 20%; border-right: 1px solid #263245; }}
-  .col-vars {{ width: 28%; border-right: 1px solid #263245; }}
-  .col-bounds {{ width: 32%; border-right: 1px solid #263245; }}
-  .col-act {{ width: 20%; height: 100%; }}
+  .col-form {{ width: 42%; border-right: 1px solid #263245; }}
+  .col-vars {{ width: 24%; border-right: 1px solid #263245; }}
+  .col-bounds {{ width: 40%; border-right: 1px solid #263245; }}
+  .col-cv-body {{ width: 58%; border-right: 1px solid #263245; }}
+  .col-act {{ width: 18%; height: 100%; }}
   .act-cell-fill {{
     display: flex; flex-direction: column; height: 100%; min-height: 100%;
   }}
@@ -2025,10 +2186,17 @@ function syncDdReviewedUI(nid) {{
 
 function updateDdReviewedCounters() {{
   document.querySelectorAll('.dd-bounds-block').forEach(blk => {{
-    const chks = blk.querySelectorAll('.dd-rev-chk');
-    const done = Array.from(chks).filter(c => c.checked).length;
+    const seen = new Map();
+    blk.querySelectorAll('.dd-chip-group').forEach(grp => {{
+      const nid = grp.dataset.ddNid;
+      const chk = grp.querySelector('.dd-rev-chk');
+      if (nid && chk && !seen.has(nid)) {{
+        seen.set(nid, !!chk.checked);
+      }}
+    }});
+    const done = Array.from(seen.values()).filter(Boolean).length;
     const ctr = blk.querySelector('.dd-rev-counter');
-    if (ctr) ctr.textContent = `Reviewed: ${{done}} / ${{chks.length}}`;
+    if (ctr) ctr.textContent = `Reviewed: ${{done}} / ${{seen.size}}`;
   }});
 }}
 
@@ -2181,7 +2349,7 @@ function selectDNA(rname, pushHash = true) {{
         <div class="approve-box-wrap${{d.status === 'APPROVED' ? ' is-approved' : ''}}" id="approveBoxWrap">
           <label class="approve-label">
             <input type="checkbox" id="dnaApproveChk" ${{d.status === 'APPROVED' ? 'checked' : ''}} onchange="toggleDnaApproval(this.checked)">
-            ${{d.status === 'APPROVED' ? '🔒 Stage A Approved &amp; Locked' : 'Approve &amp; Lock Stage A Spec (DNA + DDs + CVs; Stage B locked separately)'}}
+            ${{d.status === 'APPROVED' ? '🔒 Stage A Approved &amp; Locked' : 'Approve &amp; Lock Stage A Spec (Pure Math Core: Symbolic Forms + DDs + Vocab; CVs, Answer Contracts &amp; Formatters locked in Stage B)'}}
           </label>
           <span class="lock-meta" title="Canonical 6-bucket Stage A math-core closure SHA-256">sha256:${{esc(d.closure_sha256.slice(0, 12))}}</span>
           <span class="approve-sync-msg" id="approveSyncMsg">${{esc(APPROVAL_SYNC_MSG[d.root_name] || '')}}</span>
@@ -2235,10 +2403,6 @@ function selectDNA(rname, pushHash = true) {{
     const vBlocks = frow.variants.map(v => {{
       const vSt = v.chips.some(c => c.status === 'EXPLICIT') ? 'EXPLICIT' : 'INFERRED';
       const vChips = v.chips.map(chipHtml).join(' ');
-      const bvStr = Object.entries(v.binds_variant || {{}}).map(([ax, vals]) => `${{ax}}=${{vals.join('|')}}`).join(', ');
-      const bvHtml = bvStr ? `<div class="feas-chip">binds: ${{esc(bvStr)}}</div>` : '';
-      const rafHtml = (v.required_answer_form && v.required_answer_form.length)
-        ? `<div class="meta-chip">form: ${{esc(v.required_answer_form.join(' | '))}}</div>` : '';
       const symLegHtml = (v.symbol_legend && v.symbol_legend.length)
         ? `<ul class="cv-sym-list">${{v.symbol_legend.map(([t, m]) => `<li><code>${{esc(t)}}</code> = ${{esc(m)}}</li>`).join('')}}</ul>`
         : '';
@@ -2249,16 +2413,18 @@ function selectDNA(rname, pushHash = true) {{
         <div class="stack-head"><code class="var-code">${{esc(v.expr)}}</code>${{badgeHtml(vSt)}}</div>
         <div class="sub-note">${{esc(v.label)}}</div>
         ${{symLegHtml}}
-        ${{bvHtml}} ${{rafHtml}} ${{pgLinkHtml}}
+        ${{pgLinkHtml}}
         <div class="chip-wrap" style="margin-top:6px;">${{vChips}}</div>
       </div>`;
     }}).join('');
 
     const ratHtml = frow.distinct_form_rationale
-      ? `<div class="sub-note" style="margin-top:6px;">Phase 2 form boundary: ${{esc(frow.distinct_form_rationale)}}</div>` : '';
+      ? `<div class="sub-note" style="margin-top:4px;">Phase 2 form boundary: ${{esc(frow.distinct_form_rationale)}}</div>` : '';
+    const formGroupHdr = (d.form_rows.length > 1 || frow.distinct_form_rationale)
+      ? `<div style="margin-bottom:8px;padding-bottom:6px;border-bottom:1px dashed #263245;"><span class="meta-chip" style="margin-top:0;">Form Group</span> <code class="math-form" style="font-size:12px;">${{esc(frow.form)}}</code>${{ratHtml}}</div>`
+      : '';
     return `<tr data-item="Form: ${{esc(frow.form)}}">
-      <td class="col-form"><code class="math-form">${{esc(frow.form)}}</code>${{ratHtml}}<div class="chip-wrap" style="margin-top:10px;">${{fChips}}</div></td>
-      <td class="col-vars">${{vBlocks}}</td>
+      <td class="col-form">${{formGroupHdr}}${{vBlocks}}</td>
       <td class="col-bounds">${{bBlocks}}</td>
       <td class="col-act">
         <div class="act-cell-fill">
@@ -2269,7 +2435,47 @@ function selectDNA(rname, pushHash = true) {{
     </tr>`;
   }}).join('');
 
-  // Section 2: Additional DDs
+  // Section 2: DNA-wide Contextual Variants (CVs) & Stage Gates
+  const cvRows = (d.cv_axes && d.cv_axes.length)
+    ? d.cv_axes.map(axObj => {{
+        const appNote = axObj.applicability
+          ? `<div class="sub-note" style="margin-top:5px;">${{esc(axObj.applicability)}}</div>` : '';
+        return axObj.values.map((vo, vi) => {{
+          const stgCls = vo.gated ? 'feas-chip' : 'meta-chip';
+          const stgBadge = vo.unlock_stage ? `<span class="${{stgCls}}" style="margin-top:4px;display:inline-block;">@ ${{esc(vo.unlock_stage)}}</span>` : '';
+          const tpls = vo.templates || [];
+          const tplCountLbl = `<div class="sub-note" style="margin-bottom:4px;"><strong>Applies to ${{tpls.length}} symbolic form${{tpls.length === 1 ? '' : 's'}}:</strong></div>`;
+          const tplLines = tpls.length
+            ? tpls.map(t => {{
+                const pgInline = t.anchor_id
+                  ? ` <a class="pg-ex-link" style="margin-left:6px;display:inline-block;" href="examples.html#${{esc(t.anchor_id)}}" target="_blank" rel="noopener" onclick="return openPgExByAnchor(event, '${{esc(t.anchor_id)}}')">📄 ${{esc(t.pg_node)}} :: ${{esc(t.pg_uid8)}} ↗</a>`
+                  : '';
+                return `<div style="margin-top:3px;"><code class="var-code" style="font-size:11.5px;">${{esc(t.expr)}}</code>${{pgInline}}</div>`;
+              }}).join('')
+            : '<div class="muted-tag">Not bound to a symbolic form template</div>';
+          const chipsHtml = (vo.chips && vo.chips.length)
+            ? `<div class="chip-wrap" style="margin-top:8px;">${{vo.chips.map(chipHtml).join(' ')}}</div>`
+            : '<div class="muted-tag" style="margin-top:6px;">No standards mapped</div>';
+          return `<tr data-item="CV: ${{esc(axObj.axis)}}=${{esc(vo.val)}}">
+            <td class="col-vars">
+              <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);">${{esc(axObj.axis)}}</div>
+              <div style="margin-top:2px;"><code class="var-code">${{esc(vo.val)}}</code></div>
+              ${{stgBadge}}
+              ${{vi === 0 ? appNote : ''}}
+            </td>
+            <td class="col-cv-body">${{tplCountLbl}}${{tplLines}}${{chipsHtml}}</td>
+            <td class="col-act">
+              <div class="act-cell-fill">
+                <label class="chk"><input type="checkbox" class="ok-box" autocomplete="off" checked onchange="saveNotes()"> OK</label>
+                <textarea class="note-area" autocomplete="off" placeholder="Notes / fixes..." oninput="saveNotes()"></textarea>
+              </div>
+            </td>
+          </tr>`;
+        }}).join('');
+      }}).join('')
+    : '<tr><td colspan="3" class="muted-tag" style="padding:12px;">None — no contextual variant axes declared for this DNA.</td></tr>';
+
+  // Section 3: Additional DDs
   const ddRows = d.other_dd_rows.length
     ? d.other_dd_rows.map(dd => {{
     const ddChips = dd.chips.length
@@ -2279,8 +2485,8 @@ function selectDNA(rname, pushHash = true) {{
       ? `<br><span class="feas-chip">§1A/1B metric: ${{esc(dd.measured_metric)}} (${{esc(dd.metric_check_kind)}})</span>`
       : '';
     return `<tr data-item="DD Axis: ${{esc(dd.name)}}">
-      <td class="col-form"><span class="mono-title">${{esc(dd.name)}}</span><br><span class="meta-chip">${{esc(dd.levels)}}</span>${{mmHtml}}</td>
-      <td colspan="2">${{badgeHtml(dd.status)}}<div class="sub-note" style="margin-top:5px;">${{esc(dd.note)}}</div><div class="chip-wrap" style="margin-top:8px;">${{ddChips}}</div></td>
+      <td class="col-vars"><span class="mono-title">${{esc(dd.name)}}</span><br><span class="meta-chip">${{esc(dd.levels)}}</span>${{mmHtml}}</td>
+      <td class="col-cv-body">${{badgeHtml(dd.status)}}<div class="sub-note" style="margin-top:5px;">${{esc(dd.note)}}</div><div class="chip-wrap" style="margin-top:8px;">${{ddChips}}</div></td>
       <td class="col-act">
         <div class="act-cell-fill">
           <label class="chk"><input type="checkbox" class="ok-box" autocomplete="off" checked onchange="saveNotes()"> OK</label>
@@ -2289,7 +2495,7 @@ function selectDNA(rname, pushHash = true) {{
       </td>
     </tr>`;
   }}).join('')
-    : '<tr><td colspan="4" class="muted-tag" style="padding:12px;">None — no LC-prescribed additional difficulty dimensions for this DNA.</td></tr>';
+    : '<tr><td colspan="3" class="muted-tag" style="padding:12px;">None — no LC-prescribed additional difficulty dimensions for this DNA.</td></tr>';
 
   // Section 3: Language & Vocabulary Gates (Stage A only)
   const p1 = d.phase1_hooks || {{}};
@@ -2375,12 +2581,11 @@ function selectDNA(rname, pushHash = true) {{
 
   document.getElementById('content').innerHTML = `
     ${{descCardHtml}}
-    <h2>1. Symbolic Output Forms · Contextual Variants · DD Bounds</h2>
+    <h2>1. Symbolic Form Templates &amp; DD Bounds</h2>
     <div class="card-table-wrap">
       <table class="data-table">
         <thead><tr>
-          <th>Symbolic Output Form &amp; Standards</th>
-          <th>Contextual Variants (derived from symbolic outputs) &amp; Standards</th>
+          <th>Symbolic Form Templates &amp; Standards</th>
           <th>DD Bounds (in form symbols)${{primaryDdHdr}}</th>
           <th>Review</th>
         </tr></thead>
@@ -2392,7 +2597,7 @@ function selectDNA(rname, pushHash = true) {{
       <table class="data-table">
         <thead><tr>
           <th>Difficulty Axis &amp; Levels</th>
-          <th colspan="2">Evidence &amp; Standards</th>
+          <th>Evidence &amp; Standards</th>
           <th>Review</th>
         </tr></thead>
         <tbody>${{ddRows}}</tbody>
@@ -2403,13 +2608,13 @@ function selectDNA(rname, pushHash = true) {{
       <table class="data-table">
         <thead><tr>
           <th>Gate Family</th>
-          <th colspan="2">Compiled Phase-1 Language Contract</th>
+          <th>Compiled Phase-1 Language Contract</th>
           <th>Review</th>
         </tr></thead>
         <tbody>
           <tr data-item="Phase-1 Hook: Vocab & Homonym Gates">
-            <td class="col-form"><span class="mono-title">Gated Math Terms &amp; Grade-Band Readability Caps</span></td>
-            <td colspan="2">${{vgtHtml}}${{autoGateHtml}}${{homHtml}}</td>
+            <td class="col-vars"><span class="mono-title">Gated Math Terms &amp; Grade-Band Readability Caps</span></td>
+            <td class="col-cv-body">${{vgtHtml}}${{autoGateHtml}}${{homHtml}}</td>
             <td class="col-act"><div class="act-cell-fill"><label class="chk"><input type="checkbox" class="ok-box" autocomplete="off" checked onchange="saveNotes()"> OK</label><textarea class="note-area" autocomplete="off" placeholder="Notes / fixes..." oninput="saveNotes()"></textarea></div></td>
           </tr>
         </tbody>

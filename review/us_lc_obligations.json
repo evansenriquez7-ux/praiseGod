@@ -58194,18 +58194,20 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x + b = c\u00b7x + d   |   a\u00b7(x + b) = c\u00b7x + d"
       ],
       "bounds": [
-        "a: [1, 20], c: [0, 20], b, d: [0, 100], x >= 0"
+        "a: [1, 20], c: [0, 20], b, d: [0, 100], x >= 0 (\u22da)"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k \u2264 2)"
+        "a\u00b7x + b \u22da c\u00b7x + d   (k steps)"
       ],
       "bound_variants": {
         "task_type": [
-          "substitution_test",
-          "one_step_solve"
+          "substitution_test"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
@@ -58223,18 +58225,20 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x + b = c\u00b7x + d   |   a\u00b7(x + b) = c\u00b7x + d"
       ],
       "bounds": [
-        "a: [1, 20], c: [0, 20], b, d: [0, 100], x >= 0"
+        "a: [1, 20], c: [0, 20], b, d: [0, 100], x >= 0 (\u22da)"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k \u2264 2)"
+        "a\u00b7x + b \u22da c\u00b7x + d   (k steps)"
       ],
       "bound_variants": {
         "task_type": [
-          "substitution_test",
-          "one_step_solve"
+          "substitution_test"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
@@ -58252,18 +58256,20 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x + b = c\u00b7x + d   |   a\u00b7(x + b) = c\u00b7x + d"
       ],
       "bounds": [
-        "a: [1, 20], c: [0, 20], b, d: [0, 100], x >= 0"
+        "a: [1, 20], c: [0, 20], b, d: [0, 100], x >= 0 (\u22da)"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k \u2264 2)"
+        "a\u00b7x + b \u22da c\u00b7x + d   (k steps)"
       ],
       "bound_variants": {
         "task_type": [
-          "substitution_test",
-          "one_step_solve"
+          "substitution_test"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
@@ -58281,18 +58287,21 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x + b = c\u00b7x + d   |   a\u00b7(x + b) = c\u00b7x + d"
       ],
       "bounds": [
         "a: [1, 20], c: [0, 20], b, d: [0, 100], x >= 0"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k \u2264 2)"
+        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k steps)"
       ],
       "bound_variants": {
         "task_type": [
           "substitution_test",
-          "one_step_solve"
+          "solve_equation"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
@@ -58312,18 +58321,21 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x + b = c\u00b7x + d   |   a\u00b7(x + b) = c\u00b7x + d"
       ],
       "bounds": [
         "a: [1, 20], c: [0, 20], b, d: [0, 100], x >= 0"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k \u2264 2)"
+        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k steps)"
       ],
       "bound_variants": {
         "task_type": [
           "substitution_test",
-          "one_step_solve"
+          "solve_equation"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
@@ -58343,18 +58355,21 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x + b = c\u00b7x + d   |   a\u00b7(x + b) = c\u00b7x + d"
       ],
       "bounds": [
         "a: [1, 20], c: [0, 20], b, d: [0, 100], x >= 0"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k \u2264 2)"
+        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k steps)"
       ],
       "bound_variants": {
         "task_type": [
           "substitution_test",
-          "one_step_solve"
+          "solve_equation"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
@@ -58372,18 +58387,21 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x + b = c\u00b7x + d   |   a\u00b7(x + b) = c\u00b7x + d"
       ],
       "bounds": [
         "a: [1, 20], c: [0, 20], b, d: [0, 100], x >= 0"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k \u2264 2)"
+        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k steps)"
       ],
       "bound_variants": {
         "task_type": [
           "substitution_test",
-          "one_step_solve"
+          "solve_equation"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
@@ -58401,18 +58419,21 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x + b = c\u00b7x + d   |   a\u00b7(x + b) = c\u00b7x + d"
       ],
       "bounds": [
         "a: [1, 20], c: [0, 20], b, d: [0, 100], x >= 0"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k \u2264 2)"
+        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k steps)"
       ],
       "bound_variants": {
         "task_type": [
           "substitution_test",
-          "one_step_solve"
+          "solve_equation"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
@@ -58432,18 +58453,21 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x + b = c\u00b7x + d   |   a\u00b7(x + b) = c\u00b7x + d"
       ],
       "bounds": [
         "a: [1, 20], c: [0, 20], b, d: [0, 100], x >= 0"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k \u2264 2)"
+        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k steps)"
       ],
       "bound_variants": {
         "task_type": [
           "substitution_test",
-          "one_step_solve"
+          "solve_equation"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
@@ -58463,18 +58487,21 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x + b = c\u00b7x + d   |   a\u00b7(x + b) = c\u00b7x + d"
       ],
       "bounds": [
         "a: [1, 20], c: [0, 20], b, d: [0, 100], x >= 0"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k \u2264 2)"
+        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k steps)"
       ],
       "bound_variants": {
         "task_type": [
           "substitution_test",
-          "one_step_solve"
+          "solve_equation"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
@@ -58492,18 +58519,21 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x + b = c\u00b7x + d   |   a\u00b7(x + b) = c\u00b7x + d"
       ],
       "bounds": [
         "a: [1, 20], c: [0, 20], b, d: [0, 100], x >= 0"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k \u2264 2)"
+        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k steps)"
       ],
       "bound_variants": {
         "task_type": [
           "substitution_test",
-          "one_step_solve"
+          "solve_equation"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
@@ -58521,19 +58551,21 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x + b = c\u00b7x + d   |   a\u00b7(x + b) = c\u00b7x + d"
       ],
       "bounds": [
         "a, c: [-20, 20], b, d: [-100, 100] (rational)"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k \u2264 2)"
+        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k steps)"
       ],
       "bound_variants": {
         "task_type": [
           "substitution_test",
-          "one_step_solve",
-          "two_step_solve"
+          "solve_equation"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
@@ -58551,19 +58583,21 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x + b = c\u00b7x + d   |   a\u00b7(x + b) = c\u00b7x + d"
       ],
       "bounds": [
         "a, c: [-20, 20], b, d: [-100, 100] (rational)"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k \u2264 2)"
+        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k steps)"
       ],
       "bound_variants": {
         "task_type": [
           "substitution_test",
-          "one_step_solve",
-          "two_step_solve"
+          "solve_equation"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
@@ -58581,19 +58615,20 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x + b = c\u00b7x + d   |   a\u00b7(x + b) = c\u00b7x + d"
       ],
       "bounds": [
         "a, c: [-20, 20], b, d: [-100, 100] (rational)"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k \u2264 2)"
+        "a\u00b7(x + b) = c\u00b7x + d  \u21d2  x = ?   (k steps)"
       ],
       "bound_variants": {
         "task_type": [
-          "substitution_test",
-          "one_step_solve",
-          "two_step_solve"
+          "solve_equation"
+        ],
+        "equation_form": [
+          "parenthesized"
         ]
       },
       "required_answer_forms": [
@@ -58611,19 +58646,21 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x + b = c\u00b7x + d   |   a\u00b7(x + b) = c\u00b7x + d"
       ],
       "bounds": [
         "a, c: [-20, 20], b, d: [-100, 100] (rational)"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k \u2264 2)"
+        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k steps)"
       ],
       "bound_variants": {
         "task_type": [
           "substitution_test",
-          "one_step_solve",
-          "two_step_solve"
+          "solve_equation"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
@@ -58641,19 +58678,21 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x + b = c\u00b7x + d   |   a\u00b7(x + b) = c\u00b7x + d"
       ],
       "bounds": [
         "a, c: [-20, 20], b, d: [-100, 100] (rational)"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k \u2264 2)"
+        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k steps)"
       ],
       "bound_variants": {
         "task_type": [
           "substitution_test",
-          "one_step_solve",
-          "two_step_solve"
+          "solve_equation"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
@@ -58671,7 +58710,7 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x + b = c\u00b7x + d   |   a\u00b7(x + b) = c\u00b7x + d"
       ],
       "bounds": [
         "a, c: [-25, 25], b, d: [-150, 150], k <= 4"
@@ -58681,8 +58720,11 @@
       ],
       "bound_variants": {
         "task_type": [
-          "multi_step_both_sides",
+          "solve_equation",
           "solution_count_0_1_inf"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
@@ -58700,7 +58742,7 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x + b = c\u00b7x + d   |   a\u00b7(x + b) = c\u00b7x + d"
       ],
       "bounds": [
         "a, c: [-25, 25], b, d: [-150, 150], k <= 4"
@@ -58710,8 +58752,11 @@
       ],
       "bound_variants": {
         "task_type": [
-          "multi_step_both_sides",
+          "solve_equation",
           "solution_count_0_1_inf"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
@@ -58729,7 +58774,7 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x + b = c\u00b7x + d   |   a\u00b7(x + b) = c\u00b7x + d"
       ],
       "bounds": [
         "a, c: [-25, 25], b, d: [-150, 150], k <= 4"
@@ -58739,8 +58784,11 @@
       ],
       "bound_variants": {
         "task_type": [
-          "multi_step_both_sides",
+          "solve_equation",
           "solution_count_0_1_inf"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
@@ -58758,7 +58806,7 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x + b = c\u00b7x + d   |   a\u00b7(x + b) = c\u00b7x + d"
       ],
       "bounds": [
         "a, c: [-25, 25], b, d: [-150, 150], k <= 4"
@@ -58768,8 +58816,11 @@
       ],
       "bound_variants": {
         "task_type": [
-          "multi_step_both_sides",
+          "solve_equation",
           "solution_count_0_1_inf"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
@@ -58787,7 +58838,7 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x + b = c\u00b7x + d   |   a\u00b7(x + b) = c\u00b7x + d"
       ],
       "bounds": [
         "a, c: [-25, 25], b, d: [-150, 150], k <= 4"
@@ -58797,8 +58848,11 @@
       ],
       "bound_variants": {
         "task_type": [
-          "multi_step_both_sides",
+          "solve_equation",
           "solution_count_0_1_inf"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
@@ -58816,7 +58870,7 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x + b = c\u00b7x + d   |   a\u00b7(x + b) = c\u00b7x + d"
       ],
       "bounds": [
         "a, c: [-25, 25], b, d: [-150, 150], k <= 4"
@@ -58826,8 +58880,11 @@
       ],
       "bound_variants": {
         "task_type": [
-          "multi_step_both_sides",
+          "solve_equation",
           "solution_count_0_1_inf"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
@@ -58845,21 +58902,22 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "|a\u00b7x + b| = d"
       ],
       "bounds": [
-        "a, c: [-50, 50], b, d: [-200, 200], literal params"
+        "a, c: [-50, 50], b, d: [-200, 200], k <= 5",
+        "a: [-50, 50], b, d: [-200, 200], k <= 5"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k steps)"
+        "|a\u00b7x + b| = d  \u21d2  x \u2208 {x\u2081, x\u2082} | \u2205   (k steps)"
       ],
       "bound_variants": {
         "task_type": [
-          "multi_step_both_sides",
-          "solution_count_0_1_inf",
-          "justify_steps",
-          "literal_formula",
+          "solve_equation",
           "contextual_model"
+        ],
+        "equation_form": [
+          "absolute_value"
         ]
       },
       "required_answer_forms": [
@@ -58877,21 +58935,25 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x + b = c\u00b7x + d   |   a\u00b7(x + b) = c\u00b7x + d",
+        "|a\u00b7x + b| = d"
       ],
       "bounds": [
-        "a, c: [-50, 50], b, d: [-200, 200], literal params"
+        "a, c: [-50, 50], b, d: [-200, 200], k <= 5",
+        "a: [-50, 50], b, d: [-200, 200], k <= 5"
       ],
       "variants": [
         "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k steps)"
       ],
       "bound_variants": {
         "task_type": [
-          "multi_step_both_sides",
+          "solve_equation",
           "solution_count_0_1_inf",
           "justify_steps",
-          "literal_formula",
           "contextual_model"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
@@ -58909,21 +58971,24 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x + b = c\u00b7x + d   |   a\u00b7(x + b) = c\u00b7x + d"
       ],
       "bounds": [
-        "a, c: [-50, 50], b, d: [-200, 200], literal params"
+        "a, c: [-50, 50], b, d: [-200, 200], k <= 5",
+        "a: [-50, 50], b, d: [-200, 200], k <= 5"
       ],
       "variants": [
         "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k steps)"
       ],
       "bound_variants": {
         "task_type": [
-          "multi_step_both_sides",
+          "solve_equation",
           "solution_count_0_1_inf",
           "justify_steps",
-          "literal_formula",
           "contextual_model"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
@@ -58941,21 +59006,23 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x + b = c\u00b7x + d   |   a\u00b7(x + b) = c\u00b7x + d",
+        "|a\u00b7x + b| = d"
       ],
       "bounds": [
-        "a, c: [-50, 50], b, d: [-200, 200], literal params"
+        "a, c: [-50, 50], b, d: [-200, 200], k <= 5",
+        "a: [-50, 50], b, d: [-200, 200], k <= 5"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k steps)"
+        "|a\u00b7x + b| = d  \u21d2  x \u2208 {x\u2081, x\u2082} | \u2205   (k steps)"
       ],
       "bound_variants": {
         "task_type": [
-          "multi_step_both_sides",
-          "solution_count_0_1_inf",
-          "justify_steps",
-          "literal_formula",
+          "solve_equation",
           "contextual_model"
+        ],
+        "equation_form": [
+          "absolute_value"
         ]
       },
       "required_answer_forms": [
@@ -58973,21 +59040,23 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x + b = c\u00b7x + d   |   a\u00b7(x + b) = c\u00b7x + d"
       ],
       "bounds": [
-        "a, c: [-50, 50], b, d: [-200, 200], literal params"
+        "a, c: [-50, 50], b, d: [-200, 200], k <= 5"
       ],
       "variants": [
         "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k steps)"
       ],
       "bound_variants": {
         "task_type": [
-          "multi_step_both_sides",
+          "solve_equation",
           "solution_count_0_1_inf",
           "justify_steps",
-          "literal_formula",
           "contextual_model"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
@@ -59005,25 +59074,23 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "F(v; a, b, c, d) = 0"
       ],
       "bounds": [
-        "a, c: [-50, 50], b, d: [-500, 500] (literal formula rearrangement)"
+        "a, c: [-50, 50], b, d: [-500, 500], k <= 6"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k steps)"
+        "F(v; a, b, c, d) = 0  \u21d2  v = ?   (k steps)"
       ],
       "bound_variants": {
         "task_type": [
-          "multi_step_both_sides",
-          "solution_count_0_1_inf",
-          "justify_steps",
-          "literal_formula",
-          "contextual_model"
+          "literal_formula"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
-        "exact_numeric",
         "canonical_structural"
       ],
       "covered": true
@@ -59037,25 +59104,23 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "F(v; a, b, c, d) = 0"
       ],
       "bounds": [
-        "a, c: [-50, 50], b, d: [-500, 500] (literal formula rearrangement)"
+        "a, c: [-50, 50], b, d: [-500, 500], k <= 6"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k steps)"
+        "F(v; a, b, c, d) = 0  \u21d2  v = ?   (k steps)"
       ],
       "bound_variants": {
         "task_type": [
-          "multi_step_both_sides",
-          "solution_count_0_1_inf",
-          "justify_steps",
-          "literal_formula",
-          "contextual_model"
+          "literal_formula"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
-        "exact_numeric",
         "canonical_structural"
       ],
       "covered": true
@@ -59069,25 +59134,23 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "F(v; a, b, c, d) = 0"
       ],
       "bounds": [
-        "a, c: [-50, 50], b, d: [-500, 500] (literal formula rearrangement)"
+        "a, c: [-50, 50], b, d: [-500, 500], k <= 6"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k steps)"
+        "F(v; a, b, c, d) = 0  \u21d2  v = ?   (k steps)"
       ],
       "bound_variants": {
         "task_type": [
-          "multi_step_both_sides",
-          "solution_count_0_1_inf",
-          "justify_steps",
-          "literal_formula",
-          "contextual_model"
+          "literal_formula"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
-        "exact_numeric",
         "canonical_structural"
       ],
       "covered": true
@@ -59101,25 +59164,23 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "F(v; a, b, c, d) = 0"
       ],
       "bounds": [
-        "a, c: [-50, 50], b, d: [-500, 500] (literal formula rearrangement)"
+        "a, c: [-50, 50], b, d: [-500, 500], k <= 6"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k steps)"
+        "F(v; a, b, c, d) = 0  \u21d2  v = ?   (k steps)"
       ],
       "bound_variants": {
         "task_type": [
-          "multi_step_both_sides",
-          "solution_count_0_1_inf",
-          "justify_steps",
-          "literal_formula",
-          "contextual_model"
+          "literal_formula"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
-        "exact_numeric",
         "canonical_structural"
       ],
       "covered": true
@@ -59133,25 +59194,23 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "F(v; a, b, c, d) = 0"
       ],
       "bounds": [
-        "a, c: [-50, 50], b, d: [-500, 500] (literal formula rearrangement)"
+        "a, c: [-50, 50], b, d: [-500, 500], k <= 6"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k steps)"
+        "F(v; a, b, c, d) = 0  \u21d2  v = ?   (k steps)"
       ],
       "bound_variants": {
         "task_type": [
-          "multi_step_both_sides",
-          "solution_count_0_1_inf",
-          "justify_steps",
-          "literal_formula",
-          "contextual_model"
+          "literal_formula"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
-        "exact_numeric",
         "canonical_structural"
       ],
       "covered": true
@@ -59165,25 +59224,23 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "F(v; a, b, c, d) = 0"
       ],
       "bounds": [
-        "a, c: [-50, 50], b, d: [-500, 500] (literal formula rearrangement)"
+        "a, c: [-50, 50], b, d: [-500, 500], k <= 6"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k steps)"
+        "F(v; a, b, c, d) = 0  \u21d2  v = ?   (k steps)"
       ],
       "bound_variants": {
         "task_type": [
-          "multi_step_both_sides",
-          "solution_count_0_1_inf",
-          "justify_steps",
-          "literal_formula",
-          "contextual_model"
+          "literal_formula"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
-        "exact_numeric",
         "canonical_structural"
       ],
       "covered": true
@@ -59197,25 +59254,24 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x\u00b2 + b\u00b7x + c = d   |   \u221a(a\u00b7x + b) = d   |   a/(x + b) = c"
       ],
       "bounds": [
-        "a, c: [-50, 50], b, d: [-500, 500] (step justification)"
+        "a, c: [-50, 50], b, d: [-500, 500], k <= 6"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k steps)"
+        "a\u00b7x + b = c\u00b7x + d  |  a\u00b7x\u00b2 + b\u00b7x + c = d  \u21d2  justify k steps"
       ],
       "bound_variants": {
         "task_type": [
-          "multi_step_both_sides",
-          "solution_count_0_1_inf",
-          "justify_steps",
-          "literal_formula",
-          "contextual_model"
+          "justify_steps"
+        ],
+        "equation_form": [
+          "standard",
+          "quadratic"
         ]
       },
       "required_answer_forms": [
-        "exact_numeric",
         "canonical_structural"
       ],
       "covered": true,
@@ -59237,25 +59293,24 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x\u00b2 + b\u00b7x + c = d   |   \u221a(a\u00b7x + b) = d   |   a/(x + b) = c"
       ],
       "bounds": [
-        "a, c: [-50, 50], b, d: [-500, 500] (step justification)"
+        "a, c: [-50, 50], b, d: [-500, 500], k <= 6"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k steps)"
+        "a\u00b7x + b = c\u00b7x + d  |  a\u00b7x\u00b2 + b\u00b7x + c = d  \u21d2  justify k steps"
       ],
       "bound_variants": {
         "task_type": [
-          "multi_step_both_sides",
-          "solution_count_0_1_inf",
-          "justify_steps",
-          "literal_formula",
-          "contextual_model"
+          "justify_steps"
+        ],
+        "equation_form": [
+          "standard",
+          "quadratic"
         ]
       },
       "required_answer_forms": [
-        "exact_numeric",
         "canonical_structural"
       ],
       "covered": true,
@@ -59277,25 +59332,25 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x\u00b2 + b\u00b7x + c = d   |   \u221a(a\u00b7x + b) = d   |   a/(x + b) = c"
       ],
       "bounds": [
-        "a, c: [-50, 50], b, d: [-500, 500] (step justification)"
+        "a, c: [-50, 50], b, d: [-500, 500], k <= 6"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k steps)"
+        "a\u00b7x\u00b2 + b\u00b7x + c = d  |  \u221a(a\u00b7x + b) = d  |  d/x = a  \u21d2  justify k steps"
       ],
       "bound_variants": {
         "task_type": [
-          "multi_step_both_sides",
-          "solution_count_0_1_inf",
-          "justify_steps",
-          "literal_formula",
-          "contextual_model"
+          "justify_steps"
+        ],
+        "equation_form": [
+          "quadratic",
+          "square_root_radical",
+          "inverse_variation"
         ]
       },
       "required_answer_forms": [
-        "exact_numeric",
         "canonical_structural"
       ],
       "covered": true,
@@ -59317,25 +59372,24 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "a\u00b7x\u00b2 + b\u00b7x + c = d   |   \u221a(a\u00b7x + b) = d   |   a/(x + b) = c"
       ],
       "bounds": [
-        "a, c: [-50, 50], b, d: [-500, 500] (step justification)"
+        "a, c: [-50, 50], b, d: [-500, 500], k <= 6"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k steps)"
+        "a/(x + b) = c  |  \u221a(a\u00b7x + b) = d  \u21d2  justify k steps"
       ],
       "bound_variants": {
         "task_type": [
-          "multi_step_both_sides",
-          "solution_count_0_1_inf",
-          "justify_steps",
-          "literal_formula",
-          "contextual_model"
+          "justify_steps"
+        ],
+        "equation_form": [
+          "rational",
+          "square_root_radical"
         ]
       },
       "required_answer_forms": [
-        "exact_numeric",
         "canonical_structural"
       ],
       "covered": true,
@@ -59357,25 +59411,23 @@
     "stage_a": {
       "root": "linear_equations",
       "forms": [
-        "a\u00b7x + b = c\u00b7x + d   |   F(x, y) = 0   (k steps)"
+        "F(v; a, b, c, d) = 0"
       ],
       "bounds": [
-        "a, c: [-50, 50], b, d: [-200, 200], literal params"
+        "a, c: [-50, 50], b, d: [-200, 200], k <= 5"
       ],
       "variants": [
-        "a\u00b7x + b = c\u00b7x + d  \u21d2  x = ?   (k steps)"
+        "F(v; a, b, c, d) = 0  \u21d2  v = ?   (k steps)"
       ],
       "bound_variants": {
         "task_type": [
-          "multi_step_both_sides",
-          "solution_count_0_1_inf",
-          "justify_steps",
-          "literal_formula",
-          "contextual_model"
+          "literal_formula"
+        ],
+        "equation_form": [
+          "standard"
         ]
       },
       "required_answer_forms": [
-        "exact_numeric",
         "canonical_structural"
       ],
       "covered": true

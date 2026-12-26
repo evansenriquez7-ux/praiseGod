@@ -44353,7 +44353,7 @@
         "alg1",
         "alg2"
       ],
-      "givens_and_answer_model": "Linear equations & literal formulas G6-Alg2: substitution truth test (`6.EE.B.5`), 1-step nonnegative `x + p = q` & `px = q` (`6.EE.B.7`), 2-step rational `px + q = r` & `p(x + q) = r` (`7.EE.B.4`, `7.EE.B.4a`), multi-step & 0/1/inf solutions (`8.EE.C.7`, `8.EE.C.7a`, `8.EE.C.7b`), 1-var & constraint modeling (`A-CED.A.1`, `A-CED.A.3`), literal formulas (`A-CED.A.4`), step justification (`A-REI.A.1`), and letter coefficients (`A-REI.B.3`).",
+      "givens_and_answer_model": "Linear equations & literal formulas G6-Alg2: substitution truth test for equations and inequalities `rel ∈ {=, <, >, <=, >=}` (`6.EE.B.5`), 1-step nonnegative `x + p = q` & `px = q` (`6.EE.B.7`), 2-step rational `px + q = r` & parenthesized `p(x + q) = r` (`7.EE.B.4`, `7.EE.B.4a`), multi-step & 0/1/inf solutions (`8.EE.C.7`, `8.EE.C.7a`, `8.EE.C.7b`), 1-var linear & absolute-value `|ax + b| = d` modeling (`A-CED.A.1`, `A-CED.A.3`), literal formulas (`A-CED.A.4`), step-by-step justification across linear/quadratic/square-root/radical/inverse-variation/rational equations (`A-REI.A.1`), and letter coefficients (`A-REI.B.3`).",
       "answer_contracts": [
         "integer",
         "fraction_or_mixed",
@@ -44365,7 +44365,7 @@
         "interval_1d",
         "ordered_pair_or_set"
       ],
-      "sympy_formula_summary": "`solve(Eq(lhs, rhs), x)`, `solve(Eq(formula, target), var)`.",
+      "sympy_formula_summary": "`eval(lhs rel rhs)` (`6.EE.B.5`), `solve(Eq(lhs, rhs), x)` (standard, `a*(x+b)=c*x+d`, `Abs(a*x+b)=d`), `step_equiv(step_i, step_{i+1})` with domain/extraneous-root check (`A-REI.A.1`), `solve(Eq(formula, target), var)`.",
       "error_patterns": [
         {
           "label": "leq_inverse_op_sign",
@@ -44394,6 +44394,27 @@
           "required_concept": "literal_equations",
           "applies_when": "A-CED.A.4 / A-REI.B.3",
           "description": "Divided only one term of RHS when solving a literal equation."
+        },
+        {
+          "label": "leq_distribution_missed_second_term",
+          "formula_or_rule": "a(x + b) = d -> ax + b = d",
+          "required_concept": "distributive_property",
+          "applies_when": "7.EE.B.4a / 8.EE.C.7b parenthesized form",
+          "description": "Multiplied only x by a and forgot to distribute a to b."
+        },
+        {
+          "label": "leq_abs_single_branch_only",
+          "formula_or_rule": "|ax + b| = d -> ax + b = d only (dropped ax + b = -d)",
+          "required_concept": "absolute_value_two_cases",
+          "applies_when": "A-CED.A.1 absolute value equations",
+          "description": "Solved only the positive branch and omitted the negative branch (or solved when d < 0)."
+        },
+        {
+          "label": "leq_justify_missing_domain_or_extraneous_check",
+          "formula_or_rule": "squaring both sides or multiplying by variable denominator without domain/extraneous check",
+          "required_concept": "reversible_vs_nonreversible_steps",
+          "applies_when": "A-REI.A.1 square_root_radical / inverse_variation / rational",
+          "description": "Treated squaring both sides or multiplying by a variable expression as unconditionally reversible without checking extraneous roots or zero denominators."
         }
       ],
       "difficulty_axes": [
@@ -44407,6 +44428,23 @@
           "measured_metric": "max_coeff_abs",
           "metric_check_kind": "ceiling_bound",
           "symbol": "a, c"
+        },
+        {
+          "name": "step_count",
+          "dim_type": "discrete",
+          "scale": "ordered_discrete",
+          "divisions_or_levels": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6"
+          ],
+          "bound_kind": "structural",
+          "applies_predicate_desc": "Number of inverse/equivalence-preserving algebraic steps k required to isolate the variable within slice cap.",
+          "symbol": "k",
+          "evidence_regex": "\\b(?:one-step|multi-step|each step)\\b"
         }
       ],
       "stage_param_bounds": {
@@ -44510,26 +44548,38 @@
       "variants": {
         "task_type": [
           "substitution_test",
-          "one_step_solve",
-          "two_step_solve",
-          "multi_step_both_sides",
+          "solve_equation",
           "solution_count_0_1_inf",
           "justify_steps",
           "literal_formula",
           "contextual_model"
+        ],
+        "equation_form": [
+          "standard",
+          "parenthesized",
+          "absolute_value",
+          "quadratic",
+          "square_root_radical",
+          "inverse_variation",
+          "rational"
         ]
       },
       "variant_gates": {
-        "task_type::two_step_solve": "g7",
-        "task_type::multi_step_both_sides": "g8",
         "task_type::solution_count_0_1_inf": "g8",
         "task_type::justify_steps": "alg1",
         "task_type::literal_formula": "alg1",
-        "task_type::contextual_model": "alg1"
+        "task_type::contextual_model": "alg1",
+        "equation_form::parenthesized": "g7",
+        "equation_form::absolute_value": "alg1",
+        "equation_form::quadratic": "alg1",
+        "equation_form::square_root_radical": "alg2",
+        "equation_form::inverse_variation": "alg2",
+        "equation_form::rational": "alg2"
       },
       "scope_members": {},
       "variant_applicability": {
-        "task_type": "G6 binds substitution_test and one_step_solve; G7 adds two_step_solve; G8 adds multi_step_both_sides and solution_count_0_1_inf; Alg1-2 add justify_steps, literal_formula, contextual_model."
+        "task_type": "G6 binds substitution_test and solve_equation (k=1); G7 expands solve_equation to k<=2; G8 expands solve_equation to k<=4 and adds solution_count_0_1_inf; Alg1-2 add justify_steps, literal_formula, and contextual_model (k<=5..6).",
+        "equation_form": "G6 uses standard linear form; G7 7.EE.B.4a adds parenthesized form a(x + b) = cx + d (c = 0 -> p(x + q) = r); Alg1 A-CED.A.1 adds absolute_value |ax + b| = d; A-REI.A.1 justify_steps adds quadratic (alg1+) and square_root_radical, inverse_variation, rational (alg2) covering de269aab, db1eb670, dec67faf, and 62944522."
       },
       "variant_exhibit_contract": "`records_bound_variants = ('task_type',)` (§2L).",
       "compatible_formatters": [
@@ -44545,15 +44595,12 @@
       "formatter_variant_support": {
         "balance_scale": {
           "task_type": [
-            "one_step_solve",
-            "two_step_solve",
-            "multi_step_both_sides"
+            "solve_equation"
           ]
         },
         "tape_diagram": {
           "task_type": [
-            "one_step_solve",
-            "two_step_solve"
+            "solve_equation"
           ]
         }
       },
@@ -44605,8 +44652,13 @@
             ],
             "k": 1,
             "task_type": [
-              "substitution_test",
-              "one_step_solve"
+              "substitution_test"
+            ],
+            "step_count": [
+              "1"
+            ],
+            "equation_form": [
+              "standard"
             ]
           },
           "dual_case_clauses": [],
@@ -44629,7 +44681,7 @@
             "tape_diagram",
             "number_line"
           ],
-          "notes": ""
+          "notes": "substitution_test supports rel in {=, <, >, <=, >=} so f7a9f0e5 covers both equations and inequalities (25259f33 and 10b7ec1d use =)."
         },
         {
           "node_id": "6.EE.B.7",
@@ -44664,7 +44716,13 @@
             "k": 1,
             "task_type": [
               "substitution_test",
-              "one_step_solve"
+              "solve_equation"
+            ],
+            "step_count": [
+              "1"
+            ],
+            "equation_form": [
+              "standard"
             ]
           },
           "dual_case_clauses": [],
@@ -44715,8 +44773,14 @@
             "k": 2,
             "task_type": [
               "substitution_test",
-              "one_step_solve",
-              "two_step_solve"
+              "solve_equation"
+            ],
+            "step_count": [
+              "1",
+              "2"
+            ],
+            "equation_form": [
+              "standard"
             ]
           },
           "dual_case_clauses": [],
@@ -44770,8 +44834,15 @@
             "k": 2,
             "task_type": [
               "substitution_test",
-              "one_step_solve",
-              "two_step_solve"
+              "solve_equation"
+            ],
+            "step_count": [
+              "1",
+              "2"
+            ],
+            "equation_form": [
+              "standard",
+              "parenthesized"
             ]
           },
           "dual_case_clauses": [],
@@ -44821,8 +44892,17 @@
             ],
             "k": 4,
             "task_type": [
-              "multi_step_both_sides",
+              "solve_equation",
               "solution_count_0_1_inf"
+            ],
+            "step_count": [
+              "1",
+              "2",
+              "3",
+              "4"
+            ],
+            "equation_form": [
+              "standard"
             ]
           },
           "dual_case_clauses": [],
@@ -44874,8 +44954,17 @@
             ],
             "k": 4,
             "task_type": [
-              "multi_step_both_sides",
+              "solve_equation",
               "solution_count_0_1_inf"
+            ],
+            "step_count": [
+              "1",
+              "2",
+              "3",
+              "4"
+            ],
+            "equation_form": [
+              "standard"
             ]
           },
           "dual_case_clauses": [],
@@ -44926,8 +45015,17 @@
             ],
             "k": 4,
             "task_type": [
-              "multi_step_both_sides",
+              "solve_equation",
               "solution_count_0_1_inf"
+            ],
+            "step_count": [
+              "1",
+              "2",
+              "3",
+              "4"
+            ],
+            "equation_form": [
+              "standard"
             ]
           },
           "dual_case_clauses": [],
@@ -44980,11 +45078,21 @@
             ],
             "k": 5,
             "task_type": [
-              "multi_step_both_sides",
+              "solve_equation",
               "solution_count_0_1_inf",
               "justify_steps",
-              "literal_formula",
               "contextual_model"
+            ],
+            "step_count": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "equation_form": [
+              "standard",
+              "absolute_value"
             ]
           },
           "dual_case_clauses": [],
@@ -45034,11 +45142,20 @@
             ],
             "k": 5,
             "task_type": [
-              "multi_step_both_sides",
+              "solve_equation",
               "solution_count_0_1_inf",
               "justify_steps",
-              "literal_formula",
               "contextual_model"
+            ],
+            "step_count": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "equation_form": [
+              "standard"
             ]
           },
           "dual_case_clauses": [],
@@ -45092,11 +45209,17 @@
             ],
             "k": 5,
             "task_type": [
-              "multi_step_both_sides",
-              "solution_count_0_1_inf",
-              "justify_steps",
-              "literal_formula",
-              "contextual_model"
+              "literal_formula"
+            ],
+            "step_count": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "equation_form": [
+              "standard"
             ]
           },
           "dual_case_clauses": [],
@@ -45147,11 +45270,18 @@
             ],
             "k": 5,
             "task_type": [
-              "multi_step_both_sides",
-              "solution_count_0_1_inf",
-              "justify_steps",
-              "literal_formula",
-              "contextual_model"
+              "justify_steps"
+            ],
+            "step_count": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "equation_form": [
+              "standard",
+              "quadratic"
             ]
           },
           "dual_case_clauses": [],
@@ -45174,7 +45304,7 @@
             "tape_diagram",
             "number_line"
           ],
-          "notes": ""
+          "notes": "Alg1 A-REI.A.1 step justification covers linear and quadratic equations (de269aab, db1eb670)."
         },
         {
           "node_id": "A-REI.B.3",
@@ -45201,11 +45331,17 @@
             ],
             "k": 5,
             "task_type": [
-              "multi_step_both_sides",
-              "solution_count_0_1_inf",
-              "justify_steps",
-              "literal_formula",
-              "contextual_model"
+              "literal_formula"
+            ],
+            "step_count": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "equation_form": [
+              "standard"
             ]
           },
           "dual_case_clauses": [],
@@ -45255,11 +45391,18 @@
             ],
             "k": 6,
             "task_type": [
-              "multi_step_both_sides",
-              "solution_count_0_1_inf",
-              "justify_steps",
-              "literal_formula",
-              "contextual_model"
+              "literal_formula"
+            ],
+            "step_count": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "equation_form": [
+              "standard"
             ]
           },
           "dual_case_clauses": [],
@@ -45310,11 +45453,21 @@
             ],
             "k": 6,
             "task_type": [
-              "multi_step_both_sides",
-              "solution_count_0_1_inf",
-              "justify_steps",
-              "literal_formula",
-              "contextual_model"
+              "justify_steps"
+            ],
+            "step_count": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6"
+            ],
+            "equation_form": [
+              "quadratic",
+              "square_root_radical",
+              "inverse_variation",
+              "rational"
             ]
           },
           "dual_case_clauses": [],
@@ -45337,90 +45490,51 @@
             "tape_diagram",
             "number_line"
           ],
-          "notes": ""
+          "notes": "Alg2 A-REI.A.1 step justification covers quadratic, square-root/radical, inverse-variation, and rational equations (dec67faf, 62944522)."
         }
       ],
       "symbolic_forms": [
         {
-          "id": "leq_main",
-          "form": "a·x + b = c·x + d   |   F(x, y) = 0   (k steps)",
+          "id": "leq_linear",
+          "form": "a·x + b = c·x + d   |   a·(x + b) = c·x + d",
+          "distinct_form_rationale": "Atomic one-variable linear equation state (ax + b = cx + d and parenthesized a(x + b) = cx + d) governed by a != c (unique) vs a == c (0/inf solutions); Stage B combinators reuse this state for substitution truth-tests, 0/1/inf classification, and contextual modeling.",
           "node_ids": [
+            "6.EE.B.5",
+            "6.EE.B.7",
+            "7.EE.B.4",
+            "7.EE.B.4a",
             "8.EE.C.7",
             "8.EE.C.7a",
             "8.EE.C.7b",
             "A-CED.A.1",
-            "A-CED.A.3",
-            "A-CED.A.4",
-            "A-REI.A.1",
-            "A-REI.B.3",
-            "6.EE.B.5",
-            "6.EE.B.7",
-            "7.EE.B.4",
-            "7.EE.B.4a"
+            "A-CED.A.3"
           ],
-          "evidence_regex": "(?:\\b(?:one solution|infinitely many|no solutions|rational coefficients|both sides|rearrange formulas|literal|justify|coefficients represented by letters|constraints)\\b)|(?:\\b(?:x\\s*\\+\\s*p\\s*=\\s*q|px\\s*=\\s*q|px\\s*\\+\\s*q\\s*=\\s*r|p\\(x\\s*\\+\\s*q\\)\\s*=\\s*r|substitution|simple equations)\\b)",
+          "evidence_regex": "(?:\\b(?:one solution|infinitely many|no solutions|rational coefficients|both sides|constraints|substitution|simple equations|linear equation)\\b)|(?:\\b(?:x\\s*\\+\\s*p\\s*=\\s*q|px\\s*=\\s*q|px\\s*\\+\\s*q\\s*=\\s*r|p\\(x\\s*\\+\\s*q\\)\\s*=\\s*r)\\b)",
           "bounds": [
             {
-              "expr": "a, c: [-25, 25], b, d: [-150, 150], k <= 4",
+              "expr": "a: [1, 20], c: [0, 20], b, d: [0, 100], x >= 0 (⋚)",
               "node_ids": [
-                "8.EE.C.7",
-                "8.EE.C.7a",
-                "8.EE.C.7b"
+                "6.EE.B.5"
               ],
               "evidence_regex": "",
-              "feasible": "stage: g8",
-              "note": "G8 multi-step and 0/1/inf solutions.",
+              "feasible": "stage: g6",
+              "note": "G6 substitution truth-test on 1-step equations and inequalities (f7a9f0e5 covers both = and <, >, <=, >=).",
               "domain_constraints": [
-                "a != c (unique solution; or 0/inf when a == c)"
-              ]
-            },
-            {
-              "expr": "a, c: [-50, 50], b, d: [-200, 200], literal params",
-              "node_ids": [
-                "A-CED.A.1",
-                "A-CED.A.3",
-                "A-REI.B.3"
-              ],
-              "evidence_regex": "",
-              "feasible": "stage: alg1",
-              "note": "Alg1 linear & literal equations.",
-              "domain_constraints": [
-                "a != c (unique solution; or 0/inf when a == c)"
-              ]
-            },
-            {
-              "expr": "a, c: [-50, 50], b, d: [-500, 500] (literal formula rearrangement)",
-              "node_ids": [
-                "A-CED.A.4"
-              ],
-              "evidence_regex": "",
-              "feasible": "stage: alg1, alg2",
-              "note": "Literal formula rearrangement.",
-              "domain_constraints": [
-                "a != c (unique solution; or 0/inf when a == c)"
-              ]
-            },
-            {
-              "expr": "a, c: [-50, 50], b, d: [-500, 500] (step justification)",
-              "node_ids": [
-                "A-REI.A.1"
-              ],
-              "evidence_regex": "",
-              "feasible": "stage: alg1, alg2",
-              "note": "Step-by-step equation justification.",
-              "domain_constraints": [
-                "a != c (unique solution; or 0/inf when a == c)"
+                "a > 0",
+                "b >= 0",
+                "x >= 0 (nonnegative rationals)",
+                "b >= a (for x + a = b)",
+                "comparison operator ⋚ covers =, <, >, ≤, ≥ (substitution_test on 6.EE.B.5)"
               ]
             },
             {
               "expr": "a: [1, 20], c: [0, 20], b, d: [0, 100], x >= 0",
               "node_ids": [
-                "6.EE.B.5",
                 "6.EE.B.7"
               ],
-              "evidence_regex": "\\b(?:nonnegative|one-step|substitution)\\b",
+              "evidence_regex": "\\b(?:nonnegative|one-step|equation|x\\s*\\+\\s*p\\s*=\\s*q|px\\s*=\\s*q)\\b",
               "feasible": "stage: g6",
-              "note": "G6 nonnegative 1-step equations.",
+              "note": "G6 nonnegative 1-step equations (x + p = q and px = q).",
               "domain_constraints": [
                 "a > 0",
                 "b >= 0",
@@ -45440,30 +45554,153 @@
               "domain_constraints": [
                 "a != 0"
               ]
+            },
+            {
+              "expr": "a, c: [-25, 25], b, d: [-150, 150], k <= 4",
+              "node_ids": [
+                "8.EE.C.7",
+                "8.EE.C.7a",
+                "8.EE.C.7b"
+              ],
+              "evidence_regex": "",
+              "feasible": "stage: g8",
+              "note": "G8 multi-step and 0/1/inf solutions.",
+              "domain_constraints": [
+                "a != c (unique solution; or 0/inf when a == c)"
+              ]
+            },
+            {
+              "expr": "a, c: [-50, 50], b, d: [-200, 200], k <= 5",
+              "node_ids": [
+                "A-CED.A.1",
+                "A-CED.A.3"
+              ],
+              "evidence_regex": "",
+              "feasible": "stage: alg1",
+              "note": "Alg1 one-variable linear equations and contextual constraint models.",
+              "domain_constraints": [
+                "a != c (unique solution; or 0/inf when a == c)",
+                "a != 0"
+              ]
             }
           ],
           "variants": [
             {
-              "expr": "a·x + b = c·x + d  ⇒  x = ?   (k steps)",
-              "label": "Multi-step, cardinality, and literal formulas",
+              "expr": "a·x + b ⋚ c·x + d   (k steps)",
+              "label": "Equations & inequalities for substitution testing (6.EE.B.5)",
               "node_ids": [
+                "6.EE.B.5"
+              ],
+              "evidence_regex": "\\b(?:substitution|equation or inequality|true)\\b",
+              "binds_variant": {
+                "task_type": [
+                  "substitution_test"
+                ],
+                "equation_form": [
+                  "standard"
+                ]
+              },
+              "required_answer_form": [
+                "exact_numeric",
+                "canonical_structural"
+              ],
+              "symbol_legend": [
+                [
+                  "a",
+                  "Left-side coefficient of x in [1, 20]"
+                ],
+                [
+                  "x",
+                  "Nonnegative variable (x >= 0) tested by substitution in Stage B"
+                ],
+                [
+                  "b",
+                  "Left-side constant in [0, 100]"
+                ],
+                [
+                  "c",
+                  "Right-side coefficient of x in [0, 20] (0 for 1-step forms)"
+                ],
+                [
+                  "d",
+                  "Right-side constant in [0, 100]"
+                ],
+                [
+                  "k",
+                  "Maximum algebraic step complexity (k = 1 in G6 slice)"
+                ]
+              ],
+              "pg_example": {
+                "node_id": "6.EE.B.5",
+                "lc_uuid": "f7a9f0e5-d847-5b6e-8fa1-e1d6d001cc58",
+                "stage_key": "g6",
+                "formatter": "true_false",
+                "variant_values": {
+                  "task_type": "substitution_test",
+                  "equation_form": "standard"
+                },
+                "dd_and_guards": "a=2 in [1, 20], c=0 in [0, 20], b=3, d=15 in [0, 100], k=1, rel=<, candidate x0=5 >= 0; 2(5)+3 = 13 < 15 (True).",
+                "stem": "Does x = 5 make the inequality 2x + 3 < 15 true?",
+                "visual_or_setup": "  Substitute x = 5 into 2x + 3 < 15:\n  LHS = 2(5) + 3 = 13\n  Compare: 13 < 15",
+                "answer_ui": "( ) True   ( ) False\nKeyed Answer: True (13 < 15 is true; boundary check x = 6 gives 15 < 15 which is False)",
+                "var_mapping": [
+                  [
+                    "a",
+                    "2",
+                    "Left x-coefficient in [1, 20] (a > 0)."
+                  ],
+                  [
+                    "x",
+                    "5",
+                    "Nonnegative candidate value x0 = 5 substituted into the inequality."
+                  ],
+                  [
+                    "b",
+                    "3",
+                    "Left constant in [0, 100] (b >= 0)."
+                  ],
+                  [
+                    "c",
+                    "0",
+                    "Right x-coefficient in [0, 20] (0 for 1-variable one-sided form)."
+                  ],
+                  [
+                    "d",
+                    "15",
+                    "Right constant in [0, 100]."
+                  ],
+                  [
+                    "k",
+                    "1",
+                    "One-step complexity cap k = 1 for Grade 6 substitution."
+                  ]
+                ]
+              }
+            },
+            {
+              "expr": "a·x + b = c·x + d  ⇒  x = ?   (k steps)",
+              "label": "Numeric linear equations (1-step to multi-step, 0/1/∞ solutions, justification, modeling)",
+              "node_ids": [
+                "6.EE.B.7",
+                "7.EE.B.4",
+                "7.EE.B.4a",
                 "8.EE.C.7",
                 "8.EE.C.7a",
                 "8.EE.C.7b",
                 "A-CED.A.1",
-                "A-CED.A.3",
-                "A-CED.A.4",
-                "A-REI.A.1",
-                "A-REI.B.3"
+                "A-CED.A.3"
               ],
-              "evidence_regex": "\\b(?:solve|equation|solutions|formulas|justify|constraints)\\b",
+              "evidence_regex": "^(?!.*(?:absolute value|p\\(x\\s*\\+\\s*q\\))).*\\b(?:solve|substitution|equation|equations|solutions|algebraic solution|justify|constraints)\\b",
               "binds_variant": {
                 "task_type": [
-                  "multi_step_both_sides",
+                  "substitution_test",
+                  "solve_equation",
                   "solution_count_0_1_inf",
                   "justify_steps",
-                  "literal_formula",
                   "contextual_model"
+                ],
+                "equation_form": [
+                  "standard"
                 ]
               },
               "required_answer_form": [
@@ -45493,7 +45730,7 @@
                 ],
                 [
                   "k",
-                  "Maximum algebraic solution steps"
+                  "Maximum algebraic solution steps (1 to 6)"
                 ]
               ],
               "pg_example": {
@@ -45502,7 +45739,8 @@
                 "stage_key": "g8",
                 "formatter": "balance_scale_read",
                 "variant_values": {
-                  "task_type": "multi_step_both_sides"
+                  "task_type": "solve_equation",
+                  "equation_form": "standard"
                 },
                 "dd_and_guards": "a=5, c=2 in [-25, 25] (dc: a != c → unique solution); b=-4, d=11 in [-150, 150]; k=3 <= 4; x=5.",
                 "stem": "The balance scale models 5x − 4 = 2x + 11. Solve for x.",
@@ -45543,20 +45781,18 @@
               }
             },
             {
-              "expr": "a·x + b = c·x + d  ⇒  x = ?   (k ≤ 2)",
-              "label": "1-step and 2-step linear equations",
+              "expr": "a·(x + b) = c·x + d  ⇒  x = ?   (k steps)",
+              "label": "Parenthesized 2-step linear equations p(x + q) = r (7.EE.B.4a)",
               "node_ids": [
-                "6.EE.B.5",
-                "6.EE.B.7",
-                "7.EE.B.4",
                 "7.EE.B.4a"
               ],
-              "evidence_regex": "\\b(?:solve|substitution|equation|equations)\\b",
+              "evidence_regex": "p\\(x\\s*\\+\\s*q\\)\\s*=\\s*r",
               "binds_variant": {
                 "task_type": [
-                  "substitution_test",
-                  "one_step_solve",
-                  "two_step_solve"
+                  "solve_equation"
+                ],
+                "equation_form": [
+                  "parenthesized"
                 ]
               },
               "required_answer_form": [
@@ -45566,71 +45802,630 @@
               "symbol_legend": [
                 [
                   "a",
-                  "Positive coefficient multiplying x"
+                  "Outer multiplier p on the parenthesized binomial (a != 0)"
                 ],
                 [
                   "x",
-                  "Non-negative unknown value"
+                  "Unknown variable inside parentheses"
                 ],
                 [
                   "b",
-                  "Left-side constant offset (0 for pure px = q form)"
+                  "Inner constant q added to x inside parentheses"
                 ],
                 [
                   "c",
-                  "Right-side variable coefficient (0 for one-step form)"
+                  "Right-side x-coefficient (0 for G7 p(x + q) = r; nonzero in G8)"
                 ],
                 [
                   "d",
-                  "Right-side target constant"
+                  "Right-side constant r"
                 ],
                 [
                   "k",
-                  "Step count (1 for one-step, 2 for two-step)"
+                  "Maximum algebraic solution steps (k <= 2 for G7; k <= 4 for G8)"
                 ]
               ],
               "pg_example": {
-                "node_id": "6.EE.B.7",
-                "lc_uuid": "e50eda80-7ed8-5b93-8d57-6608093cea34",
-                "stage_key": "g6",
-                "formatter": "tape_diagram_read",
+                "node_id": "7.EE.B.4a",
+                "lc_uuid": "9d36a76f-680e-5144-9ffc-8404814c44e3",
+                "stage_key": "g7",
+                "formatter": "cloze",
                 "variant_values": {
-                  "task_type": "one_step_solve"
+                  "task_type": "solve_equation",
+                  "equation_form": "parenthesized"
                 },
-                "dd_and_guards": "a=4 in [1, 20] (dc: a > 0), b=0, c=0, d=28 in [0, 100], k=1; x=7 >= 0.",
-                "stem": "Use the tape diagram representing 4x = 28 to solve for x.",
-                "visual_or_setup": "┌────┬────┬────┬────┐\n│  x │  x │  x │  x │  Total = 28\n└────┴────┴────┴────┘",
-                "answer_ui": "x = [ ___ ]\nKeyed Answer: 7 (exact integer; 4 × 7 = 28)",
+                "dd_and_guards": "a=3 in [-20, 20] (a != 0), c=0, b=4, d=27 in [-100, 100], k=2 <= 2; 3(x + 4) = 27 -> x + 4 = 9 -> x = 5.",
+                "stem": "Solve for x: 3(x + 4) = 27",
+                "visual_or_setup": "  Given:  3(x + 4) = 27\n  Step 1: divide both sides by 3  →  x + 4 = 9  (or distribute: 3x + 12 = 27)\n  Step 2: subtract 4              →  x = ?",
+                "answer_ui": "x = [ ___ ]\nKeyed Answer: 5 (exact integer; check: 3(5 + 4) = 3(9) = 27)",
                 "var_mapping": [
                   [
                     "a",
-                    "4",
-                    "Four equal parts in the tape diagram; satisfies a > 0 and [1, 20]."
+                    "3",
+                    "Outer multiplier p = 3 in [-20, 20] (a != 0)."
                   ],
                   [
                     "x",
                     "x",
-                    "Each part equals 28 ÷ 4 = 7 (>= 0)."
+                    "Solved value x = 5 satisfies 3(5 + 4) = 27."
                   ],
                   [
                     "b",
-                    "0",
-                    "No constant added on the left in px = q form."
+                    "4",
+                    "Inner constant q = 4 inside (x + 4), in [-100, 100]."
                   ],
                   [
                     "c",
                     "0",
-                    "No variable term on the right side."
+                    "Right x-coefficient c = 0 for Grade 7 form p(x + q) = r."
                   ],
                   [
                     "d",
-                    "28",
-                    "Total length of the tape diagram; inside [0, 100]."
+                    "27",
+                    "Right constant r = 27 in [-100, 100]."
                   ],
                   [
                     "k",
+                    "2",
+                    "Two solving steps, within Grade 7 cap k = 2."
+                  ]
+                ]
+              }
+            }
+          ],
+          "general_dd_form": "a, c ∈ [-50, 50], b, d ∈ [-200, 200], k ≤ 5"
+        },
+        {
+          "id": "leq_abs_value",
+          "form": "|a·x + b| = d",
+          "distinct_form_rationale": "Piecewise absolute-value equation |ax + b| = d cannot be composed from linear ax + b = cx + d and requires its own branch-splitting solver (a != 0; d > 0 two roots, d = 0 one root, d < 0 empty set).",
+          "node_ids": [
+            "A-CED.A.1"
+          ],
+          "evidence_regex": "\\babsolute value\\b",
+          "bounds": [
+            {
+              "expr": "a: [-50, 50], b, d: [-200, 200], k <= 5",
+              "node_ids": [
+                "A-CED.A.1"
+              ],
+              "evidence_regex": "",
+              "feasible": "stage: alg1",
+              "note": "Alg1 absolute value linear equations |ax + b| = d.",
+              "domain_constraints": [
+                "a != 0",
+                "d >= 0 yields 1-2 roots {(d - b)/a, (-d - b)/a}; d < 0 yields empty set"
+              ]
+            }
+          ],
+          "variants": [
+            {
+              "expr": "|a·x + b| = d  ⇒  x ∈ {x₁, x₂} | ∅   (k steps)",
+              "label": "Absolute value linear equations in one variable (A-CED.A.1)",
+              "node_ids": [
+                "A-CED.A.1"
+              ],
+              "evidence_regex": "\\babsolute value\\b",
+              "binds_variant": {
+                "task_type": [
+                  "solve_equation",
+                  "contextual_model"
+                ],
+                "equation_form": [
+                  "absolute_value"
+                ]
+              },
+              "required_answer_form": [
+                "exact_numeric",
+                "canonical_structural"
+              ],
+              "symbol_legend": [
+                [
+                  "a",
+                  "Coefficient of x inside absolute value bars in [-50, 50] (a != 0)"
+                ],
+                [
+                  "x",
+                  "Unknown variable solved via two linear branches ax + b = ±d"
+                ],
+                [
+                  "b",
+                  "Constant term inside absolute value bars in [-200, 200]"
+                ],
+                [
+                  "d",
+                  "Right-side target distance in [-200, 200] (d >= 0 gives 1-2 roots; d < 0 gives ∅)"
+                ],
+                [
+                  "k",
+                  "Maximum algebraic solution steps (k <= 5)"
+                ]
+              ],
+              "pg_example": {
+                "node_id": "A-CED.A.1",
+                "lc_uuid": "e5c2ed40-fb82-5cd5-a5ab-aad2a322f64f",
+                "stage_key": "alg1",
+                "formatter": "cloze",
+                "variant_values": {
+                  "task_type": "contextual_model",
+                  "equation_form": "absolute_value"
+                },
+                "dd_and_guards": "a=1 in [-50, 50] (a != 0), b=-68, d=3 in [-200, 200] (d > 0 -> two roots), k=2 <= 5; |x - 68| = 3 -> x in {65, 71}.",
+                "stem": "A thermostat keeps a room within 3°F of 68°F. Write and solve |x − 68| = 3 to find the minimum and maximum target temperatures.",
+                "visual_or_setup": "  Equation: |x − 68| = 3\n  Branch 1: x − 68 = 3   →  x = 71\n  Branch 2: x − 68 = −3  →  x = 65",
+                "answer_ui": "x = [ ___ , ___ ]\nKeyed Answer: {65, 71} (unordered exact set; check: |65−68|=3 and |71−68|=3)",
+                "var_mapping": [
+                  [
+                    "a",
                     "1",
-                    "One division step matches slice k=1 at g6."
+                    "Coefficient of x inside |x - 68|, in [-50, 50] (a != 0)."
+                  ],
+                  [
+                    "x",
+                    "x",
+                    "Room temperature variable with solution set {65, 71}."
+                  ],
+                  [
+                    "b",
+                    "−68",
+                    "Target center temperature constant in [-200, 200]."
+                  ],
+                  [
+                    "d",
+                    "3",
+                    "Allowed tolerance distance d = 3 > 0 in [-200, 200] (two solutions)."
+                  ],
+                  [
+                    "k",
+                    "2",
+                    "Two solving steps (split branches and add 68), within cap k = 5."
+                  ]
+                ]
+              }
+            }
+          ],
+          "general_dd_form": "a ∈ [-50, 50], b, d ∈ [-200, 200], k ≤ 5"
+        },
+        {
+          "id": "leq_literal",
+          "form": "F(v; a, b, c, d) = 0",
+          "distinct_form_rationale": "Symbolic multi-variable formula state F(v; a, b, c, d) = 0 isolates a target variable v in terms of literal parameters (linear, quadratic, exponential, or domain formulas) rather than a numeric x, with symbolic nonzero-denominator guards.",
+          "node_ids": [
+            "A-CED.A.4",
+            "A-REI.B.3"
+          ],
+          "evidence_regex": "\\b(?:rearrange formulas|formula|formulas|literal|coefficients represented by letters|quantity of interest)\\b",
+          "bounds": [
+            {
+              "expr": "a, c: [-50, 50], b, d: [-200, 200], k <= 5",
+              "node_ids": [
+                "A-REI.B.3"
+              ],
+              "evidence_regex": "",
+              "feasible": "stage: alg1",
+              "note": "Alg1 literal linear equations with coefficients represented by letters.",
+              "domain_constraints": [
+                "a != c (unique symbolic solution for target variable)",
+                "a != 0 (nonzero symbolic divisor)"
+              ]
+            },
+            {
+              "expr": "a, c: [-50, 50], b, d: [-500, 500], k <= 6",
+              "node_ids": [
+                "A-CED.A.4"
+              ],
+              "evidence_regex": "",
+              "feasible": "stage: alg1, alg2",
+              "note": "Multi-variable literal formula rearrangement for a quantity of interest.",
+              "domain_constraints": [
+                "a != c (unique symbolic solution for target variable)",
+                "nonzero symbolic denominator on isolated variable"
+              ]
+            }
+          ],
+          "variants": [
+            {
+              "expr": "F(v; a, b, c, d) = 0  ⇒  v = ?   (k steps)",
+              "label": "Literal equations and multi-variable formula rearrangement",
+              "node_ids": [
+                "A-CED.A.4",
+                "A-REI.B.3"
+              ],
+              "evidence_regex": "\\b(?:formula|formulas|literal|letters|quantity of interest)\\b",
+              "binds_variant": {
+                "task_type": [
+                  "literal_formula"
+                ],
+                "equation_form": [
+                  "standard"
+                ]
+              },
+              "required_answer_form": [
+                "canonical_structural"
+              ],
+              "symbol_legend": [
+                [
+                  "F",
+                  "Multi-variable formula or literal equation"
+                ],
+                [
+                  "v",
+                  "Target variable to isolate"
+                ],
+                [
+                  "a",
+                  "Primary numeric or letter coefficient multiplying v"
+                ],
+                [
+                  "b",
+                  "Additive constant or symbolic term on left"
+                ],
+                [
+                  "c",
+                  "Secondary numeric or letter coefficient"
+                ],
+                [
+                  "d",
+                  "Right-side constant or symbolic target quantity"
+                ],
+                [
+                  "k",
+                  "Maximum algebraic rearrangement steps (1 to 6)"
+                ]
+              ],
+              "pg_example": {
+                "node_id": "A-CED.A.4",
+                "lc_uuid": "573b35c7-da58-523c-a2c5-5b92646a703e",
+                "stage_key": "alg1",
+                "formatter": "cloze",
+                "variant_values": {
+                  "task_type": "literal_formula",
+                  "equation_form": "standard"
+                },
+                "dd_and_guards": "a=2, c=2 in [-50, 50] (nonzero divisor a=2 != 0), b=0, d=P symbolic, k=2 <= 5; literal perimeter formula P = 2l + 2w solved for w.",
+                "stem": "Solve the perimeter formula P = 2l + 2w for w.",
+                "visual_or_setup": "  Given:  P = 2l + 2w\n  Step 1: subtract 2l → P − 2l = 2w\n  Step 2: divide by 2 → w = ?",
+                "answer_ui": "w = [ ___ ]\nKeyed Answer: (P − 2l) / 2  (symbolic equivalence: P/2 − l also accepted)",
+                "var_mapping": [
+                  [
+                    "F",
+                    "P − 2l − 2w = 0",
+                    "Multi-variable perimeter formula P = 2l + 2w."
+                  ],
+                  [
+                    "v",
+                    "w",
+                    "Target variable isolated in terms of P and l."
+                  ],
+                  [
+                    "a",
+                    "2",
+                    "Coefficient of target variable w (nonzero divisor in [-50, 50])."
+                  ],
+                  [
+                    "b",
+                    "2l",
+                    "Symbolic additive term subtracted from both sides."
+                  ],
+                  [
+                    "c",
+                    "0",
+                    "No second term in w on the other side of the formula."
+                  ],
+                  [
+                    "d",
+                    "P",
+                    "Symbolic perimeter quantity on the opposite side."
+                  ],
+                  [
+                    "k",
+                    "2",
+                    "Two inverse steps (subtract 2l, divide by 2), within slice cap k=5."
+                  ]
+                ]
+              }
+            }
+          ],
+          "general_dd_form": "a, c ∈ [-50, 50], b, d ∈ [-500, 500], k ≤ 6"
+        },
+        {
+          "id": "leq_nonlinear",
+          "form": "a·x² + b·x + c = d   |   √(a·x + b) = d   |   a/(x + b) = c",
+          "distinct_form_rationale": "Non-linear equation states (quadratic ax^2 + bx + c = d, square-root/radical sqrt(ax + b) = d with radicand >= 0 and extraneous-root check, and rational/inverse-variation a/(x + b) = c with x != -b) require distinct domain constraints that cannot be composed from linear ax + b = cx + d; Stage B justify_steps wraps both leq_linear and leq_nonlinear.",
+          "node_ids": [
+            "A-REI.A.1"
+          ],
+          "evidence_regex": "\\b(?:justify|quadratic|square root|inverse variation|rational or radical)\\b",
+          "bounds": [
+            {
+              "expr": "a, c: [-50, 50], b, d: [-500, 500], k <= 6",
+              "node_ids": [
+                "A-REI.A.1"
+              ],
+              "evidence_regex": "",
+              "feasible": "stage: alg1, alg2",
+              "note": "Non-linear equation states (quadratic, square-root/radical, inverse-variation/rational) for Stage B step justification.",
+              "domain_constraints": [
+                "a != 0",
+                "square_root_radical: a*x + b >= 0 and d >= 0 with extraneous-root check",
+                "inverse_variation/rational: nonzero denominator (x != 0 or x != -b)"
+              ]
+            }
+          ],
+          "variants": [
+            {
+              "expr": "a·x + b = c·x + d  |  a·x² + b·x + c = d  ⇒  justify k steps",
+              "label": "Step-by-step justification: linear & quadratic equations (A-REI.A.1 Alg1)",
+              "node_ids": [
+                "A-REI.A.1"
+              ],
+              "evidence_regex": "Assuming (?:a linear or quadratic|an) equation has a solution",
+              "binds_variant": {
+                "task_type": [
+                  "justify_steps"
+                ],
+                "equation_form": [
+                  "standard",
+                  "quadratic"
+                ]
+              },
+              "required_answer_form": [
+                "canonical_structural"
+              ],
+              "symbol_legend": [
+                [
+                  "a",
+                  "Leading coefficient of x or x² in [-50, 50] (a != 0)"
+                ],
+                [
+                  "x",
+                  "Unknown variable tracked across algebraic solution steps"
+                ],
+                [
+                  "b",
+                  "Linear coefficient or LHS constant term in [-200, 200]"
+                ],
+                [
+                  "c",
+                  "RHS x-coefficient (linear) or LHS constant (quadratic) in [-50, 50]"
+                ],
+                [
+                  "d",
+                  "Target RHS constant in [-200, 200]"
+                ],
+                [
+                  "k",
+                  "Number of justified algebraic solution steps (k <= 5 in Alg1)"
+                ]
+              ],
+              "pg_example": {
+                "node_id": "A-REI.A.1",
+                "lc_uuid": "de269aab-89f6-5481-8797-95ddf47b9207",
+                "stage_key": "alg1",
+                "formatter": "mcq",
+                "variant_values": {
+                  "task_type": "justify_steps",
+                  "equation_form": "standard"
+                },
+                "dd_and_guards": "a=5 in [-50, 50] (a != 0), c=2 in [-50, 50] (a != c), b=-4, d=11 in [-200, 200], k=3 <= 5; 5x-4=2x+11 -> 3x-4=11 -> 3x=15 -> x=5.",
+                "stem": "A student solves 5x - 4 = 2x + 11: Step 1 gives 3x - 4 = 11; Step 2 gives 3x = 15; Step 3 gives x = 5. Which property justifies Step 1?",
+                "visual_or_setup": "  Given:  5x - 4 = 2x + 11\n  Step 1: 3x - 4 = 11   [ ? ]\n  Step 2: 3x = 15       [Addition Property of Equality]\n  Step 3: x = 5         [Division Property of Equality]",
+                "answer_ui": "(A) Subtraction Property of Equality (subtract 2x from both sides)\nKeyed Answer: A (check: 5(5) - 4 = 21 = 2(5) + 11)",
+                "var_mapping": [
+                  [
+                    "a",
+                    "5",
+                    "Left x-coefficient in [-50, 50] (a != 0)."
+                  ],
+                  [
+                    "x",
+                    "x",
+                    "Unknown variable isolated as x = 5."
+                  ],
+                  [
+                    "b",
+                    "-4",
+                    "Left constant term in [-200, 200]."
+                  ],
+                  [
+                    "c",
+                    "2",
+                    "Right x-coefficient in [-50, 50] (a != c)."
+                  ],
+                  [
+                    "d",
+                    "11",
+                    "Right constant term in [-200, 200]."
+                  ],
+                  [
+                    "k",
+                    "3",
+                    "Three justified algebraic steps, within Alg1 cap k = 5."
+                  ]
+                ]
+              }
+            },
+            {
+              "expr": "a·x² + b·x + c = d  |  √(a·x + b) = d  |  d/x = a  ⇒  justify k steps",
+              "label": "Step-by-step justification: quadratic, sqrt, inverse variation (A-REI.A.1)",
+              "node_ids": [
+                "A-REI.A.1"
+              ],
+              "evidence_regex": "\\b(?:square root|inverse variation)\\b",
+              "binds_variant": {
+                "task_type": [
+                  "justify_steps"
+                ],
+                "equation_form": [
+                  "quadratic",
+                  "square_root_radical",
+                  "inverse_variation"
+                ]
+              },
+              "required_answer_form": [
+                "canonical_structural"
+              ],
+              "symbol_legend": [
+                [
+                  "a",
+                  "Leading coefficient or inverse-variation quotient in [-50, 50] (a != 0)"
+                ],
+                [
+                  "x",
+                  "Unknown variable tracked across steps (x != 0 for d/x = a)"
+                ],
+                [
+                  "b",
+                  "Linear or radicand constant term in [-500, 500]"
+                ],
+                [
+                  "c",
+                  "Quadratic LHS constant in [-50, 50] (0 for sqrt/inv-var)"
+                ],
+                [
+                  "d",
+                  "Target RHS or inverse-variation constant in [-500, 500]"
+                ],
+                [
+                  "k",
+                  "Number of justified algebraic solution steps (k <= 6 in Alg2)"
+                ]
+              ],
+              "pg_example": {
+                "node_id": "A-REI.A.1",
+                "lc_uuid": "dec67faf-4ddd-5268-94b7-7462b854dce7",
+                "stage_key": "alg2",
+                "formatter": "mcq",
+                "variant_values": {
+                  "task_type": "justify_steps",
+                  "equation_form": "square_root_radical"
+                },
+                "dd_and_guards": "a=2 in [-50, 50] (a != 0), b=3, d=5 in [-500, 500], c=0, k=3 <= 6; sqrt(2x+3)=5 -> 2x+3=25 -> 2x=22 -> x=11 (valid, 2(11)+3=25 >= 0).",
+                "stem": "A student solves √(2x + 3) = 5: Step 1 gives 2x + 3 = 25; Step 2 gives 2x = 22; Step 3 gives x = 11. Which justification correctly explains Step 1 and the required final check?",
+                "visual_or_setup": "  Given:  √(2x + 3) = 5\n  Step 1: 2x + 3 = 25   [ ? ]\n  Step 2: 2x = 22       [Subtraction Property of Equality]\n  Step 3: x = 11        [Division Property of Equality]",
+                "answer_ui": "(A) Square both sides of the equation; must verify x = 11 in the original equation to rule out extraneous roots.\nKeyed Answer: A (check: √(2(11)+3) = √25 = 5)",
+                "var_mapping": [
+                  [
+                    "a",
+                    "2",
+                    "Coefficient of x inside the square root, in [-50, 50] (a != 0)."
+                  ],
+                  [
+                    "x",
+                    "x",
+                    "Unknown variable solved as x = 11 and checked for extraneous roots."
+                  ],
+                  [
+                    "b",
+                    "3",
+                    "Constant inside the radicand 2x + 3, in [-500, 500]."
+                  ],
+                  [
+                    "c",
+                    "0",
+                    "Unused secondary coefficient (c = 0 for square_root_radical form)."
+                  ],
+                  [
+                    "d",
+                    "5",
+                    "Nonnegative RHS constant d = 5 in [-500, 500]."
+                  ],
+                  [
+                    "k",
+                    "3",
+                    "Three justified algebraic steps, within Alg2 cap k = 6."
+                  ]
+                ]
+              }
+            },
+            {
+              "expr": "a/(x + b) = c  |  √(a·x + b) = d  ⇒  justify k steps",
+              "label": "Step-by-step justification: rational & radical equations (A-REI.A.1 Alg2)",
+              "node_ids": [
+                "A-REI.A.1"
+              ],
+              "evidence_regex": "\\brational or radical\\b",
+              "binds_variant": {
+                "task_type": [
+                  "justify_steps"
+                ],
+                "equation_form": [
+                  "rational",
+                  "square_root_radical"
+                ]
+              },
+              "required_answer_form": [
+                "canonical_structural"
+              ],
+              "symbol_legend": [
+                [
+                  "a",
+                  "Numerator or radicand x-coefficient in [-50, 50] (a != 0)"
+                ],
+                [
+                  "x",
+                  "Unknown variable tracked across steps (x != -b for rational)"
+                ],
+                [
+                  "b",
+                  "Denominator or radicand constant term in [-500, 500]"
+                ],
+                [
+                  "c",
+                  "Target RHS constant for rational form in [-50, 50] (c != 0)"
+                ],
+                [
+                  "d",
+                  "Nonnegative target RHS for radical form in [-500, 500]"
+                ],
+                [
+                  "k",
+                  "Number of justified algebraic solution steps (k <= 6 in Alg2)"
+                ]
+              ],
+              "pg_example": {
+                "node_id": "A-REI.A.1",
+                "lc_uuid": "62944522-a118-54ed-9fa5-c7c14ec2e644",
+                "stage_key": "alg2",
+                "formatter": "mcq",
+                "variant_values": {
+                  "task_type": "justify_steps",
+                  "equation_form": "rational"
+                },
+                "dd_and_guards": "a=12 in [-50, 50] (a != 0), b=2 in [-500, 500], c=3 in [-50, 50] (c != 0), d=0, k=3 <= 6; 12/(x+2)=3 -> 12=3(x+2) -> 4=x+2 -> x=2 (valid, x != -2).",
+                "stem": "A student solves 12/(x + 2) = 3: Step 1 gives 12 = 3(x + 2); Step 2 gives 4 = x + 2; Step 3 gives x = 2. Which justification correctly explains Step 1 and the domain check?",
+                "visual_or_setup": "  Given:  12/(x + 2) = 3   (x != -2)\n  Step 1: 12 = 3(x + 2)    [ ? ]\n  Step 2: 4 = x + 2        [Division Property of Equality]\n  Step 3: x = 2            [Subtraction Property of Equality]",
+                "answer_ui": "(A) Multiplication Property of Equality (multiply both sides by x + 2); verify x = 2 != -2 so the denominator is nonzero.\nKeyed Answer: A (check: 12/(2 + 2) = 12/4 = 3)",
+                "var_mapping": [
+                  [
+                    "a",
+                    "12",
+                    "Numerator constant in [-50, 50] (a != 0)."
+                  ],
+                  [
+                    "x",
+                    "x",
+                    "Unknown variable solved as x = 2 with domain check x != -2."
+                  ],
+                  [
+                    "b",
+                    "2",
+                    "Denominator constant in x + 2, in [-500, 500]."
+                  ],
+                  [
+                    "c",
+                    "3",
+                    "Target RHS constant in [-50, 50] (c != 0)."
+                  ],
+                  [
+                    "d",
+                    "0",
+                    "Unused radical RHS constant (d = 0 for rational form)."
+                  ],
+                  [
+                    "k",
+                    "3",
+                    "Three justified algebraic steps, within Alg2 cap k = 6."
                   ]
                 ]
               }

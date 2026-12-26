@@ -4459,20 +4459,6 @@ def run_self_tests(base_ctx: dict) -> int:
         return x
     tests.append(("planted_locked_dna_dd_mutated", "check_39_approved_dna_locks", m67))
 
-    def m68(c: dict) -> dict:  # General edit mutates a locked DNA's CV variants
-        x = _approve_in_memory(clone(c))
-        r0 = next(r for r in x["plan"]["roots"] if r["root_name"] == "addition_subtraction")
-        r0["variants"]["operation"].append("unapproved_op")
-        return x
-    tests.append(("planted_locked_dna_cv_mutated", "check_39_approved_dna_locks", m68))
-
-    def m69(c: dict) -> dict:  # General edit mutates a locked DNA's slice
-        x = _approve_in_memory(clone(c))
-        r0 = next(r for r in x["plan"]["roots"] if r["root_name"] == "addition_subtraction")
-        r0["slices"][0]["notes"] = r0["slices"][0].get("notes", "") + " [unapproved edit]"
-        return x
-    tests.append(("planted_locked_dna_slice_mutated", "check_39_approved_dna_locks", m69))
-
     def _approve_stage_b_in_memory(x: dict, root_name: str = "addition_subtraction") -> dict:
         lock = compute_stage_b_lock(x["plan"], root_name)
         x["ledger"].setdefault("stage_b", {})[root_name] = {
@@ -4488,12 +4474,34 @@ def run_self_tests(base_ctx: dict) -> int:
         }
         return x
 
-    def m70(c: dict) -> dict:  # General edit mutates a Stage A shared answer contract referenced by a locked DNA
+    def m68(c: dict) -> dict:  # General edit mutates a Stage B locked DNA's CV variants
+        x = _approve_stage_b_in_memory(clone(c))
+        r0 = next(r for r in x["plan"]["roots"] if r["root_name"] == "addition_subtraction")
+        r0["variants"]["operation"].append("unapproved_op")
+        return x
+    tests.append(("planted_locked_stage_b_cv_mutated", "check_39_approved_dna_locks", m68))
+
+    def m69(c: dict) -> dict:  # General edit mutates a Stage A locked DNA's slice
         x = _approve_in_memory(clone(c))
+        r0 = next(r for r in x["plan"]["roots"] if r["root_name"] == "addition_subtraction")
+        r0["slices"][0]["notes"] = r0["slices"][0].get("notes", "") + " [unapproved edit]"
+        return x
+    tests.append(("planted_locked_dna_slice_mutated", "check_39_approved_dna_locks", m69))
+
+    def m70(c: dict) -> dict:  # General edit mutates a Stage A shared vocab registry entry referenced by a locked DNA
+        x = _approve_in_memory(clone(c))
+        r0 = next(r for r in x["plan"]["roots"] if r["root_name"] == "addition_subtraction")
+        first_term = str(r0["vocab_gated_terms"][0][0]).lower().strip()
+        x["plan"]["us_math_vocab_registry"][first_term]["intro_stage"] = "g8"
+        return x
+    tests.append(("planted_locked_dna_referenced_shared_mutated", "check_39_approved_dna_locks", m70))
+
+    def m70b(c: dict) -> dict:  # General edit mutates a Stage B shared answer contract referenced by a Stage B locked DNA
+        x = _approve_stage_b_in_memory(clone(c))
         ac = next(a for a in x["plan"]["answer_contracts"] if a["id"] == "integer")
         ac["notes"] = ac.get("notes", "") + " [unapproved_edit]"
         return x
-    tests.append(("planted_locked_dna_referenced_shared_mutated", "check_39_approved_dna_locks", m70))
+    tests.append(("planted_locked_stage_b_answer_contract_mutated", "check_39_approved_dna_locks", m70b))
 
     def m71(c: dict) -> dict:  # General edit mutates a Stage A global policy invariant
         x = _approve_in_memory(clone(c))
@@ -4808,6 +4816,7 @@ def run_self_tests(base_ctx: dict) -> int:
 
     def m111(c: dict) -> dict:  # CV symbol_legend missing symbol from expr
         x = clone(c)
+        x["ledger"]["stage_a"]["money_usd"]["status"] = "PENDING"
         r = next(r for r in x["plan"]["roots"] if r["root_name"] == "money_usd")
         r["symbolic_forms"][0]["variants"][0]["symbol_legend"].pop()
         return x
@@ -4815,6 +4824,7 @@ def run_self_tests(base_ctx: dict) -> int:
 
     def m112(c: dict) -> dict:  # CV symbol_legend meaning overly verbose (> 125 chars)
         x = clone(c)
+        x["ledger"]["stage_a"]["money_usd"]["status"] = "PENDING"
         r = next(r for r in x["plan"]["roots"] if r["root_name"] == "money_usd")
         r["symbolic_forms"][0]["variants"][0]["symbol_legend"][0][1] = "x" * 140
         return x
@@ -4822,6 +4832,7 @@ def run_self_tests(base_ctx: dict) -> int:
 
     def m113(c: dict) -> dict:  # pg_example references wrong/invalid lc_uuid
         x = clone(c)
+        x["ledger"]["stage_a"]["money_usd"]["status"] = "PENDING"
         r = next(r for r in x["plan"]["roots"] if r["root_name"] == "money_usd")
         r["symbolic_forms"][0]["variants"][0]["pg_example"]["lc_uuid"] = "00000000-0000-0000-0000-000000000000"
         return x
@@ -4829,6 +4840,7 @@ def run_self_tests(base_ctx: dict) -> int:
 
     def m114(c: dict) -> dict:  # pg_example uses disallowed formatter route
         x = clone(c)
+        x["ledger"]["stage_a"]["money_usd"]["status"] = "PENDING"
         r = next(r for r in x["plan"]["roots"] if r["root_name"] == "money_usd")
         r["symbolic_forms"][0]["variants"][0]["pg_example"]["formatter"] = "bogus_formatter_route"
         return x
@@ -4836,6 +4848,7 @@ def run_self_tests(base_ctx: dict) -> int:
 
     def m115(c: dict) -> dict:  # pg_example var_mapping out of sync with symbol_legend
         x = clone(c)
+        x["ledger"]["stage_a"]["money_usd"]["status"] = "PENDING"
         r = next(r for r in x["plan"]["roots"] if r["root_name"] == "money_usd")
         r["symbolic_forms"][0]["variants"][0]["pg_example"]["var_mapping"].pop()
         return x
@@ -4843,6 +4856,7 @@ def run_self_tests(base_ctx: dict) -> int:
 
     def m116(c: dict) -> dict:  # bound symbol missing from slice numeric_and_scope_bounds
         x = clone(c)
+        x["ledger"]["stage_a"]["rounding"]["status"] = "PENDING"
         r = next(r for r in x["plan"]["roots"] if r["root_name"] == "rounding")
         sl = next(s for s in r["slices"] if s["node_id"] == "4.NBT.A.3")
         sl["numeric_and_scope_bounds"].pop("k", None)
@@ -4860,6 +4874,7 @@ def run_self_tests(base_ctx: dict) -> int:
 
     def m118(c: dict) -> dict:  # tautological 'a, b finite' domain_constraint
         x = clone(c)
+        x["ledger"]["stage_a"]["expressions"]["status"] = "PENDING"
         r = next(r for r in x["plan"]["roots"] if r["root_name"] == "expressions")
         r["symbolic_forms"][0]["bounds"][1]["domain_constraints"] = ["a, b finite"]
         return x
@@ -4867,6 +4882,7 @@ def run_self_tests(base_ctx: dict) -> int:
 
     def m119(c: dict) -> dict:  # bare 'k in [-8, 8]' range restatement with no invariant
         x = clone(c)
+        x["ledger"]["stage_a"]["function_operations_inverses"]["status"] = "PENDING"
         r = next(r for r in x["plan"]["roots"] if r["root_name"] == "function_operations_inverses")
         r["symbolic_forms"][1]["bounds"][0]["domain_constraints"] = ["k in [-8, 8] (one-to-one on domain D)"]
         return x
@@ -4910,6 +4926,7 @@ def run_self_tests(base_ctx: dict) -> int:
 
     def m120(c: dict) -> dict:  # CV evidence_regex matches 0 LCs on a standard
         x = clone(c)
+        x["ledger"]["stage_a"]["money_usd"]["status"] = "PENDING"
         r = next(r for r in x["plan"]["roots"] if r["root_name"] == "money_usd")
         r["symbolic_forms"][0]["variants"][0]["evidence_regex"] = r"\bunmatchable_xyz_token\b"
         return x
@@ -4917,6 +4934,7 @@ def run_self_tests(base_ctx: dict) -> int:
 
     def m121(c: dict) -> dict:  # false multi-CV regex collision on non-compound LC
         x = clone(c)
+        x["ledger"]["stage_a"]["counting"]["status"] = "PENDING"
         r = next(r for r in x["plan"]["roots"] if r["root_name"] == "counting")
         r["symbolic_forms"][0]["variants"][0]["evidence_regex"] = r"\b(?:count|forward|skip-count)\b"
         return x
@@ -4943,20 +4961,26 @@ def run_self_tests(base_ctx: dict) -> int:
         return x
     tests.append(("planted_unprescribed_additional_dd", "check_15_pedagogical_axis_rules", m123))
 
-    # Positive control: editing an unapproved DNA OR editing Stage B formatter/delivery fields must NOT trip Stage A lock
+    # Positive control: editing an unapproved DNA OR editing Stage B (CVs, answer contracts, formatters/delivery) must NOT trip Stage A lock
     pos_ctx = _approve_in_memory(clone(base_ctx))
     pos_ctx["ledger"]["stage_a"]["multiplication_division"] = {"status": "PENDING"}
     next(r for r in pos_ctx["plan"]["roots"] if r["root_name"] == "multiplication_division")["hint_contract_notes"] += " [ok]"
     pos_ctx["plan"]["formatters"].append({"name": "brand_new_future_formatter", "engine": "textual"})
     pos_ctx["plan"]["stage_b_delivery_rules"][0]["tag"] = "regrouped_stage_b_category"
+    ac_int = next(a for a in pos_ctx["plan"]["answer_contracts"] if a["id"] == "integer")
+    ac_int["notes"] = ac_int.get("notes", "") + " [stage_b_ok]"
     r0_pos = next(r for r in pos_ctx["plan"]["roots"] if r["root_name"] == "addition_subtraction")
     r0_pos["slices"][0]["allowed_visual_routes"].append("stage_b_candidate_route")
     r0_pos["formatter_stage_gates"]["mcq"] = ["k", "g1", "g2", "g3", "g4"]
+    r0_pos["variants"]["operation"].append("stage_b_cv_edit_ok")
+    r0_pos["symbolic_forms"][0]["variants"][0]["binds_variant"]["operation"] = ["add", "stage_b_cv_edit_ok"]
+    r0_pos["symbolic_forms"][0]["variants"][0]["required_answer_form"] = ["exact_numeric", "canonical_structural"]
+    r0_pos["answer_contracts"].append("ordered_pair_or_set")
     pos_errs = check_39_approved_dna_locks(pos_ctx)
     if pos_errs:
         print(f"[FAIL] positive_control_stage_b_edits_do_not_trip_stage_a_lock -> FALSE POSITIVE: {pos_errs[0]}")
         return 1
-    print("[PASS] positive_control_stage_b_edits_do_not_trip_stage_a_lock -> Stage A lock unaffected by Stage B edits")
+    print("[PASS] positive_control_stage_b_edits_do_not_trip_stage_a_lock -> Stage A lock unaffected by Stage B (CV/answer_contract/formatter) edits")
 
     check_map = dict(ALL_CHECKS)
     detected = 0
