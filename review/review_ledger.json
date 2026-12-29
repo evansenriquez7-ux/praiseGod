@@ -1,632 +1,275 @@
 {
+  "schema_version": "review_ledger_v2",
   "stage_a": {
-    "addition_subtraction": {
-      "rank": 1,
-      "tier": 1,
-      "lc_count": 108,
+    "counting_cardinality": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "place_value_numeration": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "number_comparison_ordering": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "whole_add_sub": {
       "status": "APPROVED",
-      "lock": {
-        "closure_sha256": "e38939706a866e19acae263d6e8e8f105fba84ba8a286b2fde381a8a8f6a5df0",
-        "buckets": {
-          "dd": "148462a1c93284f7c1088c75bd149de02c1461afac9dc910b7bdac8eea0ebf89",
-          "forms_and_slices": "cbd0fc97929bfca42d22c2159f5ba70b1512adbba67a5bf0dd34f21c893df487",
-          "dna_other": "8312c24dd442e6f400795c327ff7b3f99ba3f5b9bfe1399f7dc4a89ce4372eb9",
-          "referenced_shared": "73c282e8c034247dd5cb58eff614b6b362af81aee61e25687fed004d38a44085",
-          "global_policy": "1d4ea9649da0fb1dbe973eb0e3feebed335b5a29edff958b8705e5a096aaaff4"
-        },
-        "approved_commit": "e7cab342f5cd7f6e152d2ae4a66776d8d439e2e5",
-        "locked_at": "2026-12-26T06:13:16+00:00",
-        "source": "cli_relock_affected",
-        "reason": "Owner approved Stage A/B boundary split: moved CVs & answer contracts to Stage B"
-      }
+      "approved_digest": "835e866022b0cce7e1d47f5251a27987d1f89cb99bdd54d9f67e88520a27e597",
+      "approved_commit": "fe9449732b78648a26242fa83f3584973de5e2ad",
+      "reason": ""
     },
-    "multiplication_division": {
-      "rank": 2,
-      "tier": 1,
-      "lc_count": 81,
+    "whole_mult_div": {
       "status": "APPROVED",
-      "lock": {
-        "closure_sha256": "9d790949ef225eabea150e46a8d17f1a644cc5798d0b4a264e883bc74f6cc717",
-        "buckets": {
-          "dd": "92a4e421d9e41936ed18eefee139ad5bf77676d1e22fe7674d0a9930e3fbf090",
-          "forms_and_slices": "bda350d383db98de2503d06ad88c4b2019a66586c037dcc87f248d34d11fa17f",
-          "dna_other": "e5deebd86198d0dc16ab5e6926895494989852ccfdc2b0fead4900bfcced232b",
-          "referenced_shared": "324b35e2a524bc7154a96afbc8db755042c64607515a8958a8d3226e823c14b9",
-          "global_policy": "1d4ea9649da0fb1dbe973eb0e3feebed335b5a29edff958b8705e5a096aaaff4"
-        },
-        "approved_commit": "e7cab342f5cd7f6e152d2ae4a66776d8d439e2e5",
-        "locked_at": "2026-12-26T06:13:16+00:00",
-        "source": "cli_relock_affected",
-        "reason": "Owner approved Stage A/B boundary split: moved CVs & answer contracts to Stage B"
-      }
+      "approved_digest": "562b9d95de5f89c290706cba3c60467784fd884b658c93d31d960f4f93c4ad0c",
+      "approved_commit": "fe9449732b78648a26242fa83f3584973de5e2ad",
+      "reason": ""
     },
-    "fraction_operations": {
-      "rank": 3,
-      "tier": 1,
-      "lc_count": 73,
+    "multistep_arithmetic_order_of_ops": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "factors_multiples_patterns": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "fraction_concepts_equivalence": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "fraction_arithmetic": {
       "status": "APPROVED",
-      "lock": {
-        "closure_sha256": "a904ed0dd76180fb83e7e18c894581e5fa50e127dda10ebf5368416c8e7b3bd0",
-        "buckets": {
-          "dd": "326f955ec9ca1b8771dedf285181db76fbe538633e64e57b8f70239da620b70e",
-          "forms_and_slices": "59910df6e369eb135b05f377c597ccf0094d317cd0a34b5d31fadba52e70fe75",
-          "dna_other": "b1e3b80be27da3a3b9cbb0542c720a930f98608d998800c2d2448e39d7c10d0b",
-          "referenced_shared": "45e046b4f517601d657749eb6efe0be5940ca188a4a65987e69d55a90ef07b4b",
-          "global_policy": "1d4ea9649da0fb1dbe973eb0e3feebed335b5a29edff958b8705e5a096aaaff4"
-        },
-        "approved_commit": "e7cab342f5cd7f6e152d2ae4a66776d8d439e2e5",
-        "locked_at": "2026-12-26T06:13:16+00:00",
-        "source": "cli_relock_affected",
-        "reason": "Owner approved Stage A/B boundary split: moved CVs & answer contracts to Stage B"
-      }
+      "approved_digest": "dfde6cd38e899e2b440cb7dd3ac6ccbe7806279e9993984627d97e6becf4505b",
+      "approved_commit": "fe9449732b78648a26242fa83f3584973de5e2ad",
+      "reason": ""
     },
-    "relations_functions": {
-      "rank": 4,
-      "tier": 1,
-      "lc_count": 71,
+    "decimal_and_signed_rational_ops": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "ratios_rates_percents": {
       "status": "APPROVED",
-      "lock": {
-        "closure_sha256": "d7589817445bed1cf687ca1c587790f6fa2569850532cc9ebc5a55e86116a9bd",
-        "buckets": {
-          "dd": "c0043d6d7c224ba222a836fa318dead8fec947c13c3a2087f2cfd9eec5da32d2",
-          "forms_and_slices": "40b69235703e0b3244991a060a4fd27a4dc82e76808f55349ab897e57e437f93",
-          "dna_other": "64edf69aafa7b2441be24ff27d1ca2670a2908d9cf9bfcb5ed0c36661115a4b7",
-          "referenced_shared": "123a5624bbed2509899ba5f99bc492938d4d089227a6dd79f271fbb2270fcc1e",
-          "global_policy": "1d4ea9649da0fb1dbe973eb0e3feebed335b5a29edff958b8705e5a096aaaff4"
-        },
-        "approved_commit": "e7cab342f5cd7f6e152d2ae4a66776d8d439e2e5",
-        "locked_at": "2026-12-26T06:13:16+00:00",
-        "source": "cli_relock_affected",
-        "reason": "Owner approved Stage A/B boundary split: moved CVs & answer contracts to Stage B"
-      }
+      "approved_digest": "d6aa253d2f75244644ca15a7786340fee506f576758da3ba7d367ec51f19663d",
+      "approved_commit": "fe9449732b78648a26242fa83f3584973de5e2ad",
+      "reason": ""
     },
-    "volume_surface_area": {
-      "rank": 5,
-      "tier": 1,
-      "lc_count": 62,
-      "status": "APPROVED",
-      "lock": {
-        "closure_sha256": "d03abcd38c4b26c96e74bda0469928dc41e2c7810b026f53a69f46beab0f0bfd",
-        "buckets": {
-          "dd": "1a1b9ebe8beaa431a062029607af706dc47a3f8cd6b2050d311d9a3397979807",
-          "forms_and_slices": "58e3e4334819fbd409f221463e7752dc33354b9a93945077cb653d4d98aa239d",
-          "dna_other": "29506750e961d1fa2653e7faa897cd49509c73f0de0a13deee88825e25100f27",
-          "referenced_shared": "5154050fa3d5b4c069689697ef064711ea5b5cb0c3405dd4abbb0522b5947bd8",
-          "global_policy": "1d4ea9649da0fb1dbe973eb0e3feebed335b5a29edff958b8705e5a096aaaff4"
-        },
-        "approved_commit": "e7cab342f5cd7f6e152d2ae4a66776d8d439e2e5",
-        "locked_at": "2026-12-26T06:13:16+00:00",
-        "source": "cli_relock_affected",
-        "reason": "Owner approved Stage A/B boundary split: moved CVs & answer contracts to Stage B"
-      }
+    "exponents_radicals_scientific_irrationals": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
     },
-    "ratio_proportion": {
-      "rank": 6,
-      "tier": 1,
-      "lc_count": 53,
-      "status": "APPROVED",
-      "lock": {
-        "closure_sha256": "0686dd24efa48d28e508916c814c182acc6aa2f34d529cf57afb0ccce6cf96dc",
-        "buckets": {
-          "dd": "59cd37bb38c9d208caf3da5fd68af0e70ab556c68d01e6c8859b4a270ec73efd",
-          "forms_and_slices": "a4ed4eeefbe5ac4a3739ec7c69dc1e95a8606bc97ecca0647aff861bc89aebf4",
-          "dna_other": "9dbce54c6b8f67fab2011ec39c149d2c39a1a899ccad6424c2627d157a85cf05",
-          "referenced_shared": "eeef721e098ecc4e3c61ccfdfbf2ee61157a75e1c4d31172499ed93b56b282e4",
-          "global_policy": "1d4ea9649da0fb1dbe973eb0e3feebed335b5a29edff958b8705e5a096aaaff4"
-        },
-        "approved_commit": "e7cab342f5cd7f6e152d2ae4a66776d8d439e2e5",
-        "locked_at": "2026-12-26T06:13:16+00:00",
-        "source": "cli_relock_affected",
-        "reason": "Owner approved Stage A/B boundary split: moved CVs & answer contracts to Stage B"
-      }
+    "quantities_units_measurement": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
     },
-    "data_displays": {
-      "rank": 7,
-      "tier": 1,
-      "lc_count": 51,
-      "status": "APPROVED",
-      "lock": {
-        "closure_sha256": "835278fcb4174e2b8fd83963c36bf88be50cc9c5756278de8cb91f5858bdacc1",
-        "buckets": {
-          "dd": "7633358fbbaf27148da2856029cdfe83c26baa916468edbacdf2cb4512db4b0b",
-          "forms_and_slices": "9e984a00e6fd2ef33750c381c8e2df0b1d90a8d4a6f44f05e445e2a04dffcdcd",
-          "dna_other": "ec5d533809adcb8cfda6d0e2473fed5405883cb35dd3b533597b354f605c3999",
-          "referenced_shared": "37114bfc6da1848341414a384dbe57df8fd8254907b3f360361cca1262fc3c34",
-          "global_policy": "1d4ea9649da0fb1dbe973eb0e3feebed335b5a29edff958b8705e5a096aaaff4"
-        },
-        "approved_commit": "e7cab342f5cd7f6e152d2ae4a66776d8d439e2e5",
-        "locked_at": "2026-12-26T06:13:16+00:00",
-        "source": "cli_relock_affected",
-        "reason": "Owner approved Stage A/B boundary split: moved CVs & answer contracts to Stage B"
-      }
-    },
-    "shapes_2d": {
-      "rank": 8,
-      "tier": 1,
-      "lc_count": 48,
-      "status": "APPROVED",
-      "lock": {
-        "closure_sha256": "d506807d0b0b6d812caadcc776ac20336b2265750fa83e52932b9d844e52da00",
-        "buckets": {
-          "dd": "38b1033675a08b389a381af1d799e60f2f506f1c80afe617121d21ca840fad43",
-          "forms_and_slices": "cfb7c286b38b9905d26cf0a48868bdf63dd6dd91d11782211faeb2bc7679f63f",
-          "dna_other": "3155b21d1e749aa5f5a333ab5e2b20c72c619c40ac57fdf49b353430fa6e4d2a",
-          "referenced_shared": "2e2ec2c78232c3df80d47e049b46f23f97f23b245264d6990755ac9b9ac291c3",
-          "global_policy": "1d4ea9649da0fb1dbe973eb0e3feebed335b5a29edff958b8705e5a096aaaff4"
-        },
-        "approved_commit": "e7cab342f5cd7f6e152d2ae4a66776d8d439e2e5",
-        "locked_at": "2026-12-26T06:13:16+00:00",
-        "source": "cli_relock_affected",
-        "reason": "Owner approved Stage A/B boundary split: moved CVs & answer contracts to Stage B"
-      }
-    },
-    "transformations": {
-      "rank": 9,
-      "tier": 1,
-      "lc_count": 47,
-      "status": "APPROVED",
-      "lock": {
-        "closure_sha256": "b8cc9237e432794b27ecba2a29979d80ee9182fbc292815c2da81503836250b5",
-        "buckets": {
-          "dd": "c4c1af2f81f4256ed4ba0b3e127db8411a58293dd713810e6f03afebce465fd8",
-          "forms_and_slices": "7873bdeaef679ea19994971f97d607d27275de71d6ffce681c6e47b714c38741",
-          "dna_other": "2f626cde504a1174db5ed0c14f89b6e1c5b0428d9650d1a4e39437b866df53ea",
-          "referenced_shared": "74fbdeaea89ec8b6a4bf0a270da1b4a0ff3399131895deaea20b5a66dedcce90",
-          "global_policy": "1d4ea9649da0fb1dbe973eb0e3feebed335b5a29edff958b8705e5a096aaaff4"
-        },
-        "approved_commit": "e7cab342f5cd7f6e152d2ae4a66776d8d439e2e5",
-        "locked_at": "2026-12-26T06:13:16+00:00",
-        "source": "cli_relock_affected",
-        "reason": "Owner approved Stage A/B boundary split: moved CVs & answer contracts to Stage B"
-      }
-    },
-    "fractions": {
-      "rank": 10,
-      "tier": 1,
-      "lc_count": 47,
-      "status": "APPROVED",
-      "lock": {
-        "closure_sha256": "e8d13e354224127076663d890293d21423b8e766f59d21e9abebb0df5e9c97c5",
-        "buckets": {
-          "dd": "90c32bb89eb5dc5deefc10956519a451fee31cc1c07b10d61075071161ee6427",
-          "forms_and_slices": "82993caab3a0e512e2ea9f69204a3af76ca84954720eae53dccb3c50d91ca834",
-          "dna_other": "c399c323c0db5f3c1a81c11456b49943d6404484cebd538eff433349583645ae",
-          "referenced_shared": "5ab6483270d0669de3ee38c29b8a854b23fb877d7ad7e52017346c09ce29d34f",
-          "global_policy": "1d4ea9649da0fb1dbe973eb0e3feebed335b5a29edff958b8705e5a096aaaff4"
-        },
-        "approved_commit": "e7cab342f5cd7f6e152d2ae4a66776d8d439e2e5",
-        "locked_at": "2026-12-26T06:13:16+00:00",
-        "source": "cli_relock_affected",
-        "reason": "Owner approved Stage A/B boundary split: moved CVs & answer contracts to Stage B"
-      }
-    },
-    "radicals": {
-      "rank": 11,
-      "tier": 1,
-      "lc_count": 47,
-      "status": "APPROVED",
-      "lock": {
-        "closure_sha256": "cde2104a61591fca520a283a0b2744981302ba8725286b6f18420df270c8b6da",
-        "buckets": {
-          "dd": "3b12d35b32fa9ef781737c651da0402565de7363469181f387631d5f96b188b0",
-          "forms_and_slices": "a8a18f8010f2146e66fa78be8cb05afb8237279ae12f70a406195d2a8547a07f",
-          "dna_other": "e6c61a0d96a7e231798462cc0e7aeb2527f5442fe9d847566f15371092d84ff9",
-          "referenced_shared": "b69de0e4c11812d8210195213293e81a06114f60e42afaac7f255bf53bd37627",
-          "global_policy": "1d4ea9649da0fb1dbe973eb0e3feebed335b5a29edff958b8705e5a096aaaff4"
-        },
-        "approved_commit": "e7cab342f5cd7f6e152d2ae4a66776d8d439e2e5",
-        "locked_at": "2026-12-26T06:13:16+00:00",
-        "source": "cli_relock_affected",
-        "reason": "Owner approved Stage A/B boundary split: moved CVs & answer contracts to Stage B"
-      }
-    },
-    "area_perimeter": {
-      "rank": 12,
-      "tier": 1,
-      "lc_count": 45,
-      "status": "APPROVED",
-      "lock": {
-        "closure_sha256": "7a503edc57b6f467b0d4c60b6e6acfcb348fe7582b06857c933dd2e8835eb9f4",
-        "buckets": {
-          "dd": "32f3cd38d662555d998948574a04c62093b090d7dcf72f76dbccb26d8b0e5fc0",
-          "forms_and_slices": "f4347e40266df7d7985da63765f8562408dcffc622229706801bd3df300afa99",
-          "dna_other": "be42c6e1dee37393fec9491d3a45fd2e572610ac5cc949fe833d7fc242baf645",
-          "referenced_shared": "9bd96bd953707b2d03667cfa44c3391a91323d49ecded089a361ab50a662fbe0",
-          "global_policy": "1d4ea9649da0fb1dbe973eb0e3feebed335b5a29edff958b8705e5a096aaaff4"
-        },
-        "approved_commit": "e7cab342f5cd7f6e152d2ae4a66776d8d439e2e5",
-        "locked_at": "2026-12-26T06:13:16+00:00",
-        "source": "cli_relock_affected",
-        "reason": "Owner approved Stage A/B boundary split: moved CVs & answer contracts to Stage B"
-      }
-    },
-    "measurement": {
-      "rank": 13,
-      "tier": 1,
-      "lc_count": 44,
-      "status": "APPROVED",
-      "lock": {
-        "closure_sha256": "fec063cb0f4d42deed7b53eca8537a743ef726f34a15642bff1cf6a7c24078c2",
-        "buckets": {
-          "dd": "08b26760e3fd4ed07a0bf0105384c259d92d6ffb1dd0b146dc30f327c869ba77",
-          "forms_and_slices": "218862aea602655b02523cbfd9b11acf2e7335bb88d5bb5ef9ed53110027b66c",
-          "dna_other": "98663f6c38e911d20b9a52cd3b3d5811a5d0e25fa9cdb2ae63f3edaed9c37bfe",
-          "referenced_shared": "c494cd25ebbd53514cb7b6450bbb2da080d5c5c1089c227ed7784f424e201ab6",
-          "global_policy": "1d4ea9649da0fb1dbe973eb0e3feebed335b5a29edff958b8705e5a096aaaff4"
-        },
-        "approved_commit": "e7cab342f5cd7f6e152d2ae4a66776d8d439e2e5",
-        "locked_at": "2026-12-26T06:13:16+00:00",
-        "source": "cli_relock_affected",
-        "reason": "Owner approved Stage A/B boundary split: moved CVs & answer contracts to Stage B"
-      }
-    },
-    "polynomials": {
-      "rank": 14,
-      "tier": 1,
-      "lc_count": 44,
-      "status": "APPROVED",
-      "lock": {
-        "closure_sha256": "ddaa15e01a70878a4ab33621f46c8c5ce8eec103fb552d9ccc3098215cf363c5",
-        "buckets": {
-          "dd": "fb8b77ab4623821e9890db5067d487c7bf2e6497718a2eff2f7816dcf8f583c1",
-          "forms_and_slices": "b825bf593857f807b95a34cc9cdc0e43bd0a4fb0e255ca068c47d85c4083719d",
-          "dna_other": "eb6bfe04592903b37a812d39259d12c7e8dfe64741b41d2b67cefb16fa011e0e",
-          "referenced_shared": "03c1a24608862c990e42c09e7b622039ceb904bcc29c0c0ca71fbec39dc0feac",
-          "global_policy": "1d4ea9649da0fb1dbe973eb0e3feebed335b5a29edff958b8705e5a096aaaff4"
-        },
-        "approved_commit": "e7cab342f5cd7f6e152d2ae4a66776d8d439e2e5",
-        "locked_at": "2026-12-26T06:13:16+00:00",
-        "source": "cli_relock_affected",
-        "reason": "Owner approved Stage A/B boundary split: moved CVs & answer contracts to Stage B"
-      }
-    },
-    "function_transformations": {
-      "rank": 15,
-      "tier": 1,
-      "lc_count": 42,
-      "status": "APPROVED",
-      "lock": {
-        "closure_sha256": "6cf2915bc6742d2345819df6035ea13f934777310348690f8270ee3a1ebce65c",
-        "buckets": {
-          "dd": "12ab982156858c9dcabefbf20010e48a5249745c2af2dc353107770b1c74acea",
-          "forms_and_slices": "242e418f027655c830a0cdaf1c219e6548513d26505e18a18f7cc1d6c1a93df5",
-          "dna_other": "6ac5a8a9d3010130622114baa301a28cf6cdc4379d8c13d2457ea96b75c28719",
-          "referenced_shared": "270144abec50f4aaad0e92fe3e4a7b68035629a3dd0c6d97ed635cd761307ccd",
-          "global_policy": "1d4ea9649da0fb1dbe973eb0e3feebed335b5a29edff958b8705e5a096aaaff4"
-        },
-        "approved_commit": "e7cab342f5cd7f6e152d2ae4a66776d8d439e2e5",
-        "locked_at": "2026-12-26T06:13:16+00:00",
-        "source": "cli_relock_affected",
-        "reason": "Owner approved Stage A/B boundary split: moved CVs & answer contracts to Stage B"
-      }
-    },
-    "linear_functions": {
-      "rank": 16,
-      "tier": 1,
-      "lc_count": 41,
-      "status": "APPROVED",
-      "lock": {
-        "closure_sha256": "522b14b8180450426c856334c82227483ee33201c73b0ed4652d4fa51fcf8948",
-        "buckets": {
-          "dd": "de4bc3d5075e38fa9d4cb22d4d0612e8a3e7b2a9114ab6525c2f95774078185f",
-          "forms_and_slices": "f822bf382e369f11056738545fdfa0f8fa25b1b8661d4d13c56a124456ad91f3",
-          "dna_other": "ff1a058cf55a60a2d106c3600f9773670253ded99ae00b74945c83b301eb5c40",
-          "referenced_shared": "5021a691ebf9eff4ad8969f6021707bd4e632ee45370c347320997cf63853b6c",
-          "global_policy": "1d4ea9649da0fb1dbe973eb0e3feebed335b5a29edff958b8705e5a096aaaff4"
-        },
-        "approved_commit": "e7cab342f5cd7f6e152d2ae4a66776d8d439e2e5",
-        "locked_at": "2026-12-26T06:13:16+00:00",
-        "source": "cli_relock_affected",
-        "reason": "Owner approved Stage A/B boundary split: moved CVs & answer contracts to Stage B"
-      }
-    },
-    "probability_and_combinatorics": {
-      "rank": 17,
-      "tier": 1,
-      "lc_count": 40,
-      "status": "APPROVED",
-      "lock": {
-        "closure_sha256": "f1884d2148172856df1597773d07ab37a4b08e6b39ddeaeb816eae93bdeb4d6d",
-        "buckets": {
-          "dd": "686918a47a1e3358ecab2a3f5a74c7898ff30536ef6953eafe827a8dad528679",
-          "forms_and_slices": "586cf57615315d81e57d7f0eed01b8db9f7b1eb4c8cca9ff1c544276f4e79694",
-          "dna_other": "7e810346f6a7494aa17e7da341e7a8f71056d1b5d852785f7b7f1615d3fc6dc8",
-          "referenced_shared": "07fc9ffdcc4dea4f43f5863abb63eda5890e09a5733a5b24f2a8c945f241116c",
-          "global_policy": "1d4ea9649da0fb1dbe973eb0e3feebed335b5a29edff958b8705e5a096aaaff4"
-        },
-        "approved_commit": "e7cab342f5cd7f6e152d2ae4a66776d8d439e2e5",
-        "locked_at": "2026-12-26T06:13:16+00:00",
-        "source": "cli_relock_affected",
-        "reason": "Owner approved Stage A/B boundary split: moved CVs & answer contracts to Stage B"
-      }
-    },
-    "comparing_ordering": {
-      "rank": 18,
-      "tier": 2,
-      "lc_count": 40,
-      "status": "APPROVED",
-      "lock": {
-        "closure_sha256": "3c05648a0efdfdaca0d711112927d19cbd0b0715c3d07eee2bf8def54de96a8a",
-        "buckets": {
-          "dd": "9092697ed6edc0a1aadb4051324dd727b9741faa1ba17795f83db5c2731b5fc8",
-          "forms_and_slices": "9dd2c58a620132d570486b8bba102709ae29b99e469177d6660250b828737e4a",
-          "dna_other": "6561f4cc4a18b81686c2133975a826a2d396ebffd6cae26f30ab4e426bf3921a",
-          "referenced_shared": "73728ded8c670b10756991d396825b814a925b95c944f481ee2ef014cf01957c",
-          "global_policy": "1d4ea9649da0fb1dbe973eb0e3feebed335b5a29edff958b8705e5a096aaaff4"
-        },
-        "approved_commit": "e7cab342f5cd7f6e152d2ae4a66776d8d439e2e5",
-        "locked_at": "2026-12-26T06:13:16+00:00",
-        "source": "cli_relock_affected",
-        "reason": "Owner approved Stage A/B boundary split: moved CVs & answer contracts to Stage B"
-      }
-    },
-    "place_value": {
-      "rank": 19,
-      "tier": 2,
-      "lc_count": 39,
-      "status": "APPROVED",
-      "lock": {
-        "closure_sha256": "92d91b56471f0c85d3e8924d442967244302a87c6efddbc6ebf922e9ec05e60b",
-        "buckets": {
-          "dd": "deb7276b707a427f5cf0fb1295c9fa0062201dac91de7b859f422b4fe3ab88a6",
-          "forms_and_slices": "0472a61f9b93738e36c2d7632bae412447fb741024b73c4f71c5a3da727bb3e1",
-          "dna_other": "dfdd103ff0a9945dd5edc48a3d460fa2d94a0c736533ead6a63889e4a9f0203d",
-          "referenced_shared": "1a19e51cb46d131608bc1b8f5e36aaefdfd2e86c73ac0242d4816b476535daf3",
-          "global_policy": "1d4ea9649da0fb1dbe973eb0e3feebed335b5a29edff958b8705e5a096aaaff4"
-        },
-        "approved_commit": "e7cab342f5cd7f6e152d2ae4a66776d8d439e2e5",
-        "locked_at": "2026-12-26T06:13:16+00:00",
-        "source": "cli_relock_affected",
-        "reason": "Owner approved Stage A/B boundary split: moved CVs & answer contracts to Stage B"
-      }
-    },
-    "expressions": {
-      "rank": 20,
-      "tier": 2,
-      "lc_count": 38,
-      "status": "APPROVED",
-      "lock": {
-        "closure_sha256": "8664c600cde77b84a440ee1138479ea1c271750d0cb35fbfc758d80684162d6e",
-        "buckets": {
-          "dd": "20b1a60d9b9688242db65d7635e775ce73fdfb93b2c932d8146f4aba4d9f550f",
-          "forms_and_slices": "4c171fbdaca2eca760b7f1fdc595685c63ae363317eb8e12205dec5e7c433a6a",
-          "dna_other": "0c5204075e4ab4f02239ef7f9d55add1e9a9b8e613ce8edd0705d12e5338edee",
-          "referenced_shared": "46d78f0af44669a307980e39dcb52c0f356819f5ab431fe1a5625b9801809001",
-          "global_policy": "1d4ea9649da0fb1dbe973eb0e3feebed335b5a29edff958b8705e5a096aaaff4"
-        },
-        "approved_commit": "e7cab342f5cd7f6e152d2ae4a66776d8d439e2e5",
-        "locked_at": "2026-12-26T06:13:16+00:00",
-        "source": "cli_relock_affected",
-        "reason": "Owner approved Stage A/B boundary split: moved CVs & answer contracts to Stage B"
-      }
-    },
-    "linear_equations": {
-      "rank": 21,
-      "tier": 2,
-      "lc_count": 38,
-      "status": "PENDING"
-    },
-    "coordinate_geometry": {
-      "rank": 22,
-      "tier": 2,
-      "lc_count": 37,
-      "status": "PENDING"
-    },
-    "geometric_proof_and_theorems": {
-      "rank": 23,
-      "tier": 2,
-      "lc_count": 37,
-      "status": "PENDING"
-    },
-    "geometric_lines_and_constructions": {
-      "rank": 24,
-      "tier": 2,
-      "lc_count": 36,
-      "status": "PENDING"
-    },
-    "quadratics": {
-      "rank": 25,
-      "tier": 2,
-      "lc_count": 34,
-      "status": "PENDING"
-    },
-    "exponential_logarithmic": {
-      "rank": 26,
-      "tier": 2,
-      "lc_count": 32,
-      "status": "PENDING"
-    },
-    "counting": {
-      "rank": 27,
-      "tier": 2,
-      "lc_count": 32,
-      "status": "PENDING"
-    },
-    "signed_operations": {
-      "rank": 28,
-      "tier": 2,
-      "lc_count": 32,
-      "status": "PENDING"
-    },
-    "rational_expressions": {
-      "rank": 29,
-      "tier": 2,
-      "lc_count": 32,
-      "status": "PENDING"
-    },
-    "angles": {
-      "rank": 30,
-      "tier": 2,
-      "lc_count": 29,
-      "status": "PENDING"
-    },
-    "order_of_operations": {
-      "rank": 31,
-      "tier": 2,
-      "lc_count": 29,
-      "status": "PENDING"
-    },
-    "trigonometric_functions": {
-      "rank": 32,
-      "tier": 2,
-      "lc_count": 28,
-      "status": "PENDING"
-    },
-    "systems_of_linear_equations": {
-      "rank": 33,
-      "tier": 2,
-      "lc_count": 28,
-      "status": "PENDING"
-    },
-    "bivariate_regression": {
-      "rank": 34,
-      "tier": 2,
-      "lc_count": 27,
-      "status": "PENDING"
-    },
-    "triangle_solving": {
-      "rank": 35,
-      "tier": 2,
-      "lc_count": 27,
-      "status": "PENDING"
-    },
-    "statistical_measures": {
-      "rank": 36,
-      "tier": 2,
-      "lc_count": 26,
-      "status": "PENDING"
-    },
-    "function_operations_inverses": {
-      "rank": 37,
-      "tier": 2,
-      "lc_count": 25,
-      "status": "PENDING"
-    },
-    "complex_numbers": {
-      "rank": 38,
-      "tier": 2,
-      "lc_count": 24,
-      "status": "PENDING"
-    },
-    "vectors": {
-      "rank": 39,
-      "tier": 2,
-      "lc_count": 22,
-      "status": "PENDING"
-    },
-    "matrices": {
-      "rank": 40,
-      "tier": 2,
-      "lc_count": 22,
-      "status": "PENDING"
-    },
-    "exponents": {
-      "rank": 41,
-      "tier": 2,
-      "lc_count": 20,
-      "status": "PENDING"
-    },
-    "statistical_inference_and_studies": {
-      "rank": 42,
-      "tier": 2,
-      "lc_count": 19,
-      "status": "PENDING"
-    },
-    "inequalities_1var": {
-      "rank": 43,
-      "tier": 2,
-      "lc_count": 19,
-      "status": "PENDING"
-    },
-    "decimal_operations": {
-      "rank": 44,
-      "tier": 2,
-      "lc_count": 19,
-      "status": "PENDING"
-    },
-    "congruence_similarity": {
-      "rank": 45,
-      "tier": 2,
-      "lc_count": 18,
-      "status": "PENDING"
-    },
-    "time": {
-      "rank": 46,
-      "tier": 2,
-      "lc_count": 18,
-      "status": "PENDING"
-    },
-    "expected_value_and_decisions": {
-      "rank": 47,
-      "tier": 2,
-      "lc_count": 16,
-      "status": "PENDING"
-    },
-    "solid_figures_and_cross_sections": {
-      "rank": 48,
-      "tier": 2,
-      "lc_count": 16,
-      "status": "PENDING"
-    },
-    "circles_and_theorems": {
-      "rank": 49,
-      "tier": 2,
-      "lc_count": 15,
-      "status": "PENDING"
-    },
-    "patterns": {
-      "rank": 50,
-      "tier": 2,
-      "lc_count": 12,
-      "status": "PENDING"
-    },
-    "fraction_decimal_percent": {
-      "rank": 51,
-      "tier": 2,
-      "lc_count": 11,
-      "status": "PENDING"
-    },
-    "percentages": {
-      "rank": 52,
-      "tier": 2,
-      "lc_count": 11,
-      "status": "PENDING"
-    },
-    "sequences_series": {
-      "rank": 53,
-      "tier": 2,
-      "lc_count": 9,
-      "status": "PENDING"
-    },
-    "factors_multiples": {
-      "rank": 54,
-      "tier": 2,
-      "lc_count": 7,
-      "status": "PENDING"
-    },
-    "rounding": {
-      "rank": 55,
-      "tier": 2,
-      "lc_count": 6,
-      "status": "PENDING"
-    },
-    "inequalities_2var": {
-      "rank": 56,
-      "tier": 2,
-      "lc_count": 6,
-      "status": "PENDING"
-    },
-    "conic_sections": {
-      "rank": 57,
-      "tier": 2,
-      "lc_count": 5,
-      "status": "PENDING"
+    "time_clocks_intervals": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
     },
     "money_usd": {
-      "rank": 58,
-      "tier": 2,
-      "lc_count": 3,
-      "status": "PENDING"
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "complex_numbers": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "vectors_2d": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "matrices_linear_maps": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "algebraic_expressions_linear": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "linear_equations_inequalities_1d": {
+      "status": "APPROVED",
+      "approved_digest": "74a81178f8e5ec07496c6962e78d710d979a42e4917e4d262aae670981413376",
+      "approved_commit": "fe9449732b78648a26242fa83f3584973de5e2ad",
+      "reason": ""
+    },
+    "linear_functions_and_lines_2d": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "systems_of_equations_inequalities": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "relations_and_function_concepts": {
+      "status": "APPROVED",
+      "approved_digest": "d202b8638a4b21a1193a91065ea364c6d04c54164a8e6f7ffc6316e57666a9c2",
+      "approved_commit": "fe9449732b78648a26242fa83f3584973de5e2ad",
+      "reason": ""
+    },
+    "function_building_transformations_inverses": {
+      "status": "APPROVED",
+      "approved_digest": "6b69b53b7698e2120cd3856d5771bb9eb0a52dabcfaf74b88680da65a469adf5",
+      "approved_commit": "fe9449732b78648a26242fa83f3584973de5e2ad",
+      "reason": ""
+    },
+    "sequences_and_series": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "quadratic_equations_functions": {
+      "status": "APPROVED",
+      "approved_digest": "867999e8835f9d8fe4a4f52ddcf83d88d80ffeaffc2157b0401a4bccb9604614",
+      "approved_commit": "fe9449732b78648a26242fa83f3584973de5e2ad",
+      "reason": ""
+    },
+    "polynomial_algebra_and_functions": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "rational_and_radical_equations_functions": {
+      "status": "APPROVED",
+      "approved_digest": "3d629a5435bf11f67171d64659b5cfff6ffdcdef8022998b236b8cb1d6535733",
+      "approved_commit": "fe9449732b78648a26242fa83f3584973de5e2ad",
+      "reason": ""
+    },
+    "exponential_and_logarithmic_functions": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "trigonometric_functions_and_identities": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "shapes_attributes_classification_symmetry": {
+      "status": "APPROVED",
+      "approved_digest": "fbcfedc385673445aedd847ecd7c726a294bd7d30fe41ef3e2c822ac4a9bf5a9",
+      "approved_commit": "fe9449732b78648a26242fa83f3584973de5e2ad",
+      "reason": ""
+    },
+    "angles_and_line_angle_theorems": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "area_perimeter_2d": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "volume_surface_area_cross_sections_3d": {
+      "status": "APPROVED",
+      "approved_digest": "a1be67cf1fba45f77bc195e1d18f91566fb63ed523d9c1e2d381c1bded188fe1",
+      "approved_commit": "fe9449732b78648a26242fa83f3584973de5e2ad",
+      "reason": ""
+    },
+    "coordinate_geometry_and_conics": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "geometric_transformations_congruence_similarity": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "triangles_polygons_theorems_and_constructions": {
+      "status": "APPROVED",
+      "approved_digest": "b4ba333c9b2c1ed262a06eae4e5dc1b2925d990038b0e29f6433a7cd22a185d7",
+      "approved_commit": "fe9449732b78648a26242fa83f3584973de5e2ad",
+      "reason": ""
+    },
+    "pythagorean_and_triangle_trigonometry": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "circle_theorems_arcs_sectors": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "categorical_and_two_way_data": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "univariate_data_and_normal_distributions": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "bivariate_data_and_regression": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "sampling_inference_and_study_design": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "probability_and_combinatorics": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
+    },
+    "random_variables_expected_value": {
+      "status": "PENDING",
+      "approved_digest": null,
+      "approved_commit": null,
+      "reason": ""
     }
   },
   "stage_b": {}

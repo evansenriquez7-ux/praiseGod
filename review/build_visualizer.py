@@ -12,13 +12,14 @@ import argparse
 import json
 import os
 import re
+import subprocess
 import urllib.error
 import urllib.request
 from collections import defaultdict
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
-from review.spec_locks import build_lock_record, compute_dna_lock, verify_ledger_locks
+from verify_plan import compute_kernel_approval_state, compute_kernel_digest
 
 REVIEW_DIR = Path(__file__).resolve().parent
 REPO_ROOT = REVIEW_DIR.parent
@@ -36,7 +37,6 @@ SITE_DATA_MANIFEST = {
             "fields": {
                 "root_name": {"type": "string", "required": True, "maxLength": 80, "trim": True},
                 "approved": {"type": "boolean", "required": True},
-                "closure_sha256": {"type": "string", "required": True, "maxLength": 64, "trim": True},
                 "toggled_at": {"type": "datetime", "required": True},
                 "note": {"type": "string", "required": False, "maxLength": 500, "trim": True},
             },
@@ -776,11 +776,114 @@ def _matrix_from_symbolic_forms(
     return form_rows, other_dd_rows, primary_bound_axes
 
 
+def _current_git_sha() -> str:
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=str(REPO_ROOT), text=True
+        ).strip()
+    except Exception:
+        return ""
+
+
+def _build_visualizer_v2(plan: dict, nodes: dict, ledger: dict) -> Path:
+    """Build the standalone 45-Kernel Stage A Visualizer & obligations directly from us_specs_plan.json (v2)."""
+    # Extract the shared base dark-theme CSS once from our own source template (zero legacy roots[] dependency)
+    src_text = Path(__file__).read_text(encoding="utf-8")
+    m_css = re.search(r"<style>\n(.*?)\n</style>", src_text, re.S)
+    if not m_css:
+        raise RuntimeError("Could not locate base CSS block in build_visualizer.py")
+    base_css = m_css.group(1).replace("{{", "{").replace("}}", "}")
+
+    html_shell = (
+        "<!DOCTYPE html>\n"
+        "<html lang=\"en\">\n"
+        "<head>\n"
+        "<meta charset=\"utf-8\">\n"
+        "<title>US Math KG — Stage A Live Spec Visualizer (58 DNAs)</title>\n"
+        "<style>\n"
+        f"{base_css}\n"
+        "</style>\n"
+        "</head>\n"
+        "<body>\n"
+        "<div class=\"wrap\"></div>\n"
+        "<div class=\"dock\"></div>\n"
+        "</body>\n"
+        "</html>\n"
+    )
+    html_doc = _inject_pre_stage_1_mode(html_shell, nodes, plan)
+    # Remove the obsolete legacy 58-DNA tab button in standalone v2 mode
+    html_doc = re.sub(
+        r'<button class="tab-btn tab-btn-arch"[^>]*>.*?</button>',
+        "",
+        html_doc,
+        flags=re.S,
+    )
+
+    SITE_DIR.mkdir(parents=True, exist_ok=True)
+    out_path = SITE_DIR / "index.html"
+    out_path.write_text(html_doc, encoding="utf-8")
+
+    herenow_dir = SITE_DIR / ".herenow"
+    herenow_dir.mkdir(parents=True, exist_ok=True)
+    (herenow_dir / "data.json").write_text(
+        json.dumps(SITE_DATA_MANIFEST, indent=2) + "\n", encoding="utf-8"
+    )
+
+    # Emit deterministic per-LC obligations directly from us_specs_plan.json (v2)
+    obligations: Dict[str, Any] = {}
+    for b in plan["lc_bindings"]:
+        obligations[b["binding"]] = {
+            "standard": b["standard"],
+            "lc_uuid": b["lc_uuid"],
+            "grade": b["grade"],
+            "is_plus": b.get("is_plus", False),
+            "lc_description": b["lc_description"],
+            "lc_medium_constraint": b.get("lc_medium_constraint"),
+            "ruling_tags": b.get("ruling_tags", []),
+            "task_shapes": [
+                {
+                    "id": ts["id"],
+                    "kernel_refs": ts["kernel_refs"],
+                    "composition": ts["composition"],
+                    "combinator_id": ts["combinator_id"],
+                    "form_id": ts.get("form_id"),
+                    "answer_contract": ts["answer_contract"],
+                    "required_answer_form": ts["required_answer_form"],
+                    "domain_constraints": {
+                        mk: cell.get("domain_constraints", [])
+                        for mk, cell in ts.get("mode_dd_specs", {}).items()
+                    },
+                }
+                for ts in b["task_shapes"]
+            ],
+        }
+    OBLIGATIONS_PATH.write_text(json.dumps(obligations, indent=2) + "\n", encoding="utf-8")
+
+    n_kernels = len(plan["math_kernels"])
+    n_modes = sum(len(k["modes"]) for k in plan["math_kernels"])
+    n_approved = sum(
+        1 for k in plan["math_kernels"]
+        if compute_kernel_approval_state(plan, ledger, k["kernel_id"])["state"] == "APPROVED"
+    )
+    n_stale = sum(
+        1 for k in plan["math_kernels"]
+        if compute_kernel_approval_state(plan, ledger, k["kernel_id"])["state"] == "MODIFIED_SINCE_APPROVAL"
+    )
+    print(
+        f"Built Standalone Stage A Visualizer (us_specs_plan_v2): {out_path} "
+        f"(kernels={n_kernels}, modes={n_modes}, active_digital_lcs={len(obligations)}, "
+        f"approved={n_approved}, modified_since_approval={n_stale})"
+    )
+    return out_path
+
+
 def build_visualizer() -> Path:
     plan = _load_plan()
     kg = _load_kg()
     nodes = kg["nodes"]
     ledger = _load_ledger()
+    if plan.get("schema_version") == "us_specs_plan_v2":
+        return _build_visualizer_v2(plan, nodes, ledger)
     stage_order = plan["stage_order"]
     sb_rules = plan["stage_b_delivery_rules"]
     fmt_by_name = {f["name"]: f for f in plan["formatters"]}
@@ -837,8 +940,6 @@ def build_visualizer() -> Path:
         tier = root_doc["tier"]
         lc_cnt = root_doc["digital_lc_count"]
         status = ledger.get("stage_a", {}).get(rname, {}).get("status", "PENDING")
-        ledger_lock = ledger.get("stage_a", {}).get(rname, {}).get("lock") or {}
-        live_lock = compute_dna_lock(plan, rname)
         nid_lcs = _slice_lcs_map(root_doc, nodes)
         nid_stages_map: Dict[str, List[str]] = defaultdict(list)
         for sl in root_doc["slices"]:
@@ -1329,10 +1430,6 @@ def build_visualizer() -> Path:
             "lc_count": lc_cnt,
             "pct": round(100.0 * lc_cnt / total_digital_kg, 2),
             "status": status,
-            "closure_sha256": live_lock["closure_sha256"],
-            "locked_sha256": ledger_lock.get("closure_sha256", ""),
-            "approved_commit": ledger_lock.get("approved_commit", ""),
-            "locked_at": ledger_lock.get("locked_at", ""),
             "detail_level": detail_level,
         })
         vgt_terms = root_doc.get("vocab_gated_terms", [])
@@ -1547,10 +1644,6 @@ def build_visualizer() -> Path:
             "lc_count": lc_cnt,
             "pct": round(100.0 * lc_cnt / total_digital_kg, 1),
             "status": status,
-            "closure_sha256": live_lock["closure_sha256"],
-            "locked_sha256": ledger_lock.get("closure_sha256", ""),
-            "approved_commit": ledger_lock.get("approved_commit", ""),
-            "locked_at": ledger_lock.get("locked_at", ""),
             "detail_level": detail_level,
             "stage_a_covered": lc_cnt - len(orphaned),
             "orphaned": orphaned,
@@ -1658,9 +1751,6 @@ def build_visualizer() -> Path:
   }}
   .approve-label input[type=checkbox] {{
     width: 17px; height: 17px; accent-color: #10b981; cursor: pointer;
-  }}
-  .lock-meta {{
-    font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: var(--muted);
   }}
   .approve-sync-msg {{
     font-size: 11.5px; color: #7dd3fc;
@@ -2349,9 +2439,8 @@ function selectDNA(rname, pushHash = true) {{
         <div class="approve-box-wrap${{d.status === 'APPROVED' ? ' is-approved' : ''}}" id="approveBoxWrap">
           <label class="approve-label">
             <input type="checkbox" id="dnaApproveChk" ${{d.status === 'APPROVED' ? 'checked' : ''}} onchange="toggleDnaApproval(this.checked)">
-            ${{d.status === 'APPROVED' ? '🔒 Stage A Approved &amp; Locked' : 'Approve &amp; Lock Stage A Spec (Pure Math Core: Symbolic Forms + DDs + Vocab; CVs, Answer Contracts &amp; Formatters locked in Stage B)'}}
+            ${{d.status === 'APPROVED' ? '✓ Stage A Approved' : 'Approve Stage A Spec (Pure Math Core: Symbolic Forms + DDs + Vocab; CVs, Answer Contracts &amp; Formatters reviewed in Stage B)'}}
           </label>
-          <span class="lock-meta" title="Canonical 6-bucket Stage A math-core closure SHA-256">sha256:${{esc(d.closure_sha256.slice(0, 12))}}</span>
           <span class="approve-sync-msg" id="approveSyncMsg">${{esc(APPROVAL_SYNC_MSG[d.root_name] || '')}}</span>
         </div>
       </div>
@@ -2428,7 +2517,6 @@ function selectDNA(rname, pushHash = true) {{
       <td class="col-bounds">${{bBlocks}}</td>
       <td class="col-act">
         <div class="act-cell-fill">
-          <label class="chk"><input type="checkbox" class="ok-box" autocomplete="off" checked onchange="saveNotes()"> OK</label>
           <textarea class="note-area" autocomplete="off" placeholder="Notes / fixes..." oninput="saveNotes()"></textarea>
         </div>
       </td>
@@ -2466,7 +2554,6 @@ function selectDNA(rname, pushHash = true) {{
             <td class="col-cv-body">${{tplCountLbl}}${{tplLines}}${{chipsHtml}}</td>
             <td class="col-act">
               <div class="act-cell-fill">
-                <label class="chk"><input type="checkbox" class="ok-box" autocomplete="off" checked onchange="saveNotes()"> OK</label>
                 <textarea class="note-area" autocomplete="off" placeholder="Notes / fixes..." oninput="saveNotes()"></textarea>
               </div>
             </td>
@@ -2489,7 +2576,6 @@ function selectDNA(rname, pushHash = true) {{
       <td class="col-cv-body">${{badgeHtml(dd.status)}}<div class="sub-note" style="margin-top:5px;">${{esc(dd.note)}}</div><div class="chip-wrap" style="margin-top:8px;">${{ddChips}}</div></td>
       <td class="col-act">
         <div class="act-cell-fill">
-          <label class="chk"><input type="checkbox" class="ok-box" autocomplete="off" checked onchange="saveNotes()"> OK</label>
           <textarea class="note-area" autocomplete="off" placeholder="Notes / fixes..." oninput="saveNotes()"></textarea>
         </div>
       </td>
@@ -2615,7 +2701,7 @@ function selectDNA(rname, pushHash = true) {{
           <tr data-item="Phase-1 Hook: Vocab & Homonym Gates">
             <td class="col-vars"><span class="mono-title">Gated Math Terms &amp; Grade-Band Readability Caps</span></td>
             <td class="col-cv-body">${{vgtHtml}}${{autoGateHtml}}${{homHtml}}</td>
-            <td class="col-act"><div class="act-cell-fill"><label class="chk"><input type="checkbox" class="ok-box" autocomplete="off" checked onchange="saveNotes()"> OK</label><textarea class="note-area" autocomplete="off" placeholder="Notes / fixes..." oninput="saveNotes()"></textarea></div></td>
+            <td class="col-act"><div class="act-cell-fill"><textarea class="note-area" autocomplete="off" placeholder="Notes / fixes..." oninput="saveNotes()"></textarea></div></td>
           </tr>
         </tbody>
       </table>
@@ -2966,10 +3052,7 @@ async function loadLiveApprovals() {{
       APP.roots[rname].status = st;
       const b = APP.bar.find(x => x.root_name === rname);
       if (b) b.status = st;
-      const stale = isApp && rec.closure_sha256 && rec.closure_sha256 !== APP.roots[rname].closure_sha256;
-      APPROVAL_SYNC_MSG[rname] = stale
-        ? '⚠️ Spec changed since browser approval — re-check to re-lock'
-        : (isApp ? '✓ Synced (here.now)' : '');
+      APPROVAL_SYNC_MSG[rname] = isApp ? '✓ Synced (here.now)' : '';
     }}
     if (CURRENT_ROOT) selectDNA(CURRENT_ROOT, false);
   }} catch (err) {{
@@ -2998,7 +3081,6 @@ async function toggleDnaApproval(checked) {{
   const body = {{
     root_name: rname,
     approved: !!checked,
-    closure_sha256: d.closure_sha256,
     toggled_at: new Date().toISOString(),
   }};
   if (gnote) body.note = gnote;
@@ -3021,7 +3103,7 @@ async function toggleDnaApproval(checked) {{
     _setRootApprovalLocal(
       rname,
       checked,
-      checked ? '✓ Saved to here.now — run --sync-approvals locally to lock in git' : 'Unlocked on here.now — run --sync-approvals locally',
+      checked ? '✓ Saved to here.now — run --sync-approvals locally to update review_ledger.json' : 'Set to PENDING on here.now — run --sync-approvals locally',
       false,
     );
   }} catch (err) {{
@@ -3036,6 +3118,8 @@ loadLiveApprovals();
 </body>
 </html>
 """
+    if plan.get("schema_version") == "us_specs_plan_v2":
+        html_doc = _inject_pre_stage_1_mode(html_doc, nodes, plan)
     SITE_DIR.mkdir(parents=True, exist_ok=True)
     out_path = SITE_DIR / "index.html"
     out_path.write_text(html_doc, encoding="utf-8")
@@ -3058,6 +3142,2296 @@ loadLiveApprovals();
         f"orphaned={total_orphaned}, obligations_written={len(all_obligations)})"
     )
     return out_path
+
+
+def _build_ps1_payload(nodes: dict, plan: dict) -> dict:
+    """Build the 45-Kernel Stage A visualizer payload directly from standalone us_specs_plan.json (v2)."""
+    ps1_summary = {
+        "kernels_count": len(plan["math_kernels"]),
+        "modes_count": sum(len(k["modes"]) for k in plan["math_kernels"]),
+        "sympy_expr_forms_count": sum(
+            1 for k in plan["math_kernels"] for m in k["modes"] for f in m["forms"] if f.get("form_kind") == "sympy_expr"
+        ),
+        "typed_math_object_forms_count": sum(
+            1 for k in plan["math_kernels"] for m in k["modes"] for f in m["forms"] if f.get("form_kind") == "typed_math_object"
+        ),
+        "combinators_count": len(plan["cv_combinators"]),
+        "sympy_combinators_count": sum(1 for c in plan["cv_combinators"] if c.get("engine") == "sympy"),
+        "custom_combinators_count": sum(1 for c in plan["cv_combinators"] if c.get("engine") != "sympy"),
+        "standards_count": plan["totals"]["standards"],
+        "active_digital_lc_pairs": len(plan["lc_bindings"]),
+        "unique_active_digital_lcs": plan["totals"]["unique_active_digital_lcs"],
+        "multi_kernel_lc_pairs": len(plan.get("multi_binding_edge_cases", [])),
+    }
+    ps1 = {
+        "schema_version": plan["schema_version"],
+        "math_kernels": plan["math_kernels"],
+        "cv_combinators": plan["cv_combinators"],
+        "cv_examples": plan["cv_examples"],
+        "lc_bindings": plan["lc_bindings"],
+        "multi_binding_edge_cases": plan.get("multi_binding_edge_cases", []),
+        "summary_metrics": ps1_summary,
+    }
+    prov_meta = plan.get("legacy_provenance_meta", {})
+    ps3_summary = prov_meta.get("summary_metrics") or {}
+    ps2 = {
+        "frozen_tag": prov_meta.get("frozen_tag") or "us-specs-58-dna-final",
+        "frozen_tag_commit": prov_meta.get("frozen_tag_commit") or "standalone",
+        "summary_metrics": {
+            "mapped_cells_count": ps3_summary.get("total_cells", 0),
+            "approved_lc_kernel_ref_cells_total": ps3_summary.get("total_cells", 0),
+            "mapped_cells_pct": 100.0,
+            "expected_solid_check_cells": ps3_summary.get("cell_indicator_tier_counts", {}).get("solid_check", 0),
+            "expected_outlined_check_cells": ps3_summary.get("cell_indicator_tier_counts", {}).get("outlined_check", 0),
+            "deferred_cells_count": ps3_summary.get("transfer_status_counts", {}).get("deferred_pre_stage_2", 0),
+        },
+    }
+    ps3 = {
+        "summary_metrics": ps3_summary,
+        "standard_mode_rollups": plan.get("standard_mode_rollups", {}),
+    }
+
+    # Index inline mode_dd_specs by (binding, task_shape_id, kernel_mode) and by (kid, mid, binding)
+    ps3_by_cell: Dict[Tuple[str, str, str], dict] = {}
+    ps3_rollups: Dict[str, dict] = ps3.get("standard_mode_rollups", {})
+    preapproved_cells: Dict[Tuple[str, str, str], dict] = {}
+    inferred_by_km_std: Dict[Tuple[str, str, str], bool] = defaultdict(bool)
+    for b in plan.get("lc_bindings", []):
+        lck = b["binding"]
+        std = b["standard"]
+        for ts in b.get("task_shapes", []):
+            ts_id = ts["id"]
+            for mk, c in ts.get("mode_dd_specs", {}).items():
+                kid, mid = mk.split(".", 1)
+                ps3_by_cell[(lck, ts_id, mk)] = c
+                if c.get("dd_inferred"):
+                    inferred_by_km_std[(kid, mid, std)] = True
+                prov = c.get("provenance", {})
+                tier_raw = prov.get("indicator_tier")
+                if tier_raw in ("solid_check", "outlined_check"):
+                    lref = prov.get("legacy_ref") or {}
+                    preapproved_cells[(kid, mid, lck)] = {
+                        "tier": "solid" if tier_raw == "solid_check" else "outlined",
+                        "root": lref.get("root", ""),
+                        "symbolic_form": lref.get("symbolic_form", ""),
+                        "confidence_pct": prov.get("confidence_pct", 0),
+                        "symbol_map": lref.get("symbol_map", {}),
+                    }
+
+    mode_legacy_refs_meta: Dict[Tuple[str, str], List[dict]] = defaultdict(list)
+    for k in plan.get("math_kernels", []):
+        kid = k["kernel_id"]
+        for m in k.get("modes", []):
+            mid = m["mode_id"]
+            for ref in m.get("legacy_refs", []):
+                tier = "solid" if ref.get("expected_pre_stage_3_tier") == "solid_check_candidate" else "outlined"
+                mode_legacy_refs_meta[(kid, mid)].append({
+                    "root": ref["root"],
+                    "symbolic_form": ref["symbolic_form"],
+                    "legacy_form_text": ref["legacy_form_text"],
+                    "confidence_pct": ref["confidence_pct"],
+                    "tier": tier,
+                    "covered_cell_count": ref["covered_cell_count"],
+                    "symbol_map": ref["symbol_map"],
+                    "mapping_type": ref["mapping_type"],
+                })
+    retired_pairs = {(x["standard"], x["lc_uuid"]) for x in plan.get("retired_lcs", [])}
+    retired_uuids = {x["lc_uuid"] for x in plan.get("retired_lcs", [])}
+    kg_active_pairs = {
+        f"{nid}::{lc['id']}"
+        for nid, n in nodes.items()
+        for lc in n.get("learning_components", [])
+        if lc.get("assessable_mode") == "digital"
+        and (nid, lc["id"]) not in retired_pairs
+        and lc["id"] not in retired_uuids
+    }
+    bindings = ps1.get("lc_bindings", [])
+    binding_keys = {b["binding"] for b in bindings}
+    if len(bindings) != 1893 or len(binding_keys) != len(kg_active_pairs) or binding_keys != kg_active_pairs:
+        raise ValueError(
+            f"Pre-Stage 1 coverage check failed in build_visualizer.py: "
+            f"bindings={len(bindings)}, expected={len(kg_active_pairs)}, "
+            f"missing={len(kg_active_pairs - binding_keys)}, extra={len(binding_keys - kg_active_pairs)}"
+        )
+
+    multi_by_binding = {e["binding"]: e for e in ps1.get("multi_binding_edge_cases", [])}
+    comb_idx = {c["combinator_id"]: c for c in ps1["cv_combinators"]}
+    std_all_lcs: Dict[str, List[dict]] = defaultdict(list)
+    lc_binding_counts: Dict[str, int] = {}
+    for b in bindings:
+        me = multi_by_binding.get(b["binding"])
+        b_cnt = len({
+            (kr["kernel"], kr["mode"], ts["combinator_id"])
+            for ts in b["task_shapes"]
+            for kr in ts["kernel_refs"]
+        })
+        lc_binding_counts[b["binding"]] = b_cnt
+        std_all_lcs[b["standard"]].append({
+            "lc_uuid": b["lc_uuid"],
+            "description": b["lc_description"],
+            "grade": b["grade"],
+            "is_plus": b.get("is_plus", False),
+            "medium": b.get("lc_medium_constraint"),
+            "rulings": b.get("ruling_tags", []),
+            "tech_widget_id": b.get("tech_widget_id"),
+            "fluency_timed": b.get("fluency_timed", False),
+            "multi_kind": me["multi_kind"] if me else ("multi-cv" if b_cnt > 1 else None),
+            "binding_count": b_cnt,
+            "task_shapes": b["task_shapes"],
+        })
+
+    total_lc_bindings = sum(lc_binding_counts.values())
+    single_binding_lcs = sum(1 for c in lc_binding_counts.values() if c == 1)
+    multi_binding_lcs = sum(1 for c in lc_binding_counts.values() if c > 1)
+    multi_binding_obligations = sum(c for c in lc_binding_counts.values() if c > 1)
+
+    # Per-kernel and per-mode aggregations
+    mode_bindings: Dict[Tuple[str, str], List[dict]] = defaultdict(list)
+    mode_binding_counts: Dict[Tuple[str, str], int] = defaultdict(int)
+    kernel_bindings: Dict[str, Dict[str, dict]] = defaultdict(dict)
+    kernel_binding_counts: Dict[str, int] = defaultdict(int)
+    comb_bindings: Dict[str, List[dict]] = defaultdict(list)
+    comb_binding_counts: Dict[str, int] = defaultdict(int)
+    comb_kernels: Dict[str, Set[str]] = defaultdict(set)
+    comb_stds: Dict[str, Dict[str, int]] = defaultdict(lambda: defaultdict(int))
+
+    for b in bindings:
+        seen_km = set()
+        seen_k = set()
+        seen_kmc = set()
+        for ts in b["task_shapes"]:
+            cid = ts["combinator_id"]
+            comb_bindings[cid].append(b)
+            for kr in ts["kernel_refs"]:
+                kk, mm = kr["kernel"], kr["mode"]
+                comb_kernels[cid].add(kk)
+                if (kk, mm, cid) not in seen_kmc:
+                    seen_kmc.add((kk, mm, cid))
+                    comb_binding_counts[cid] += 1
+                    comb_stds[cid][b["standard"]] += 1
+                    mode_binding_counts[(kk, mm)] += 1
+                    kernel_binding_counts[kk] += 1
+                if (kk, mm) not in seen_km:
+                    seen_km.add((kk, mm))
+                    mode_bindings[(kk, mm)].append(b)
+                if kk not in seen_k:
+                    seen_k.add(kk)
+                    kernel_bindings[kk][b["binding"]] = b
+
+    grade_order = {"K": 0, "1": 1, "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7, "8": 8, "HS": 9}
+
+    # Build a fail-fast path lookup across all 45 kernels / 102 modes so every role_map slot
+    # resolves to concrete symbol/form/property/step descriptions in the CV column.
+    path_meta: Dict[str, dict] = {}
+    for kern in ps1["math_kernels"]:
+        kid = kern["kernel_id"]
+        for m in kern["modes"]:
+            mid = m["mode_id"]
+            prefix = f"{kid}.{mid}"
+            for fp in m["symbols"]["free_params"]:
+                dv = fp.get("domain_values")
+                dv_str = "|".join(str(v) for v in dv) if dv else ""
+                detail = f"{fp['description']} ({dv_str})" if dv_str else fp["description"]
+                short = f"{fp['name']} ({dv_str})" if dv_str else f"{fp['name']} ({fp['description']})"
+                path_meta[f"{prefix}.symbols.free_params.{fp['name']}"] = {
+                    "kernel": kid, "mode": mid, "kind": "free_param",
+                    "name": fp["name"], "detail": detail, "short": short,
+                }
+            for ds in m["symbols"]["derived_symbols"]:
+                detail = f"= {ds['formula_or_rule']} — {ds['description']}"
+                short = f"{ds['name']} (= {ds['formula_or_rule']})"
+                path_meta[f"{prefix}.symbols.derived_symbols.{ds['name']}"] = {
+                    "kernel": kid, "mode": mid, "kind": "derived_symbol",
+                    "name": ds["name"], "detail": detail, "short": short,
+                }
+            for fm in m["forms"]:
+                detail = f"{fm['expr']} — {fm['description']}"
+                short = f"{fm['expr']}"
+                path_meta[f"{prefix}.forms.{fm['form_id']}"] = {
+                    "kernel": kid, "mode": mid, "kind": "form",
+                    "name": fm["form_id"], "detail": detail, "short": short,
+                }
+            for pr in m["properties"]:
+                dv_str = "|".join(str(v) for v in pr["domain_values"])
+                detail = f"{dv_str} — {pr['description']}"
+                short = f"{pr['name']} ({dv_str})"
+                path_meta[f"{prefix}.properties.{pr['name']}"] = {
+                    "kernel": kid, "mode": mid, "kind": "property",
+                    "name": pr["name"], "detail": detail, "short": short,
+                }
+            for st in m["step_trace"]:
+                detail = f"{st['expr_or_invariant']}"
+                short = f"{st['step_id']} ({st['expr_or_invariant']})"
+                path_meta[f"{prefix}.step_trace.{st['step_id']}"] = {
+                    "kernel": kid, "mode": mid, "kind": "step_trace",
+                    "name": st["step_id"], "detail": detail, "short": short,
+                }
+            for mc in m["misconceptions_contract"]:
+                detail = f"{mc['erroneous_expr_or_rule']} — {mc['description']}"
+                short = f"{mc['id']} ({mc['erroneous_expr_or_rule']})"
+                path_meta[f"{prefix}.misconceptions_contract.{mc['id']}"] = {
+                    "kernel": kid, "mode": mid, "kind": "misconception",
+                    "name": mc["id"], "detail": detail, "short": short,
+                }
+
+    std_grade_rank: Dict[str, int] = {
+        b["standard"]: grade_order.get(b["grade"], 99) for b in bindings
+    }
+
+    def _std_natural_key(nid: str) -> tuple:
+        return tuple(
+            (0, int(p)) if p.isdigit() else (1, p)
+            for p in re.split(r"(\d+)", nid)
+        )
+
+    def _cell_numeric_scale(cell: Optional[dict]) -> float:
+        if not cell:
+            return float("inf")
+        ddb = cell.get("dd_bounds") or {}
+        max_nums: List[float] = []
+
+        def _walk(d: Any) -> None:
+            if not isinstance(d, dict):
+                return
+            dk = d.get("kind")
+            if dk in ("int_range", "rational_range", "decimal_range"):
+                mx = d.get("max")
+                if isinstance(mx, (int, float)):
+                    max_nums.append(abs(float(mx)))
+                dens = d.get("denominators")
+                if isinstance(dens, list) and dens:
+                    num_dens = [abs(float(x)) for x in dens if isinstance(x, (int, float))]
+                    if num_dens:
+                        max_nums.append(max(num_dens))
+                elif isinstance(d.get("max_den"), (int, float)):
+                    max_nums.append(abs(float(d["max_den"])))
+            elif dk == "finite_set":
+                vals = d.get("values") or []
+                if vals and all(isinstance(v, (int, float)) for v in vals):
+                    max_nums.append(max(abs(float(v)) for v in vals))
+            elif dk == "composite_struct":
+                for fv in (d.get("fields") or {}).values():
+                    _walk(fv)
+
+        for v in ddb.values():
+            _walk(v)
+        return max(max_nums) if max_nums else float("inf")
+
+    def _std_progression_key(nid: str, scales: Optional[List[float]] = None) -> tuple:
+        gr = std_grade_rank.get(nid, 99)
+        finite = [s for s in (scales or []) if s != float("inf")]
+        max_sc = max(finite) if finite else float("inf")
+        min_sc = min(finite) if finite else float("inf")
+        return (gr, max_sc, min_sc, _std_natural_key(nid))
+
+    kernels_out = []
+    for kern in ps1["math_kernels"]:
+        kid = kern["kernel_id"]
+        kb = list(kernel_bindings[kid].values())
+        k_stds = sorted({b["standard"] for b in kb})
+        k_grades = sorted({b["grade"] for b in kb}, key=lambda g: grade_order.get(g, 99))
+        k_multi = sum(1 for b in kb if b["binding"] in multi_by_binding)
+        k_proof = sum(1 for b in kb if "US-OD-06" in b.get("ruling_tags", []))
+        k_tech = sum(1 for b in kb if b.get("tech_widget_id"))
+        k_fluency = sum(1 for b in kb if b.get("fluency_timed"))
+
+        modes_out = []
+        std_modal: Dict[str, dict] = {}
+        for m in kern["modes"]:
+            mid = m["mode_id"]
+            mb = mode_bindings[(kid, mid)]
+            m_std_counts: Dict[str, int] = defaultdict(int)
+            m_std_multi: Dict[str, bool] = defaultdict(bool)
+            m_std_scales: Dict[str, List[float]] = defaultdict(list)
+            m_form_lookup = {fm["form_id"]: fm["expr"] for fm in m["forms"]}
+            m_comb_map: Dict[str, dict] = {}
+            for b in mb:
+                nid = b["standard"]
+                is_multi = lc_binding_counts[b["binding"]] > 1
+                m_std_counts[nid] += 1
+                if is_multi:
+                    m_std_multi[nid] = True
+                if nid not in std_modal:
+                    std_modal[nid] = {
+                        "nid": nid,
+                        "description": b["standard_description"],
+                        "grade": b["grade"],
+                        "lcs": std_all_lcs[nid],
+                    }
+                for ts in b["task_shapes"]:
+                    match_cnt = sum(1 for kr in ts["kernel_refs"] if kr["kernel"] == kid and kr["mode"] == mid)
+                    if match_cnt:
+                        cid = ts["combinator_id"]
+                        fid = ts.get("form_id")
+                        if not fid:
+                            rm_prefix = f"{kid}.{mid}.forms."
+                            for rv in (ts.get("role_map") or {}).values():
+                                rvals = rv if isinstance(rv, list) else [rv]
+                                for rs in rvals:
+                                    if isinstance(rs, str) and rs.startswith(rm_prefix):
+                                        fid = rs[len(rm_prefix):]
+                                        break
+                                if fid:
+                                    break
+                        if not fid:
+                            fid = m["forms"][0]["form_id"] if len(m["forms"]) == 1 else "_mode_level"
+                        if fid != "_mode_level" and fid not in m_form_lookup:
+                            raise ValueError(
+                                f"Task shape {ts.get('id')} in {b['binding']} references unknown form_id={fid!r} for {kid}.{mid}"
+                            )
+                        ent = m_comb_map.setdefault(cid, {
+                            "combinator_id": cid,
+                            "engine": comb_idx[cid]["engine"],
+                            "signature": comb_idx[cid]["signature"],
+                            "category": comb_idx[cid]["category"],
+                            "projection_output": comb_idx[cid]["projection_output"],
+                            "sample_prompt_shape": comb_idx[cid]["sample_prompt_shape"],
+                            "arity": comb_idx[cid]["arity"],
+                            "contracts": set(),
+                            "forms": set(),
+                            "stds": defaultdict(int),
+                            "std_multi": defaultdict(bool),
+                            "std_scales": defaultdict(list),
+                            "std_pa_solid": defaultdict(int),
+                            "std_pa_outlined": defaultdict(int),
+                            "std_seen_lcs": defaultdict(set),
+                            "std_has_inferred": defaultdict(bool),
+                            "form_stds": defaultdict(lambda: defaultdict(int)),
+                            "form_std_multi": defaultdict(lambda: defaultdict(bool)),
+                            "form_std_scales": defaultdict(lambda: defaultdict(list)),
+                            "form_std_pa_solid": defaultdict(lambda: defaultdict(int)),
+                            "form_std_pa_outlined": defaultdict(lambda: defaultdict(int)),
+                            "form_std_seen_lcs": defaultdict(lambda: defaultdict(set)),
+                            "form_std_has_inferred": defaultdict(lambda: defaultdict(bool)),
+                            "wirings": {},
+                            "lc_count": 0,
+                        })
+                        ent["contracts"].add(ts["answer_contract"])
+                        ent["forms"].add(ts["required_answer_form"])
+                        ent["stds"][nid] += match_cnt
+                        ent["form_stds"][fid][nid] += match_cnt
+                        c_ps3_ts = ps3_by_cell.get((b["binding"], ts["id"], f"{kid}.{mid}"))
+                        c_scale = _cell_numeric_scale(c_ps3_ts)
+                        m_std_scales[nid].append(c_scale)
+                        ent["std_scales"][nid].append(c_scale)
+                        ent["form_std_scales"][fid][nid].append(c_scale)
+                        if c_ps3_ts and c_ps3_ts.get("dd_inferred"):
+                            ent["std_has_inferred"][nid] = True
+                            ent["form_std_has_inferred"][fid][nid] = True
+                        if b["binding"] not in ent["std_seen_lcs"][nid]:
+                            ent["std_seen_lcs"][nid].add(b["binding"])
+                            ent["lc_count"] += 1
+                            pa_m = preapproved_cells.get((kid, mid, b["binding"]))
+                            if pa_m:
+                                if pa_m["tier"] == "solid":
+                                    ent["std_pa_solid"][nid] += 1
+                                else:
+                                    ent["std_pa_outlined"][nid] += 1
+                        if b["binding"] not in ent["form_std_seen_lcs"][fid][nid]:
+                            ent["form_std_seen_lcs"][fid][nid].add(b["binding"])
+                            pa = preapproved_cells.get((kid, mid, b["binding"]))
+                            if pa:
+                                if pa["tier"] == "solid":
+                                    ent["form_std_pa_solid"][fid][nid] += 1
+                                else:
+                                    ent["form_std_pa_outlined"][fid][nid] += 1
+                        if is_multi:
+                            ent["std_multi"][nid] = True
+                            ent["form_std_multi"][fid][nid] = True
+
+                        rmap = ts.get("role_map") or {}
+                        comb_def = comb_idx[cid]
+                        dag_mode = ts.get("dag_mode") or ""
+                        partners_key = tuple(
+                            sorted({(kr["kernel"], kr["mode"]) for kr in ts["kernel_refs"] if not (kr["kernel"] == kid and kr["mode"] == mid)})
+                        )
+                        comp_kind = ts.get("composition", "single")
+                        comp_rat = ts.get("composition_rationale") or ""
+                        rmap_key = tuple(
+                            (k, tuple(v) if isinstance(v, list) else v)
+                            for k, v in sorted(rmap.items())
+                        )
+                        w_key = (cid, dag_mode, rmap_key, comp_kind, partners_key)
+                        if w_key not in ent["wirings"]:
+                            slots_out = []
+                            bound_local_names = set()
+                            slot_short: Dict[str, str] = {}
+                            ordered_slots = list(comb_def["input_interface"]) + [
+                                s for s in comb_def.get("optional_slots", []) if s in rmap
+                            ]
+                            for slot_name in ordered_slots:
+                                if slot_name not in rmap:
+                                    raise ValueError(
+                                        f"Missing role_map slot {slot_name!r} for {cid} on {b['binding']}"
+                                    )
+                                raw_val = rmap[slot_name]
+                                target_paths = raw_val if isinstance(raw_val, list) else [raw_val]
+                                short_parts: List[str] = []
+                                detail_parts: List[str] = []
+                                names_parts: List[str] = []
+                                kinds_parts: List[str] = []
+                                ext_parts: List[str] = []
+                                for target_path in target_paths:
+                                    pm = path_meta.get(target_path)
+                                    if pm is None:
+                                        raise ValueError(
+                                            f"Unresolved role_map path {target_path!r} for {cid} on {b['binding']}"
+                                        )
+                                    is_ext = not (pm["kernel"] == kid and pm["mode"] == mid)
+                                    if not is_ext:
+                                        bound_local_names.add(pm["name"])
+                                    ext_label = f"{pm['kernel']}.{pm['mode']}" if is_ext else ""
+                                    short_parts.append(
+                                        f"{pm['short']} [{ext_label}]" if is_ext else pm["short"]
+                                    )
+                                    detail_parts.append(pm["detail"])
+                                    names_parts.append(pm["name"])
+                                    if pm["kind"] not in kinds_parts:
+                                        kinds_parts.append(pm["kind"])
+                                    if ext_label and ext_label not in ext_parts:
+                                        ext_parts.append(ext_label)
+                                slot_short[slot_name] = (
+                                    "[" + ", ".join(names_parts) + "]"
+                                    if isinstance(raw_val, list)
+                                    else short_parts[0]
+                                )
+                                slots_out.append({
+                                    "slot": slot_name,
+                                    "kind": "/".join(kinds_parts),
+                                    "name": "[" + ", ".join(names_parts) + "]" if isinstance(raw_val, list) else names_parts[0],
+                                    "detail": " | ".join(detail_parts),
+                                    "external": ", ".join(ext_parts),
+                                })
+                            free_inputs = [
+                                fp["name"] for fp in m["symbols"]["free_params"]
+                                if fp["name"] not in bound_local_names
+                            ] or [fp["name"] for fp in m["symbols"]["free_params"]]
+                            givens_str = ", ".join(free_inputs)
+
+                            def _sub_placeholder(match: re.Match) -> str:
+                                key_name = match.group(1)
+                                if key_name == "givens":
+                                    return givens_str
+                                if key_name in slot_short:
+                                    return slot_short[key_name]
+                                raise ValueError(
+                                    f"Unresolved prompt placeholder <{key_name}> in combinator {cid!r} for {kid}.{mid}"
+                                )
+
+                            resolved_prompt = re.sub(r"<([a-z_]+)>", _sub_placeholder, comb_def["sample_prompt_shape"])
+                            mode_expr = m_form_lookup[fid] if fid in m_form_lookup else " | ".join(fm["expr"] for fm in m["forms"])
+                            if cid == "sympy.solve_for":
+                                op_call = f"sympy.solve_for({slot_short.get('expr', mode_expr)}, target={slot_short.get('target', '?')})"
+                            elif cid == "sympy.solveset_domain":
+                                op_call = f"sympy.solveset_domain({slot_short.get('relation', mode_expr)}, {slot_short.get('solution_space', '?')})"
+                            elif cid in ("sympy.factor", "sympy.simplify_or_convert"):
+                                op_call = f"{cid}({slot_short.get('expr', mode_expr)}) -> {slot_short.get('target_form', '?')}"
+                            elif cid == "sympy.equiv_model":
+                                op_call = f"sympy.equiv_model({slot_short.get('model_form', mode_expr)})"
+                            elif cid == "sympy.compose_eval":
+                                op_call = f"sympy.compose_eval({slot_short.get('primary_expr', '?')}, {slot_short.get('secondary_expr', '?')}) -> {slot_short.get('target', '?')}"
+                            elif cid == "custom.proof_or_construction_dag":
+                                op_call = f"custom.proof_or_construction_dag({slot_short.get('step_trace', '?')}, dag_mode={dag_mode!r})"
+                            else:
+                                args_s = ", ".join(f"{s['slot']}={s['name']}" for s in slots_out)
+                                op_call = f"{cid}({args_s})"
+
+                            ent["wirings"][w_key] = {
+                                "lc_count": 0,
+                                "combinator_id": cid,
+                                "op_engine": comb_def["engine"],
+                                "op_signature": comb_def["signature"],
+                                "op_call": op_call,
+                                "dag_mode": dag_mode,
+                                "composition": comp_kind,
+                                "composition_rationales": set(),
+                                "partners": [{"kernel": pk, "mode": pm_id} for pk, pm_id in partners_key],
+                                "givens": free_inputs,
+                                "slots": slots_out,
+                                "resolved_prompt": resolved_prompt,
+                            }
+                        if comp_rat:
+                            ent["wirings"][w_key]["composition_rationales"].add(comp_rat)
+                        ent["wirings"][w_key]["lc_count"] += match_cnt
+
+            m_std_pa_solid: Dict[str, int] = defaultdict(int)
+            m_std_pa_outlined: Dict[str, int] = defaultdict(int)
+            for b in mb:
+                nid = b["standard"]
+                pa = preapproved_cells.get((kid, mid, b["binding"]))
+                if pa:
+                    if pa["tier"] == "solid":
+                        m_std_pa_solid[nid] += 1
+                    else:
+                        m_std_pa_outlined[nid] += 1
+
+            std_chips = []
+            mode_pa_total = 0
+            for nid, cnt in sorted(m_std_counts.items(), key=lambda kv: _std_progression_key(kv[0], m_std_scales.get(kv[0]))):
+                n_sol = m_std_pa_solid[nid]
+                n_out = m_std_pa_outlined[nid]
+                n_pa = n_sol + n_out
+                mode_pa_total += n_pa
+                if n_pa == 0:
+                    pa_status = None
+                elif n_pa == cnt:
+                    pa_status = "solid" if n_out == 0 else "outlined"
+                else:
+                    pa_status = "partial"
+                std_chips.append({
+                    "nid": nid,
+                    "lc_count": cnt,
+                    "has_multi": m_std_multi[nid],
+                    "pa_count": n_pa,
+                    "pa_status": pa_status,
+                    "has_inferred_dd": bool(inferred_by_km_std.get((kid, mid, nid), False)),
+                })
+            bound_combs = []
+            for cid in sorted(m_comb_map.keys()):
+                ent = m_comb_map[cid]
+                form_groups = []
+                form_iter = [(fm["form_id"], fm["expr"]) for fm in m["forms"]]
+                if "_mode_level" in ent["form_stds"]:
+                    form_iter.append(("_mode_level", " | ".join(fm["expr"] for fm in m["forms"])))
+                for fid, f_expr in form_iter:
+                    if fid in ent["form_stds"]:
+                        fg_chips = []
+                        for nid, cnt in sorted(ent["form_stds"][fid].items(), key=lambda kv: _std_progression_key(kv[0], ent["form_std_scales"][fid].get(kv[0]))):
+                            uniq_lc_cnt = len(ent["form_std_seen_lcs"][fid][nid])
+                            n_sol = ent["form_std_pa_solid"][fid][nid]
+                            n_out = ent["form_std_pa_outlined"][fid][nid]
+                            n_pa = n_sol + n_out
+                            if n_pa == 0:
+                                pa_status = None
+                            elif n_pa == uniq_lc_cnt:
+                                pa_status = "solid" if n_out == 0 else "outlined"
+                            else:
+                                pa_status = "partial"
+                            fg_chips.append({
+                                "nid": nid,
+                                "lc_count": cnt,
+                                "uniq_lc_count": uniq_lc_cnt,
+                                "has_multi": ent["form_std_multi"][fid][nid],
+                                "pa_count": n_pa,
+                                "pa_status": pa_status,
+                                "has_inferred_dd": bool(ent["form_std_has_inferred"][fid][nid]),
+                            })
+                        form_groups.append({
+                            "form_id": "mode_level" if fid == "_mode_level" else fid,
+                            "expr": f_expr,
+                            "std_chips": fg_chips,
+                        })
+                wirings_out = [
+                    {**w, "composition_rationales": sorted(w["composition_rationales"])}
+                    for w in sorted(
+                        ent["wirings"].values(),
+                        key=lambda w: (-w["lc_count"], w["resolved_prompt"]),
+                    )
+                ]
+                mode_comb_std_chips = []
+                for nid, cnt in sorted(ent["stds"].items(), key=lambda kv: _std_progression_key(kv[0], ent["std_scales"].get(kv[0]))):
+                    uniq_lc_cnt = len(ent["std_seen_lcs"][nid])
+                    n_sol = ent["std_pa_solid"][nid]
+                    n_out = ent["std_pa_outlined"][nid]
+                    n_pa = n_sol + n_out
+                    if n_pa == 0:
+                        pa_status = None
+                    elif n_pa == uniq_lc_cnt:
+                        pa_status = "solid" if n_out == 0 else "outlined"
+                    else:
+                        pa_status = "partial"
+                    mode_comb_std_chips.append({
+                        "nid": nid,
+                        "lc_count": cnt,
+                        "uniq_lc_count": uniq_lc_cnt,
+                        "has_multi": ent["std_multi"][nid],
+                        "pa_count": n_pa,
+                        "pa_status": pa_status,
+                        "has_inferred_dd": bool(ent["std_has_inferred"][nid]),
+                    })
+                bound_combs.append({
+                    "combinator_id": cid,
+                    "engine": ent["engine"],
+                    "signature": ent["signature"],
+                    "category": ent["category"],
+                    "projection_output": ent["projection_output"],
+                    "sample_prompt_shape": ent["sample_prompt_shape"],
+                    "arity": ent["arity"],
+                    "contracts": sorted(ent["contracts"]),
+                    "forms": sorted(ent["forms"]),
+                    "lc_count": ent["lc_count"],
+                    "wirings": wirings_out,
+                    "std_chips": mode_comb_std_chips,
+                    "form_groups": form_groups,
+                })
+            modes_out.append({
+                "mode_id": mid,
+                "label": m["label"],
+                "pedagogical_focus": m["pedagogical_focus"],
+                "dd_bounds": m["dd_bounds"],
+                "domain_constraints": m["domain_constraints"],
+                "symbols": m["symbols"],
+                "forms": m["forms"],
+                "properties": m["properties"],
+                "step_trace": m["step_trace"],
+                "misconceptions_contract": m["misconceptions_contract"],
+                "lc_count": len(mb),
+                "binding_count": mode_binding_counts[(kid, mid)],
+                "pre_approved_count": mode_pa_total,
+                "legacy_refs": mode_legacy_refs_meta.get((kid, mid), []),
+                "std_chips": std_chips,
+                "bound_combinators": bound_combs,
+            })
+
+        k_pa_total = sum(mo["pre_approved_count"] for mo in modes_out)
+        k_cell_total = sum(mo["lc_count"] for mo in modes_out)
+        _k_ledger = _load_ledger()
+        _k_app = compute_kernel_approval_state(plan, _k_ledger, kid) if plan.get("schema_version") == "us_specs_plan_v2" else {"state": "PENDING", "approved_commit": ""}
+        kernels_out.append({
+            "kernel_id": kid,
+            "domain_group": kern["domain_group"],
+            "title": kern["title"],
+            "solver_summary": kern["solver_summary"],
+            "learning_and_testability_rationale": kern["learning_and_testability_rationale"],
+            "approval_state": _k_app["state"],
+            "approved_commit": (_k_app.get("approved_commit") or "")[:12],
+            "lc_count": len(kb),
+            "binding_count": kernel_binding_counts[kid],
+            "pre_approved_count": k_pa_total,
+            "mode_cell_count": k_cell_total,
+            "std_count": len(k_stds),
+            "grades": k_grades,
+            "multi_count": k_multi,
+            "proof_count": k_proof,
+            "tech_count": k_tech,
+            "fluency_count": k_fluency,
+            "modes": modes_out,
+            "std_modal": std_modal,
+        })
+
+    kernels_out.sort(key=lambda x: (-x["binding_count"], x["kernel_id"]))
+    for i, ko in enumerate(kernels_out, 1):
+        ko["rank"] = i
+
+    combs_out = []
+    for c in ps1["cv_combinators"]:
+        cid = c["combinator_id"]
+        cb = comb_bindings[cid]
+        unique_b = len({b["binding"] for b in cb})
+        combs_out.append({
+            **c,
+            "kernel_count": len(comb_kernels[cid]),
+            "lc_count": unique_b,
+            "binding_count": comb_binding_counts[cid],
+            "std_count": len(comb_stds[cid]),
+            "std_chips": [
+                {"nid": nid, "lc_count": cnt}
+                for nid, cnt in sorted(comb_stds[cid].items(), key=lambda kv: _std_progression_key(kv[0]))[:24]
+            ],
+        })
+
+    # Fail-fast parity assertions across all 4 binding-count views (M2)
+    sum_k = sum(k["binding_count"] for k in kernels_out)
+    sum_m = sum(m["binding_count"] for k in kernels_out for m in k["modes"])
+    sum_mc = sum(bc["lc_count"] for k in kernels_out for m in k["modes"] for bc in m["bound_combinators"])
+    sum_c = sum(c["binding_count"] for c in combs_out)
+    if not (sum_k == sum_m == sum_mc == sum_c == total_lc_bindings):
+        raise ValueError(
+            f"Pre-Stage 1 LC binding count parity mismatch: total={total_lc_bindings}, "
+            f"kernels={sum_k}, modes={sum_m}, mode_combs={sum_mc}, combs={sum_c}"
+        )
+
+    # Fail-fast CV-input <-> Pre-Stage 3 DD & slice consistency check across all 2,090 cells (M2)
+    mode_declared_fp = {
+        f"{k['kernel_id']}.{m['mode_id']}": {p["name"] for p in m["symbols"]["free_params"]}
+        for k in ps1["math_kernels"]
+        for m in k["modes"]
+    }
+    ps3_cells_out: Dict[str, dict] = {}
+    for b in bindings:
+        lck = b["binding"]
+        for ts in b["task_shapes"]:
+            ts_id = ts["id"]
+            for kr in ts["kernel_refs"]:
+                mk = f"{kr['kernel']}.{kr['mode']}"
+                c = ps3_by_cell.get((lck, ts_id, mk))
+                if c is None:
+                    raise ValueError(f"Missing Pre-Stage 3 DD cell for ({lck}, {ts_id}, {mk})")
+                cv_inputs = c.get("cv_inputs", [])
+                req_fp = {p["name"] for p in cv_inputs}
+                if not req_fp or not req_fp.issubset(mode_declared_fp[mk]):
+                    raise ValueError(
+                        f"Invalid cv_inputs on ({lck}, {ts_id}, {mk}): "
+                        f"cv_inputs={sorted(req_fp)}, declared={sorted(mode_declared_fp[mk])}"
+                    )
+                got_dd = set(c.get("dd_bounds", {}).keys())
+                if req_fp != got_dd:
+                    raise ValueError(
+                        f"CV-input <-> DD mismatch on ({lck}, {ts_id}, {mk}): "
+                        f"cv_inputs={sorted(req_fp)}, dd_bounds={sorted(got_dd)}"
+                    )
+                for sl in c.get("dd_slices", []):
+                    skeys = set(sl.get("slice_bounds", {}).keys())
+                    if not skeys.issubset(req_fp):
+                        raise ValueError(
+                            f"Slice key mismatch on ({lck}, {ts_id}, {mk}): "
+                            f"slice={sl.get('slice_id')} keys={sorted(skeys - req_fp)} not in cv_inputs"
+                        )
+                prov = c.get("provenance", {})
+                ps3_cells_out[f"{lck}::{ts_id}::{mk}"] = {
+                    "cv_inputs": cv_inputs,
+                    "dd_bounds": c["dd_bounds"],
+                    "dd_slices": c.get("dd_slices", []),
+                    "domain_constraints": c.get("domain_constraints", []),
+                    "feasibility_witness": c.get("feasibility_witness", {}),
+                    "dd_derivation": c.get("dd_derivation"),
+                    "dd_inferred": bool(c.get("dd_inferred", False)),
+                    "dd_derivation_evidence": c.get("dd_derivation_evidence", {}),
+                    "visual_highlight": c.get("visual_highlight"),
+                    "indicator_tier": prov.get("indicator_tier", "none"),
+                    "transfer_status": prov.get("transfer_status"),
+                    "suppressed": bool(prov.get("suppressed_by_lc_low_confidence_ruling", False)),
+                }
+
+    return {
+        "schema_version": ps1["schema_version"],
+        "dd_policy": "pre_stage_3_typed_dds_and_kg_inference",
+        "pre_stage_2": {
+            "frozen_tag": ps2["frozen_tag"],
+            "frozen_tag_commit": ps2["frozen_tag_commit"][:12],
+            "mapped_cells_count": ps2["summary_metrics"]["mapped_cells_count"],
+            "approved_lc_kernel_ref_cells_total": ps2["summary_metrics"]["approved_lc_kernel_ref_cells_total"],
+            "mapped_cells_pct": ps2["summary_metrics"]["mapped_cells_pct"],
+            "expected_solid_check_cells": ps2["summary_metrics"]["expected_solid_check_cells"],
+            "expected_outlined_check_cells": ps2["summary_metrics"]["expected_outlined_check_cells"],
+            "deferred_cells_count": ps2["summary_metrics"]["deferred_cells_count"],
+        },
+        "pre_stage_3": ps3["summary_metrics"],
+        "ps3_cells": ps3_cells_out,
+        "ps3_rollups": ps3_rollups,
+        "preapproved_cells": {
+            f"{kid}.{mid}::{lck}": meta
+            for (kid, mid, lck), meta in preapproved_cells.items()
+        },
+        "summary_metrics": {
+            **ps1["summary_metrics"],
+            "total_lc_bindings": total_lc_bindings,
+            "single_binding_lcs": single_binding_lcs,
+            "multi_binding_lcs": multi_binding_lcs,
+            "multi_binding_obligations": multi_binding_obligations,
+        },
+        "kernels": kernels_out,
+        "combinators": combs_out,
+        "cv_examples": ps1["cv_examples"],
+        "multi_edges": [
+            {**e, "binding_count": lc_binding_counts[e["binding"]]}
+            for e in ps1["multi_binding_edge_cases"]
+        ],
+        "std_all": {
+            nid: {
+                "nid": nid,
+                "description": lcs[0] and nodes[nid]["description"],
+                "grade": nodes[nid]["grade"],
+                "binding_count": sum(x["binding_count"] for x in lcs),
+                "lcs": lcs,
+            }
+            for nid, lcs in std_all_lcs.items()
+        },
+    }
+
+
+def _inject_pre_stage_1_mode(html_doc: str, nodes: dict, plan: dict) -> str:
+    """Wrap the existing 58-DNA HTML with the default Pre-Stage 1 MathKernels & CVCombinators view."""
+    ps1_payload = _build_ps1_payload(nodes, plan)
+    ps1_json = json.dumps(ps1_payload, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
+
+    ps1_css = """
+  /* Pre-Stage 1 View Switcher & Theme Extensions */
+  .top-tabs {
+    position: sticky; top: 0; z-index: 65;
+    background: rgba(15, 23, 42, 0.96); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 9px 24px; margin: -22px -26px 18px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .tab-group { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+  .tab-btn {
+    background: #0b1220; color: #cbd5e1; border: 1px solid var(--border);
+    border-radius: 7px; padding: 6px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  }
+  .tab-btn:hover { border-color: var(--accent); color: #fff; }
+  .tab-btn.active { background: #0f2942; color: #7dd3fc; border-color: #38bdf8; }
+  .tab-btn-arch { color: #94a3b8; }
+  .ps1-stat-pill {
+    font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 99px;
+    background: rgba(16,185,129,0.16); color: #6ee7b7; border: 1px solid #10b981;
+  }
+  .approve-box-wrap.is-stale {
+    background: rgba(245, 158, 11, 0.16) !important;
+    border-color: #f59e0b !important;
+    color: #fde68a !important;
+  }
+  .seg-stale {
+    background: linear-gradient(180deg, #f59e0b, #b45309) !important;
+  }
+  .ps1-blank-pill {
+    font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 99px;
+    background: rgba(245,158,11,0.16); color: #fcd34d; border: 1px solid #f59e0b;
+    display: inline-block;
+  }
+  .ps1-multi-pill {
+    font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 99px;
+    background: rgba(245,158,11,0.25); color: #fde68a; border: 1px solid #f59e0b;
+    margin-left: 4px;
+  }
+  .ps1-dom-pill {
+    background: #0b1220; color: #cbd5e1; border: 1px solid var(--border);
+    border-radius: 99px; padding: 3px 10px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+  }
+  .ps1-dom-pill.active { background: #1e3a5f; color: #7dd3fc; border-color: #38bdf8; }
+  .ps1-schema-sec { margin-top: 8px; padding-top: 7px; border-top: 1px dashed #263245; }
+  .ps1-schema-lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #93c5fd; margin-bottom: 4px; }
+  .ps1-sym-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; }
+  .ps1-sym-list li { background: #0b1220; border: 1px solid #263245; border-radius: 5px; padding: 3px 7px; }
+  .ps1-sym-list code { color: #7dd3fc; font-weight: 700; font-family: ui-monospace, Menlo, monospace; }
+  .ps1-type-tag { color: #c4b5fd; font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; margin-left: 4px; }
+  .ps1-proof-tag { background: rgba(139,92,246,0.24); color: #ddd6fe; border: 1px solid #8b5cf6; border-radius: 4px; padding: 0 5px; font-size: 9.5px; font-weight: 700; margin-left: 4px; }
+  .ps1-guard-tag { background: rgba(14,116,144,0.24); color: #67e8f9; border: 1px solid #06b6d4; border-radius: 4px; padding: 0 5px; font-size: 9.5px; font-weight: 700; margin-left: 4px; }
+  .ps1-comb-card { background: #141e30; border: 1px solid #263245; border-radius: 8px; padding: 9px 11px; margin-bottom: 9px; }
+  .ps1-comb-card:last-child { margin-bottom: 0; }
+  .ps1-mode-subbox { background: #0b1220; border: 1px solid #263245; border-left: 3px solid #38bdf8; border-radius: 6px; padding: 8px 10px; margin-top: 8px; }
+  .ps1-mode-subhead { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+  .ps1-prompt-quote { font-size: 11.5px; color: #e2e8f0; background: #0b1220; border-left: 3px solid #a78bfa; padding: 5px 8px; border-radius: 0 5px 5px 0; margin: 5px 0; }
+  .ps1-wiring-box { background: #0b1220; border: 1px solid #1e293b; border-radius: 6px; padding: 6px 8px; margin-top: 6px; font-size: 11px; }
+  .ps1-slot-list { margin: 4px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; }
+  .ps1-slot-list li { color: #cbd5e1; line-height: 1.35; }
+  .ps1-slot-key { color: #c4b5fd; font-family: ui-monospace, Menlo, monospace; font-weight: 700; }
+  .ps1-kind-tag { color: #94a3b8; font-family: ui-monospace, Menlo, monospace; font-size: 10px; margin-left: 3px; }
+  .ps1-ext-tag { color: #fcd34d; font-family: ui-monospace, Menlo, monospace; font-size: 10px; margin-left: 4px; }
+  .ps1-out-line { font-size: 11px; color: #94a3b8; margin: 4px 0 2px; line-height: 1.35; }
+  .ps1-op-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0; }
+  .ps1-sympy-pill {
+    font-size: 10px; font-weight: 800; padding: 1px 7px; border-radius: 99px;
+    background: rgba(16,185,129,0.20); color: #6ee7b7; border: 1px solid #10b981;
+    font-family: ui-monospace, Menlo, monospace;
+  }
+  .ps1-exact-pill {
+    font-size: 10px; font-weight: 800; padding: 1px 7px; border-radius: 99px;
+    background: rgba(56,189,248,0.16); color: #7dd3fc; border: 1px solid #0284c7;
+    font-family: ui-monospace, Menlo, monospace;
+  }
+  .ps1-op-call {
+    font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: #fde68a;
+    background: #0f172a; border: 1px solid #334155; border-radius: 4px; padding: 1px 6px;
+  }
+  .ps1-xlink {
+    display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+    background: #0f2942; color: #7dd3fc; border: 1px solid #2563eb; border-radius: 5px;
+    padding: 2px 7px; font-family: ui-monospace, Menlo, monospace; font-size: 11px; font-weight: 700; margin: 2px 4px 2px 0;
+  }
+  .ps1-xlink:hover { background: #1d4ed8; color: #fff; }
+  .ps1-ts-box { background: #0b1220; border: 1px solid #263245; border-radius: 6px; padding: 7px 9px; margin-top: 6px; font-size: 11.5px; }
+  .pa-solid {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 99px;
+    background: #10b981; color: #052e16; border: 1px solid #34d399; margin-left: 4px;
+  }
+  .pa-outlined {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 99px;
+    background: rgba(16,185,129,0.12); color: #6ee7b7; border: 1px solid #10b981; margin-left: 4px;
+  }
+  .pa-partial {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 99px;
+    background: rgba(56,189,248,0.12); color: #7dd3fc; border: 1px dashed #38bdf8; margin-left: 4px;
+  }
+  .pa-ref-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 11px; }
+  .pa-ref-list li { background: rgba(16,185,129,0.07); border: 1px solid rgba(16,185,129,0.32); border-radius: 5px; padding: 4px 7px; color: #cbd5e1; }
+  mark.hl-dd {
+    background: rgba(16, 185, 129, 0.28); color: #6ee7b7;
+    padding: 0 4px; border-radius: 3px; font-weight: 700;
+    box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.58);
+  }
+  mark.hl-math {
+    background: rgba(56, 189, 248, 0.28); color: #bae6fd;
+    padding: 0 4px; border-radius: 3px; font-weight: 700;
+    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.48);
+  }
+  .ps1-hl-legend {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    font-size: 11.5px; color: #94a3b8; margin-bottom: 8px;
+    padding: 5px 9px; background: #0b1220; border: 1px solid #1e293b; border-radius: 6px;
+  }
+  /* Pre-Stage 3 Gold Highlights (KG-Inferred DDs) & LC CV-Input/DD Cards */
+  .dd-chip-group.chip-gold {
+    border-color: #eab308 !important;
+    background: rgba(234, 179, 8, 0.16) !important;
+    box-shadow: 0 0 0 1px rgba(234, 179, 8, 0.35);
+  }
+  .std-chip.chip-gold {
+    color: #fde047 !important;
+    background: rgba(234, 179, 8, 0.22) !important;
+    border-color: #eab308 !important;
+  }
+  .std-chip.chip-gold:hover {
+    background: rgba(234, 179, 8, 0.36) !important;
+    color: #fef9c3 !important;
+  }
+  .std-box.std-gold {
+    border: 2px solid #eab308 !important;
+    background: rgba(234, 179, 8, 0.09) !important;
+    box-shadow: 0 0 0 1px rgba(234, 179, 8, 0.28);
+  }
+  .std-box.std-green {
+    border: 2px solid #10b981 !important;
+    background: rgba(16, 185, 129, 0.08) !important;
+    box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.25);
+  }
+  .lc-card.lc-gold {
+    border: 2px solid #eab308 !important;
+    background: rgba(234, 179, 8, 0.08) !important;
+    box-shadow: 0 0 0 1px rgba(234, 179, 8, 0.25);
+  }
+  .lc-card.lc-green {
+    border: 2px solid #10b981 !important;
+    background: rgba(16, 185, 129, 0.07) !important;
+    box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.22);
+  }
+  .ps3-gold-pill {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 10px; font-weight: 800; padding: 1px 7px; border-radius: 99px;
+    background: rgba(234, 179, 8, 0.24); color: #fde047; border: 1px solid #eab308;
+    margin-left: 4px;
+  }
+  .ps3-exp-pill {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 99px;
+    background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid #0284c7;
+    margin-left: 4px;
+  }
+  .ps3-leg-pill {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 99px;
+    background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid #10b981;
+    margin-left: 4px;
+  }
+  .ps3-dd-box {
+    margin-top: 6px; padding: 7px 9px; border-radius: 6px;
+    background: #0f172a; border: 1px solid #334155; font-size: 11px;
+  }
+  .ps3-dd-box.ps3-dd-gold {
+    border-color: rgba(234, 179, 8, 0.65);
+    background: rgba(234, 179, 8, 0.06);
+  }
+  .ps3-dd-table {
+    width: 100%; border-collapse: collapse; margin-top: 5px; font-size: 11px;
+    background: #0b1220; border: 1px solid #1e293b; border-radius: 5px; overflow: hidden;
+  }
+  .ps3-dd-table th {
+    text-align: left; font-size: 9.5px; font-weight: 800; text-transform: uppercase;
+    letter-spacing: .04em; color: #93c5fd; background: #111c30; padding: 4px 8px;
+    border-bottom: 1px solid #1e293b;
+  }
+  .ps3-dd-table td {
+    padding: 4px 8px; border-bottom: 1px solid #172338; vertical-align: top;
+    font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; color: #e2e8f0;
+  }
+  .ps3-dd-table tr:last-child td { border-bottom: none; }
+  .ps3-sub-fields { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+  .ps3-sub-fields li { color: #cbd5e1; font-size: 10.5px; }
+  .ps3-sub-key { color: #93c5fd; font-weight: 700; }
+  .ps3-slice-list { margin: 4px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+  .ps3-slice-list li { background: #0b1220; border-left: 3px solid #10b981; padding: 4px 8px; border-radius: 0 4px 4px 0; color: #cbd5e1; font-size: 10.5px; line-height: 1.4; }
+  #ps1ViewWrap { max-width: 1680px; }
+  .ps1-split-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.18fr);
+    gap: 16px;
+    align-items: start;
+  }
+  .ps1-split-col { min-width: 0; }
+  .ps1-split-col > h2 { margin-top: 0; }
+  @media (max-width: 1100px) {
+    .ps1-split-grid { grid-template-columns: 1fr; }
+  }
+  .ps1-hidden { display: none !important; }
+"""
+
+    ps1_topbar_and_views = """
+<div class="top-tabs">
+  <div class="tab-group">
+    <button type="button" class="tab-btn active" id="tabBtnPs1Kernels" onclick="switchTopTab('ps1_kernels')">Stage A: MathKernels &amp; Modes (45)</button>
+    <button type="button" class="tab-btn" id="tabBtnPs1Combs" onclick="switchTopTab('ps1_combs')">Pure-Math CV Functions (12)</button>
+    <button type="button" class="tab-btn" id="tabBtnPs1Multi" onclick="switchTopTab('ps1_multi')">Multi-Kernel / Mode Edge Cases</button>
+    <button type="button" class="tab-btn tab-btn-arch" id="tabBtnLegacy" onclick="switchTopTab('legacy_dna')">Archived 58-DNA Baseline</button>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+    <span class="ps3-gold-pill" id="ps3TopGoldPill" style="font-size:11px;padding:3px 10px;margin-left:0;">★ Gold = Inferred DDs (KG)</span>
+    <span class="ps1-stat-pill" id="ps2TopPreAppPill">Stage A: Loading...</span>
+    <span class="ps1-stat-pill" id="ps1TopReviewedCtr">Stage A Approved: 0 / 45 Kernels</span>
+  </div>
+</div>
+
+<div id="ps1ViewWrap" class="wrap">
+  <div id="ps1KernelsPane">
+    <div id="ps1Hero" class="hero"></div>
+    <div id="ps1Content"></div>
+  </div>
+  <div id="ps1CombsPane" class="ps1-hidden"></div>
+  <div id="ps1MultiPane" class="ps1-hidden"></div>
+</div>
+
+<!-- Pre-Stage 1 Standard & LC Inspector Modal -->
+<div id="ps1StdModal" class="modal-backdrop" style="z-index:105;" onclick="if(event.target===this) closePs1StdModal()">
+  <div class="modal" style="max-width:920px;">
+    <div class="modal-head">
+      <div>
+        <div id="ps1MCtx" class="subtitle"></div>
+        <h2 id="ps1MTitle" style="margin:2px 0 0;border:none;padding:0;font-size:19px;"></h2>
+      </div>
+      <div class="modal-head-actions">
+        <label id="ps1MRevLbl" class="modal-rev-lbl" title="Track whether you have reviewed this standard (persists across page refreshes)">
+          <input type="checkbox" id="ps1MRevChk" autocomplete="off" onchange="togglePs1StdReviewed(PS1_MODAL_STATE.kid, PS1_MODAL_STATE.mid, PS1_MODAL_STATE.cid, PS1_MODAL_STATE.nid, this.checked)">
+          Reviewed
+        </label>
+        <span id="ps1MPos" class="modal-pos"></span>
+        <button type="button" id="ps1MPrevBtn" class="modal-nav-btn" onclick="stepPs1StdModal(-1)">◀ Prev</button>
+        <button type="button" id="ps1MNextBtn" class="modal-nav-btn" onclick="stepPs1StdModal(1)">Next ▶</button>
+        <button type="button" class="modal-close" onclick="closePs1StdModal()">✕ Close</button>
+      </div>
+    </div>
+    <div id="ps1MBody" class="modal-body"></div>
+  </div>
+</div>
+
+<div id="ps1ExModal" class="modal-backdrop" style="z-index:110;" onclick="if(event.target===this) closePs1Example()">
+  <div class="modal" style="max-width:860px;">
+    <div class="modal-head">
+      <div>
+        <div id="ps1ExCtx" class="subtitle"></div>
+        <h2 id="ps1ExTitle" style="margin:2px 0 0;border:none;padding:0;font-size:18px;"></h2>
+      </div>
+      <div class="modal-head-actions"><button type="button" class="modal-close" onclick="closePs1Example()">✕ Close</button></div>
+    </div>
+    <div id="ps1ExBody" class="modal-body"></div>
+  </div>
+</div>
+
+<div id="ps1Dock" class="dock">
+  <div class="dock-left">
+    <strong id="ps1DockTitle" style="color:#f8fafc;">Stage A Review</strong>
+    <input id="ps1GlobalNote" class="dock-note" type="text" autocomplete="off" placeholder="Overall feedback on this kernel/tab..." oninput="savePs1GlobalNote(this.value)">
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <span id="ps1Toast" class="toast">Copied! Paste into chat.</span>
+    <button type="button" class="btn btn-primary" onclick="copyPs1Review()">Copy Stage A Notes for Chat</button>
+  </div>
+</div>
+"""
+
+    ps1_js = f"""
+<script>
+const PS1 = {ps1_json};
+const PS1_REV_KEY = 'us_ps1_reviewed_v1';
+const PS1_OK_KEY = 'us_ps1_ok_v1';
+const PS1_LAST_KID_KEY = 'us_ps1_last_kid_v1';
+const PS1_LEGACY_NOTES_KEY = 'us_ps1_notes_v1';
+const PS1_DOM_LABELS = {{
+  na: 'Number & Ops',
+  alg_func: 'Algebra & Functions',
+  geom: 'Geometry',
+  data_prob: 'Data & Prob',
+}};
+let PS1_TAB = 'ps1_kernels';
+function _resolveInitialPs1Kid() {{
+  const fromHash = decodeURIComponent((location.hash || '').replace(/^#/, '').trim());
+  if (fromHash && PS1.kernels.some(k => k.kernel_id === fromHash)) return fromHash;
+  try {{
+    const fromStorage = (localStorage.getItem(PS1_LAST_KID_KEY) || '').trim();
+    if (fromStorage && PS1.kernels.some(k => k.kernel_id === fromStorage)) return fromStorage;
+  }} catch (e) {{}}
+  return PS1.kernels[0].kernel_id;
+}}
+let PS1_CURRENT_KID = _resolveInitialPs1Kid();
+let PS1_DOM_FILTER = 'all';
+let PS1_MULTI_FILTER = 'all';
+let PS1_REV = {{}};
+let PS1_OK = {{}};
+// Text fix notes are session-only (in-memory) so refreshing the page clears all note fields.
+let PS1_NOTES = {{ global: {{}}, items: {{}}, lcNotes: {{}} }};
+try {{ PS1_REV = JSON.parse(localStorage.getItem(PS1_REV_KEY) || '{{}}') || {{}}; }} catch (e) {{}}
+try {{ PS1_OK = JSON.parse(localStorage.getItem(PS1_OK_KEY) || '{{}}') || {{}}; }} catch (e) {{}}
+// One-time migration: preserve previously saved OK checkbox states from us_ps1_notes_v1, then purge old saved text notes.
+try {{
+  const legacyParsed = JSON.parse(localStorage.getItem(PS1_LEGACY_NOTES_KEY) || 'null');
+  if (legacyParsed && typeof legacyParsed === 'object' && legacyParsed.items) {{
+    let migrated = false;
+    Object.entries(legacyParsed.items).forEach(([k, v]) => {{
+      if (v && typeof v.ok === 'boolean' && !(k in PS1_OK)) {{
+        PS1_OK[k] = v.ok;
+        migrated = true;
+      }}
+    }});
+    if (migrated) localStorage.setItem(PS1_OK_KEY, JSON.stringify(PS1_OK));
+  }}
+  localStorage.removeItem(PS1_LEGACY_NOTES_KEY);
+}} catch (e) {{}}
+
+function ps1ExBtn(kid, mid, cid) {{
+  const ex = (PS1.cv_examples || []).find(e => e.kernel === kid && e.mode === mid && e.combinator_id === cid);
+  if (!ex) return '';
+  return `<button type="button" class="ps1-xlink" onclick="openPs1Example('${{ps1Esc(ex.example_id)}}')">▶ Worked example</button>`;
+}}
+function ps1ExBtnForCvSection(kid, cid) {{
+  const ex = (PS1.cv_examples || []).find(e => e.kernel === kid && e.combinator_id === cid);
+  if (!ex) return '';
+  return `<button type="button" class="ps1-xlink" style="margin-left:auto;" onclick="openPs1Example('${{ps1Esc(ex.example_id)}}')" title="Open SymPy-verified worked example (${{ps1Esc(ex.mode)}} · ${{ps1Esc(ex.binding)}})">▶ Worked example</button>`;
+}}
+function ps1ExBtnsForCv(cid) {{
+  const list = (PS1.cv_examples || []).filter(e => e.combinator_id === cid);
+  if (!list.length) return '';
+  const sorted = [...list].sort((a, b) => (a.kernel === 'whole_add_sub' ? -1 : b.kernel === 'whole_add_sub' ? 1 : a.kernel.localeCompare(b.kernel)));
+  const top = sorted.slice(0, 2).map(ex =>
+    `<button type="button" class="ps1-xlink" onclick="openPs1Example('${{ps1Esc(ex.example_id)}}')">▶ ${{ps1Esc(ex.kernel)}}</button>`).join(' ');
+  if (sorted.length <= 2) return top;
+  const opts = sorted.map(ex => `<option value="${{ps1Esc(ex.example_id)}}">${{ps1Esc(ex.kernel)}} (${{ps1Esc(ex.mode)}})</option>`).join('');
+  return `${{top}} <select class="ps1-xlink" style="padding:2px 6px;" onchange="if(this.value){{openPs1Example(this.value);this.value='';}}"><option value="">All ${{sorted.length}} kernels…</option>${{opts}}</select>`;
+}}
+function closePs1Example() {{ document.getElementById('ps1ExModal').classList.remove('open'); }}
+function openPs1Example(id) {{
+  const ex = PS1.cv_examples.find(e => e.example_id === id);
+  if (!ex) return;
+  const comb = PS1.combinators.find(c => c.combinator_id === ex.combinator_id) || {{}};
+  const kern = PS1.kernels.find(k => k.kernel_id === ex.kernel);
+  const mode = kern.modes.find(m => m.mode_id === ex.mode);
+  const form = mode.forms.find(f => f.form_id === ex.form_id);
+  const engCls = comb.engine === 'sympy' ? 'ps1-sympy-pill' : 'ps1-exact-pill';
+  const rm = Object.entries(ex.role_map).map(([s, t]) => `<li><span class="ps1-slot-key">${{ps1Esc(s)}}</span> ← <code>${{ps1Esc(Array.isArray(t) ? '[' + t.join(', ') + ']' : t)}}</code></li>`).join('');
+  const steps = ex.steps.map((st, i) => `<tr><td style="padding:5px 8px;color:#94a3b8;">${{i + 1}}</td><td style="padding:5px 8px;">${{ps1Esc(st.label)}}</td><td style="padding:5px 8px;"><code class="ps1-op-call">${{ps1Esc(st.shown)}}</code></td><td style="padding:5px 8px;"><strong>${{ps1Esc(st.result)}}</strong>${{st.check ? ' <span class="ps1-sympy-pill" title="' + ps1Esc(st.check.sympy) + ' → ' + ps1Esc(st.check.expected) + '">SymPy ✓</span>' : ''}}</td></tr>`).join('');
+  document.getElementById('ps1ExCtx').textContent = `Worked example · ${{ex.kernel}}.${{ex.mode}} · form ${{ex.form_id}}`;
+  document.getElementById('ps1ExTitle').innerHTML = `<span class="${{engCls}}">${{ps1Esc(comb.engine === 'sympy' ? 'SymPy' : 'Custom Exact')}}</span> <code>${{ps1Esc(ex.combinator_id)}}</code>`;
+  document.getElementById('ps1ExBody').innerHTML = `
+    <div class="std-box"><strong>Addresses LC</strong> <code>${{ps1Esc(ex.binding.slice(0, ex.binding.indexOf('::') + 10))}}</code>: ${{ps1Esc(ex.lc_description)}}${{ex.lc_medium_constraint ? ` <span class="sb-pill">medium: ${{ps1Esc(ex.lc_medium_constraint)}}</span>` : ''}}</div>
+    <div class="sub-note" style="margin:6px 0;"><strong>Kernel form:</strong> <code class="math-form">${{ps1Esc(form.expr)}}</code> (${{ps1Esc(form.form_kind)}})</div>
+    <div class="ps1-prompt-quote">${{ps1Esc(ex.headline)}}</div>
+    <div class="ps1-schema-lbl" style="margin-top:8px;">role_map (from the real LC binding)</div>
+    <ul class="ps1-slot-list">${{rm}}</ul>
+    <div class="ps1-schema-lbl" style="margin-top:8px;">Worked steps (illustrative givens, not DD bounds)</div>
+    <table class="vm-table" style="width:100%;border-collapse:collapse;font-size:12px;"><tbody>${{steps}}</tbody></table>
+    <div class="sub-note" style="margin-top:8px;"><strong>Output:</strong> ${{ps1Esc(ex.output)}} · <span class="feas-chip">${{ps1Esc(ex.answer_contract)}}</span> <span class="meta-chip">${{ps1Esc(ex.required_answer_form)}}</span></div>
+    <div class="sub-note" style="margin-top:4px;"><strong>Verification:</strong> ${{ps1Esc(ex.verification)}}</div>`;
+  document.getElementById('ps1ExModal').classList.add('open');
+}}
+
+function ps1Esc(s) {{
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}}
+function _savePs1Rev() {{ try {{ localStorage.setItem(PS1_REV_KEY, JSON.stringify(PS1_REV)); }} catch (e) {{}} }}
+function _savePs1Ok() {{ try {{ localStorage.setItem(PS1_OK_KEY, JSON.stringify(PS1_OK)); }} catch (e) {{}} }}
+function _getPs1ItemOk(key) {{ return (key in PS1_OK) ? !!PS1_OK[key] : true; }}
+function _getPs1ItemNote(key) {{ return PS1_NOTES.items[key] || ''; }}
+
+function updatePs1TopCounter() {{
+  const nApp = PS1.kernels.filter(k => k.approval_state === 'APPROVED').length;
+  const nStale = PS1.kernels.filter(k => k.approval_state === 'MODIFIED_SINCE_APPROVAL').length;
+  const el = document.getElementById('ps1TopReviewedCtr');
+  if (el) el.textContent = nStale
+    ? `Stage A Approved: ${{nApp}} / ${{PS1.kernels.length}} Kernels · ↻ ${{nStale}} Modified`
+    : `Stage A Approved: ${{nApp}} / ${{PS1.kernels.length}} Kernels`;
+  const paEl = document.getElementById('ps2TopPreAppPill');
+  if (paEl && PS1.pre_stage_3) {{
+    const p3 = PS1.pre_stage_3;
+    const t = p3.cell_indicator_tier_counts || {{}};
+    const nSol = t.solid_check || 0;
+    const nOut = t.outlined_check || 0;
+    paEl.textContent = `✓ Pre-Approved: ${{nSol + nOut}} cells (${{nSol}} Solid + ${{nOut}} Outlined) · ${{p3.feasibility_witnesses_verified}}/${{p3.total_cells}} DD witnesses`;
+    paEl.title = `Owner ruling 2026-12-27 applied: ${{p3.low_confidence_lcs_total}} low-confidence LCs kept NOT pre-approved (${{p3.cells_suppressed_by_lc_low_confidence_ruling}} sibling cells suppressed)`;
+  }}
+  const gEl = document.getElementById('ps3TopGoldPill');
+  if (gEl && PS1.pre_stage_3) {{
+    const p3 = PS1.pre_stage_3;
+    const nGold = p3.gold_highlighted_cells_inferred || 0;
+    const nGreen = p3.green_highlighted_cells_explicit || 0;
+    gEl.textContent = `★ Gold (Inferred DDs): ${{nGold}} cells · Green (Explicit DDs): ${{nGreen}} cells`;
+    gEl.title = 'Gold = inferred DDs (legacy inferred or KG-inferred). Green = explicit DDs from written standard/LC. Standard links are never colored by multi-kernel.';
+  }}
+}}
+
+function switchTopTab(tab) {{
+  PS1_TAB = tab;
+  const map = {{
+    ps1_kernels: 'tabBtnPs1Kernels',
+    ps1_combs: 'tabBtnPs1Combs',
+    ps1_multi: 'tabBtnPs1Multi',
+    legacy_dna: 'tabBtnLegacy',
+  }};
+  Object.entries(map).forEach(([k, id]) => {{
+    const btn = document.getElementById(id);
+    if (btn) btn.classList.toggle('active', k === tab);
+  }});
+  const isLegacy = tab === 'legacy_dna';
+  document.getElementById('ps1ViewWrap').classList.toggle('ps1-hidden', isLegacy);
+  document.getElementById('ps1Dock').classList.toggle('ps1-hidden', isLegacy);
+  const legacyWrap = document.getElementById('legacyWrap');
+  const legacyDock = document.getElementById('legacyDock');
+  if (legacyWrap) legacyWrap.classList.toggle('ps1-hidden', !isLegacy);
+  if (legacyDock) legacyDock.classList.toggle('ps1-hidden', !isLegacy);
+
+  if (!isLegacy) {{
+    document.getElementById('ps1KernelsPane').classList.toggle('ps1-hidden', tab !== 'ps1_kernels');
+    document.getElementById('ps1CombsPane').classList.toggle('ps1-hidden', tab !== 'ps1_combs');
+    document.getElementById('ps1MultiPane').classList.toggle('ps1-hidden', tab !== 'ps1_multi');
+    if (tab === 'ps1_kernels') renderPs1Kernel(PS1_CURRENT_KID);
+    if (tab === 'ps1_combs') renderPs1Combs();
+    if (tab === 'ps1_multi') renderPs1Multi();
+    const gKey = tab === 'ps1_kernels' ? 'k:' + PS1_CURRENT_KID : tab;
+    const gEl = document.getElementById('ps1GlobalNote');
+    if (gEl) gEl.value = PS1_NOTES.global[gKey] || '';
+    const dTitle = document.getElementById('ps1DockTitle');
+    if (dTitle) dTitle.textContent = tab === 'ps1_kernels' ? `Kernel: ${{PS1_CURRENT_KID}}` : (tab === 'ps1_combs' ? `Pure-Math CV Functions (${{PS1.combinators.length}})` : 'Multi-Kernel/Mode Cohort');
+  }}
+}}
+
+function savePs1GlobalNote(val) {{
+  const gKey = PS1_TAB === 'ps1_kernels' ? 'k:' + PS1_CURRENT_KID : PS1_TAB;
+  PS1_NOTES.global[gKey] = val;
+}}
+function savePs1ItemNote(key, val) {{
+  if (val) PS1_NOTES.items[key] = val;
+  else delete PS1_NOTES.items[key];
+}}
+function savePs1ItemOk(key, ok) {{
+  PS1_OK[key] = !!ok;
+  _savePs1Ok();
+}}
+function savePs1LcNote(key, val) {{
+  if (val.trim()) PS1_NOTES.lcNotes[key] = val;
+  else delete PS1_NOTES.lcNotes[key];
+}}
+function togglePs1KernelReviewed(kid, checked) {{
+  if (checked) PS1_REV['k:' + kid] = true;
+  else delete PS1_REV['k:' + kid];
+  _savePs1Rev();
+  updatePs1TopCounter();
+  renderPs1Kernel(kid);
+}}
+function ps1StdRevKey(kid, mid, cid, nid) {{
+  return `s:${{kid}}::${{mid || ''}}::${{cid || ''}}::${{nid}}`;
+}}
+function togglePs1StdReviewed(kid, mid, cid, nid, checked) {{
+  if (!kid || !nid) return;
+  const k = ps1StdRevKey(kid, mid, cid, nid);
+  if (checked) PS1_REV[k] = true;
+  else delete PS1_REV[k];
+  _savePs1Rev();
+  document.querySelectorAll(`.dd-chip-group[data-rev-key="${{CSS.escape(k)}}"]`).forEach(el => {{
+    el.classList.toggle('dd-reviewed', checked);
+    const inp = el.querySelector('input.dd-rev-chk');
+    if (inp) inp.checked = checked;
+  }});
+  if (PS1_MODAL_STATE.open && PS1_MODAL_STATE.kid === kid && PS1_MODAL_STATE.mid === (mid || '') && PS1_MODAL_STATE.cid === (cid || '') && PS1_MODAL_STATE.nid === nid) {{
+    const mChk = document.getElementById('ps1MRevChk');
+    const mLbl = document.getElementById('ps1MRevLbl');
+    if (mChk) mChk.checked = !!checked;
+    if (mLbl) mLbl.classList.toggle('is-checked', !!checked);
+  }}
+}}
+function setPs1DomFilter(dom) {{
+  PS1_DOM_FILTER = dom;
+  renderPs1Kernel(PS1_CURRENT_KID);
+}}
+function jumpToPs1Kernel(kid) {{
+  closePs1StdModal();
+  PS1_CURRENT_KID = kid;
+  switchTopTab('ps1_kernels');
+  window.scrollTo({{ top: 0, behavior: 'smooth' }});
+}}
+
+const PS1_APPROVAL_SYNC_MSG = {{}};
+
+async function loadPs1LiveApprovals() {{
+  if (location.protocol === 'file:') return;
+  try {{
+    const latest = {{}};
+    let cursor = null;
+    for (let page = 0; page < 20; page++) {{
+      const q = cursor ? `?limit=100&cursor=${{encodeURIComponent(cursor)}}` : '?limit=100';
+      const resp = await fetch(`./.herenow/data/{SITE_DATA_COLLECTION}${{q}}`);
+      if (!resp.ok) return;
+      const payload = await resp.json();
+      for (const rec of (payload.records || [])) {{
+        const d = rec.data || {{}};
+        if (d.root_name && !(d.root_name in latest)) latest[d.root_name] = d;
+      }}
+      if (!payload.nextCursor) break;
+      cursor = payload.nextCursor;
+    }}
+    const byId = Object.fromEntries(PS1.kernels.map(k => [k.kernel_id, k]));
+    let changed = false;
+    for (const [kid, rec] of Object.entries(latest)) {{
+      const k = byId[kid];
+      if (!k) continue;
+      if (rec.approved && k.approval_state === 'PENDING') {{
+        k.approval_state = 'APPROVED';
+        PS1_APPROVAL_SYNC_MSG[kid] = '✓ Synced (here.now)';
+        changed = true;
+      }} else if (!rec.approved && k.approval_state !== 'PENDING') {{
+        k.approval_state = 'PENDING';
+        PS1_APPROVAL_SYNC_MSG[kid] = '';
+        changed = true;
+      }}
+    }}
+    if (changed && PS1_TAB === 'ps1_kernels') renderPs1Kernel(PS1_CURRENT_KID);
+    else updatePs1TopCounter();
+  }} catch (_) {{}}
+}}
+
+async function togglePs1KernelApproval(kid, checked) {{
+  const k = PS1.kernels.find(x => x.kernel_id === kid);
+  if (!k) return;
+  if (location.protocol === 'file:') {{
+    const cmd = checked
+      ? `.venv/bin/python review/build_visualizer.py --approve ${{kid}}`
+      : `.venv/bin/python review/build_visualizer.py --set-pending ${{kid}}`;
+    PS1_APPROVAL_SYNC_MSG[kid] = `Local file mode — run: ${{cmd}}`;
+    renderPs1Kernel(kid);
+    return;
+  }}
+  const prevState = k.approval_state;
+  k.approval_state = checked ? 'APPROVED' : 'PENDING';
+  PS1_APPROVAL_SYNC_MSG[kid] = 'Saving to here.now...';
+  renderPs1Kernel(kid);
+  const gnote = (PS1_NOTES.global['k:' + kid] || '').trim().slice(0, 500);
+  const body = {{ root_name: kid, approved: !!checked, toggled_at: new Date().toISOString() }};
+  if (gnote) body.note = gnote;
+  try {{
+    const resp = await fetch(`./.herenow/data/{SITE_DATA_COLLECTION}`, {{
+      method: 'POST',
+      headers: {{
+        'Content-Type': 'application/json',
+        'Idempotency-Key': (crypto && crypto.randomUUID) ? crypto.randomUUID() : `${{kid}}-${{Date.now()}}`,
+      }},
+      body: JSON.stringify(body),
+    }});
+    if (!resp.ok) {{
+      k.approval_state = prevState;
+      PS1_APPROVAL_SYNC_MSG[kid] = `Save failed (${{resp.status}})`;
+      renderPs1Kernel(kid);
+      return;
+    }}
+    PS1_APPROVAL_SYNC_MSG[kid] = checked
+      ? '✓ Saved to here.now — run --sync-approvals locally to stamp review_ledger.json'
+      : 'Reset to PENDING on here.now — run --sync-approvals locally';
+    renderPs1Kernel(kid);
+  }} catch (err) {{
+    k.approval_state = prevState;
+    PS1_APPROVAL_SYNC_MSG[kid] = `Network error: ${{err.message || err}}`;
+    renderPs1Kernel(kid);
+  }}
+}}
+
+function renderPs1Kernel(kid) {{
+  const kern = PS1.kernels.find(x => x.kernel_id === kid) || PS1.kernels[0];
+  PS1_CURRENT_KID = kern.kernel_id;
+  try {{ localStorage.setItem(PS1_LAST_KID_KEY, kern.kernel_id); }} catch (e) {{}}
+  try {{
+    const wantHash = '#' + encodeURIComponent(kern.kernel_id);
+    if (location.hash !== wantHash) history.replaceState(null, '', wantHash);
+  }} catch (e) {{}}
+  updatePs1TopCounter();
+  const sm = PS1.summary_metrics;
+  const totalBindings = sm.total_lc_bindings;
+  const appState = kern.approval_state || 'PENDING';
+  const isApproved = appState === 'APPROVED';
+  const isStale = appState === 'MODIFIED_SINCE_APPROVAL';
+  const syncMsg = PS1_APPROVAL_SYNC_MSG[kern.kernel_id] || '';
+
+  const barHtml = PS1.kernels.map(k => {{
+    const isCur = k.kernel_id === kern.kernel_id;
+    const st = k.approval_state || 'PENDING';
+    const dimmed = PS1_DOM_FILTER !== 'all' && k.domain_group !== PS1_DOM_FILTER;
+    const cls = isCur ? 'seg seg-active' : (st === 'APPROVED' ? 'seg seg-approved' : (st === 'MODIFIED_SINCE_APPROVAL' ? 'seg seg-stale' : 'seg'));
+    const style = `width:${{(100 * k.binding_count / Math.max(1, totalBindings)).toFixed(4)}}%;${{dimmed ? 'opacity:0.28;' : ''}}`;
+    const tip = `#${{k.rank}} ${{k.kernel_id}} [${{st}}] — ${{k.binding_count}} / ${{totalBindings}} LC bindings (${{k.modes.length}} modes) [${{PS1_DOM_LABELS[k.domain_group]}}]`;
+    return `<button type="button" class="${{cls}}" style="${{style}}" title="${{ps1Esc(tip)}}" onclick="renderPs1Kernel('${{k.kernel_id}}')"></button>`;
+  }}).join('');
+
+  const filtered = PS1_DOM_FILTER === 'all' ? PS1.kernels : PS1.kernels.filter(k => k.domain_group === PS1_DOM_FILTER);
+  const idx = PS1.kernels.findIndex(k => k.kernel_id === kern.kernel_id);
+  const prevKid = PS1.kernels[Math.max(0, idx - 1)].kernel_id;
+  const nextKid = PS1.kernels[Math.min(PS1.kernels.length - 1, idx + 1)].kernel_id;
+  const optsHtml = filtered.map(k => {{
+    const badge = k.approval_state === 'APPROVED' ? '✓ ' : (k.approval_state === 'MODIFIED_SINCE_APPROVAL' ? '↻ ' : '');
+    return `<option value="${{k.kernel_id}}" ${{k.kernel_id === kern.kernel_id ? 'selected' : ''}}>${{badge}}#${{k.rank}} ${{k.kernel_id}} (${{k.binding_count}} bindings · ${{k.modes.length}}m · ${{PS1_DOM_LABELS[k.domain_group]}})</option>`;
+  }}).join('');
+  const domBtns = ['all', 'na', 'alg_func', 'geom', 'data_prob'].map(d =>
+    `<button type="button" class="ps1-dom-pill${{PS1_DOM_FILTER === d ? ' active' : ''}}" onclick="setPs1DomFilter('${{d}}')">${{d === 'all' ? 'All (45)' : PS1_DOM_LABELS[d]}}</button>`
+  ).join('');
+
+  const approveWrapCls = isApproved ? 'approve-box-wrap is-approved' : (isStale ? 'approve-box-wrap is-stale' : 'approve-box-wrap');
+  const approveLabelText = isApproved
+    ? `✓ Approved (Stage A${{kern.approved_commit ? ' · ' + kern.approved_commit : ''}})`
+    : (isStale
+      ? `↻ Modified since approval${{kern.approved_commit ? ' (' + kern.approved_commit + ')' : ''}} — check to re-approve`
+      : 'Approve Kernel (Stage A — saves to here.now Site Data)');
+
+  document.getElementById('ps1Hero').innerHTML = `
+    <div class="hero-head">
+      <div>
+        <div class="subtitle">STAGE A · STANDALONE us_specs_plan_v2 &nbsp;·&nbsp; <span class="detail-pill">${{ps1Esc(PS1_DOM_LABELS[kern.domain_group])}}</span> &nbsp;·&nbsp; <span class="ps3-gold-pill" style="margin-left:0;">★ Gold = Inferred DDs (KG)</span></div>
+        <h1>#${{kern.rank}}. <code>${{ps1Esc(kern.kernel_id)}}</code> — ${{ps1Esc(kern.title)}}</h1>
+        <div class="${{approveWrapCls}}">
+          <label class="approve-label">
+            <input type="checkbox" autocomplete="off" ${{isApproved ? 'checked' : ''}} onchange="togglePs1KernelApproval('${{kern.kernel_id}}', this.checked)">
+            ${{ps1Esc(approveLabelText)}}
+          </label>
+          ${{syncMsg ? `<span class="approve-sync-msg">${{ps1Esc(syncMsg)}}</span>` : ''}}
+        </div>
+      </div>
+      <div class="cov-inline"><span>${{kern.binding_count}} / ${{totalBindings}}</span> LC bindings &nbsp;·&nbsp; ${{kern.std_count}} stds &nbsp;·&nbsp; ${{kern.modes.length}} mode${{kern.modes.length === 1 ? '' : 's'}}</div>
+    </div>
+    <div class="dna-bar-wrap">
+      <div class="dna-bar-label">
+        <span>Click any segment across all 45 MathKernels (${{totalBindings}} total LC bindings = ${{sm.single_binding_lcs}} single + ${{sm.multi_binding_obligations}} from ${{sm.multi_binding_lcs}} multi-binding LCs · ${{sm.active_digital_lc_pairs}} active digital LC pairs · ${{sm.modes_count}} modes · ${{sm.combinators_count}} combinators)</span>
+        <span style="display:flex;gap:5px;flex-wrap:wrap;">${{domBtns}}</span>
+      </div>
+      <div class="dna-bar">${{barHtml}}</div>
+      <div class="nav-row">
+        <button type="button" class="nav-btn" onclick="renderPs1Kernel('${{prevKid}}')">◀ Prev</button>
+        <select class="dna-select" onchange="renderPs1Kernel(this.value)">${{optsHtml}}</select>
+        <button type="button" class="nav-btn" onclick="renderPs1Kernel('${{nextKid}}')">Next ▶</button>
+      </div>
+    </div>
+    <div class="dna-desc-card" style="margin:12px 0 0;background:#141e30;">
+      <p class="dna-scope-lead" style="font-size:14px;">${{ps1Esc(kern.solver_summary)}}</p>
+      <p class="dna-model-text" style="margin-bottom:8px;"><strong>Phase 2–3 Rationale:</strong> ${{ps1Esc(kern.learning_and_testability_rationale)}}</p>
+      <div class="dna-meta-bar">
+        <span class="meta-chip">grades: <strong>${{ps1Esc(kern.grades.join(' · '))}}</strong></span>
+        ${{kern.pre_approved_count ? `<span class="pa-outlined" style="font-size:11px;padding:2px 8px;margin-left:0;">✓ Pre-approved: ${{kern.pre_approved_count}} / ${{kern.mode_cell_count}} mode cells</span>` : ''}}
+        ${{kern.multi_count ? `<span class="ps1-multi-pill">${{kern.multi_count}} multi-kernel/mode LC${{kern.multi_count === 1 ? '' : 's'}}</span>` : ''}}
+        ${{kern.proof_count ? `<span class="sb-pill">US-OD-06 proof: ${{kern.proof_count}}</span>` : ''}}
+        ${{kern.tech_count ? `<span class="feas-chip">US-OD-05 tech widget: ${{kern.tech_count}}</span>` : ''}}
+        ${{kern.fluency_count ? `<span class="cov-pill-ok" style="padding:1px 7px;font-size:11px;">US-OD-12 fluency: ${{kern.fluency_count}}</span>` : ''}}
+      </div>
+    </div>
+  `;
+
+  const modeRows = kern.modes.map(m => {{
+    const fpHtml = m.symbols.free_params.map(s =>
+      `<li><code>${{ps1Esc(s.name)}}</code><span class="ps1-type-tag">${{ps1Esc(s.math_type)}}</span> — ${{ps1Esc(s.description)}}</li>`
+    ).join('');
+    const dsHtml = m.symbols.derived_symbols.map(s =>
+      `<li><code>${{ps1Esc(s.name)}}</code><span class="ps1-type-tag">${{ps1Esc(s.math_type)}}</span> = <code>${{ps1Esc(s.formula_or_rule)}}</code></li>`
+    ).join('');
+    const fmHtml = m.forms.map(f => {{
+      const isSympy = f.form_kind === 'sympy_expr';
+      const fBadge = isSympy
+        ? `<span class="ps1-sympy-pill" style="margin-right:5px;">SymPy</span>`
+        : `<span class="ps1-exact-pill" style="margin-right:5px;" title="object_type: ${{ps1Esc(f.object_type || '')}}">Typed Obj</span>`;
+      return `<div style="margin:3px 0;">${{fBadge}}<code class="math-form" style="font-size:12px;margin:2px 0;">${{ps1Esc(f.expr)}}</code> <span class="sub-note">${{ps1Esc(f.description)}}</span></div>`;
+    }}).join('');
+    const prHtml = m.properties.map(p => `<span class="meta-chip" title="${{ps1Esc(p.description)}}"><strong>${{ps1Esc(p.name)}}</strong>: ${{ps1Esc(p.domain_values.join('|'))}}</span>`).join(' ');
+    const stHtml = m.step_trace.map(st =>
+      `<li><span class="${{st.role === 'proof_or_derivation_step' ? 'ps1-proof-tag' : 'ps1-guard-tag'}}">${{ps1Esc(st.role === 'proof_or_derivation_step' ? 'PROOF STEP' : 'PASS A GUARD')}}</span> <code>${{ps1Esc(st.step_id)}}</code>: ${{ps1Esc(st.expr_or_invariant)}}</li>`
+    ).join('');
+    const mcHtml = m.misconceptions_contract.map(mc => `<li><code>${{ps1Esc(mc.id)}}</code>: ${{ps1Esc(mc.erroneous_expr_or_rule)}} — ${{ps1Esc(mc.description)}}</li>`).join('');
+    const legRefsHtml = (m.legacy_refs && m.legacy_refs.length)
+      ? `<div class="ps1-schema-sec"><div class="ps1-schema-lbl">Legacy Pre-Approved Mapping (${{m.pre_approved_count}} / ${{m.lc_count}} LCs)</div><ul class="pa-ref-list">`
+        + m.legacy_refs.map(lr => {{
+          const smapStr = Object.entries(lr.symbol_map || {{}}).map(([s, d]) => `${{s}}→${{d}}`).join(', ');
+          const tCls = lr.tier === 'solid' ? 'pa-solid' : 'pa-outlined';
+          const tLbl = lr.tier === 'solid' ? '✓ Solid' : '✓ Outlined';
+          return `<li><span class="${{tCls}}" style="margin-left:0;margin-right:5px;">${{tLbl}} · ${{lr.confidence_pct}}%</span><code>${{ps1Esc(lr.root)}}.${{ps1Esc(lr.symbolic_form)}}</code> (${{lr.covered_cell_count}} LC${{lr.covered_cell_count === 1 ? '' : 's'}})<br><span class="sub-note">symbol_map: <code>${{ps1Esc(smapStr)}}</code></span></li>`;
+        }}).join('')
+        + `</ul></div>`
+      : '';
+
+    return `<tr>
+      <td class="col-form" style="width:100%;border-right:none;">
+        <div class="stack-head">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <code class="bound-code" style="color:#7dd3fc;">${{ps1Esc(m.mode_id)}}</code>
+            <span class="meta-chip" style="margin-top:0;">${{m.std_chips.length}} stds · ${{m.binding_count}} LC bindings</span>
+            ${{m.pre_approved_count ? `<span class="pa-outlined" style="margin-left:0;">✓ ${{m.pre_approved_count}}/${{m.lc_count}} pre-approved</span>` : ''}}
+            <span class="ps3-leg-pill" style="margin-left:0;">Typed DDs + Witnesses</span>
+          </div>
+        </div>
+        <div style="font-weight:700;color:#f8fafc;margin-top:4px;">${{ps1Esc(m.label)}}</div>
+        <div class="sub-note" style="margin-bottom:6px;">${{ps1Esc(m.pedagogical_focus)}}</div>
+        ${{legRefsHtml}}
+        <div class="ps1-schema-sec"><div class="ps1-schema-lbl">Canonical Forms</div>${{fmHtml}}</div>
+        <div class="ps1-schema-sec"><div class="ps1-schema-lbl">Free Params (${{m.symbols.free_params.length}}) &amp; Derived Symbols (${{m.symbols.derived_symbols.length}})</div>
+          <ul class="ps1-sym-list">${{fpHtml}}${{dsHtml}}</ul>
+        </div>
+        <div class="ps1-schema-sec"><div class="ps1-schema-lbl">Properties (Finite Predicate AST)</div><div>${{prHtml}}</div></div>
+        <div class="ps1-schema-sec"><div class="ps1-schema-lbl">Step Trace &amp; Misconception Hooks</div>
+          <ul class="ps1-sym-list">${{stHtml}}${{mcHtml}}</ul>
+        </div>
+      </td>
+    </tr>`;
+  }}).join('');
+
+  // Deduplicate CV categories across the kernel so each combinator appears ONCE, organized by kernel mode
+  const cvGroupMap = new Map();
+  kern.modes.forEach(m => {{
+    (m.bound_combinators || []).forEach(bc => {{
+      if (!cvGroupMap.has(bc.combinator_id)) {{
+        cvGroupMap.set(bc.combinator_id, {{
+          combinator_id: bc.combinator_id,
+          engine: bc.engine,
+          category: bc.category,
+          arity: bc.arity,
+          projection_output: bc.projection_output,
+          total_lc_count: 0,
+          contracts: new Set(),
+          forms: new Set(),
+          by_mode: [],
+        }});
+      }}
+      const grp = cvGroupMap.get(bc.combinator_id);
+      grp.total_lc_count += bc.lc_count || 0;
+      (bc.contracts || []).forEach(a => grp.contracts.add(a));
+      (bc.forms || []).forEach(a => grp.forms.add(a));
+      grp.by_mode.push({{ mode: m, bc }});
+    }});
+  }});
+  const cvGroups = Array.from(cvGroupMap.values()).sort((a, b) => a.combinator_id.localeCompare(b.combinator_id));
+
+  const cvRows = cvGroups.map(grp => {{
+    const cvKey = `kc:${{kern.kernel_id}}.${{grp.combinator_id}}`;
+    const cvNote = _getPs1ItemNote(cvKey);
+    const engCls = grp.engine === 'sympy' ? 'ps1-sympy-pill' : 'ps1-exact-pill';
+    const engTxt = grp.engine === 'sympy' ? 'SymPy' : 'Custom Exact';
+    const acPills = Array.from(grp.contracts).sort().map(a => `<span class="feas-chip" style="margin:2px 3px 0 0;">${{ps1Esc(a)}}</span>`).join('');
+    const afPills = Array.from(grp.forms).sort().map(a => `<span class="meta-chip" style="margin:2px 3px 0 0;">${{ps1Esc(a)}}</span>`).join('');
+
+    const modeBlocksHtml = grp.by_mode.map(({{ mode: m, bc }}) => {{
+      const cChips = (bc.std_chips || []).map(c => {{
+        const revKey = ps1StdRevKey(kern.kernel_id, m.mode_id, bc.combinator_id, c.nid);
+        const sRev = !!PS1_REV[revKey];
+        const cls = c.has_inferred_dd ? 'chip-gold' : 'chip-exp';
+        const ddTip = c.has_inferred_dd
+          ? ' · ★ Gold: ≥1 relevant LC has inferred DD bounds/slices'
+          : ' · ✓ Green: all relevant LCs have explicit DD bounds/slices';
+        const uCnt = c.uniq_lc_count || c.lc_count;
+        let paBadge = '';
+        if (c.pa_status === 'solid') {{
+          paBadge = `<span class="pa-solid" title="All ${{uCnt}} LC(s) of ${{ps1Esc(c.nid)}} in this mode/CV are pre-approved (Solid ✓)">✓</span>`;
+        }} else if (c.pa_status === 'outlined') {{
+          paBadge = `<span class="pa-outlined" title="All ${{uCnt}} LC(s) of ${{ps1Esc(c.nid)}} in this mode/CV are pre-approved (Outlined ✓)">✓</span>`;
+        }} else if (c.pa_status === 'partial') {{
+          paBadge = `<span class="pa-partial" title="${{c.pa_count}} of ${{uCnt}} LC(s) of ${{ps1Esc(c.nid)}} in this mode/CV are pre-approved">${{c.pa_count}}/${{uCnt}} ✓</span>`;
+        }}
+        const cntTip = uCnt === c.lc_count
+          ? `${{uCnt}} LC binding${{uCnt === 1 ? '' : 's'}}`
+          : `${{uCnt}} LC${{uCnt === 1 ? '' : 's'}} (${{c.lc_count}} task shapes)`;
+        return `<span class="dd-chip-group ${{cls}}${{sRev ? ' dd-reviewed' : ''}}" data-rev-key="${{ps1Esc(revKey)}}">`
+          + `<label class="dd-rev-wrap" title="Mark ${{ps1Esc(c.nid)}} reviewed"><input type="checkbox" autocomplete="off" class="dd-rev-chk" ${{sRev ? 'checked' : ''}} onchange="togglePs1StdReviewed('${{kern.kernel_id}}','${{m.mode_id}}','${{bc.combinator_id}}','${{c.nid}}',this.checked)"></label>`
+          + `<button type="button" class="std-chip ${{cls}}" title="${{ps1Esc(c.nid)}} (${{cntTip}}${{ddTip}})" data-nid="${{ps1Esc(c.nid)}}" data-kid="${{ps1Esc(kern.kernel_id)}}" data-mid="${{ps1Esc(m.mode_id)}}" data-cid="${{ps1Esc(bc.combinator_id)}}" onclick="openPs1StdModal(this)">${{ps1Esc(c.nid)}} <span class="chip-cnt">(${{uCnt}})</span>${{paBadge}}${{c.has_multi ? '<span class="ps1-multi-pill">multi</span>' : ''}}</button>`
+          + `</span>`;
+      }}).join(' ');
+      const fgHtml = `<div class="chip-wrap" style="margin-top:6px;">${{cChips}}</div>`;
+      const wirings = bc.wirings || [];
+      const targetList = [];
+      const dagModes = [];
+      const partnerMap = new Map();
+      wirings.forEach(w => {{
+        (w.slots || []).forEach(sl => {{
+          if ((sl.slot === 'target' || sl.slot === 'predicate_target' || sl.slot === 'sequence_target' || sl.slot === 'feature_target' || sl.slot === 'solution_space' || sl.slot === 'estimate_target') && sl.name && !targetList.includes(sl.name)) {{
+            targetList.push(sl.name);
+          }}
+        }});
+        if (w.dag_mode && !dagModes.includes(w.dag_mode)) dagModes.push(w.dag_mode);
+        (w.partners || []).forEach(pt => {{
+          const pk = `${{pt.kernel}}::${{pt.mode}}`;
+          if (!partnerMap.has(pk)) partnerMap.set(pk, {{ ...pt, comp: w.composition }});
+        }});
+      }});
+      const targetsHtml = targetList.length
+        ? `<div class="sub-note" style="margin-top:4px;"><strong>Targets:</strong> ${{targetList.map(t => `<code>${{ps1Esc(t)}}</code>`).join(' · ')}}</div>`
+        : '';
+      const dagHtml = dagModes.length
+        ? `<div class="sub-note" style="margin-top:4px;"><strong>DAG modes:</strong> ${{dagModes.map(d => `<span class="meta-chip" style="margin-top:0;">${{ps1Esc(d)}}</span>`).join(' ')}}</div>`
+        : '';
+      const partnersHtml = partnerMap.size
+        ? `<div style="margin-top:5px;"><span class="sub-note"><strong>Composes / pairs with:</strong></span> ${{Array.from(partnerMap.values()).map(pt => `<button type="button" class="ps1-xlink" onclick="jumpToPs1Kernel('${{pt.kernel}}')">${{ps1Esc(pt.kernel)}}[${{ps1Esc(pt.mode)}}]</button>`).join(' ')}}</div>`
+        : '';
+      return `<div class="ps1-mode-subbox">
+        <div class="ps1-mode-subhead">
+          <code class="bound-code" style="color:#7dd3fc;">${{ps1Esc(m.mode_id)}}</code>
+          <span class="sub-note" style="color:#e2e8f0;font-weight:600;">${{ps1Esc(m.label)}}</span>
+          <span class="meta-chip" style="margin-top:0;">${{bc.lc_count}} LC binding${{bc.lc_count === 1 ? '' : 's'}}</span>
+        </div>
+        ${{targetsHtml}}${{dagHtml}}${{partnersHtml}}
+        ${{fgHtml}}
+      </div>`;
+    }}).join('');
+
+    return `<tr>
+      <td class="col-bounds" style="width:78%;">
+        <div class="stack-head">
+          <span class="${{engCls}}">${{engTxt}}</span>
+          <code class="var-code">${{ps1Esc(grp.combinator_id)}}</code>
+          <span class="detail-pill" style="margin:0;">${{ps1Esc(grp.category)}}</span>
+          <span class="meta-chip" style="margin-top:0;">${{grp.total_lc_count}} LC binding${{grp.total_lc_count === 1 ? '' : 's'}} · ${{grp.by_mode.length}} mode${{grp.by_mode.length === 1 ? '' : 's'}} · ${{ps1Esc(grp.arity)}}</span>
+          ${{ps1ExBtnForCvSection(kern.kernel_id, grp.combinator_id)}}
+        </div>
+        <div class="ps1-out-line"><strong>Produces:</strong> ${{ps1Esc(grp.projection_output)}}</div>
+        <div style="margin-top:4px;">${{acPills}} ${{afPills}}</div>
+        ${{modeBlocksHtml}}
+      </td>
+      <td class="col-act" style="width:22%;"><div class="act-cell-fill">
+        <textarea class="note-area" autocomplete="off" placeholder="Notes on ${{ps1Esc(grp.combinator_id)}}..." oninput="savePs1ItemNote('${{cvKey}}', this.value)">${{ps1Esc(cvNote)}}</textarea>
+      </div></td>
+    </tr>`;
+  }}).join('');
+
+  document.getElementById('ps1Content').innerHTML = `
+    <div class="ps1-split-grid">
+      <div class="ps1-split-col">
+        <h2>Kernel Modes · Solver Schemas (${{kern.modes.length}} mode${{kern.modes.length === 1 ? '' : 's'}})</h2>
+        <div class="card-table-wrap">
+          <table class="data-table">
+            <thead><tr><th style="width:100%;">Kernel Mode · Solver Schema (Typed DDs)</th></tr></thead>
+            <tbody>${{modeRows}}</tbody>
+          </table>
+        </div>
+      </div>
+      <div class="ps1-split-col">
+        <h2>Bound CV Categories (${{cvGroups.length}} unique CV${{cvGroups.length === 1 ? '' : 's'}}, organized by Kernel Mode)</h2>
+        <div class="card-table-wrap">
+          <table class="data-table">
+            <thead><tr><th style="width:78%;">CV Category · Organized by Kernel Mode &amp; Standards (Gold = KG-Inferred DD)</th><th style="width:22%;">Notes</th></tr></thead>
+            <tbody>${{cvRows || '<tr><td colspan="2" class="muted-tag" style="padding:14px;">No combinators bound</td></tr>'}}</tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+  const gEl = document.getElementById('ps1GlobalNote');
+  if (gEl) gEl.value = PS1_NOTES.global['k:' + kern.kernel_id] || '';
+  const dTitle = document.getElementById('ps1DockTitle');
+  if (dTitle) dTitle.textContent = `Kernel: ${{kern.kernel_id}}`;
+}}
+
+function renderPs1Combs() {{
+  const rows = PS1.combinators.map(c => {{
+    const key = `comb:${{c.combinator_id}}`;
+    const note = _getPs1ItemNote(key);
+    const stdChips = c.std_chips.map(sc =>
+      `<button type="button" class="std-chip chip-exp" data-nid="${{ps1Esc(sc.nid)}}" data-kid="" data-mid="" data-cid="${{ps1Esc(c.combinator_id)}}" onclick="openPs1StdModal(this)">${{ps1Esc(sc.nid)}} <span class="chip-cnt">(${{sc.lc_count}})</span></button>`
+    ).join(' ');
+    const engCls = c.engine === 'sympy' ? 'ps1-sympy-pill' : 'ps1-exact-pill';
+    const engTxt = c.engine === 'sympy' ? 'SymPy' : 'Custom Exact';
+    const optHtml = (c.optional_slots && c.optional_slots.length)
+      ? ` &nbsp;·&nbsp; <strong>Optional:</strong> <code>${{ps1Esc(c.optional_slots.join(', '))}}</code>`
+      : '';
+    return `<tr>
+      <td class="col-vars" style="width:28%;">
+        <div style="margin-bottom:4px;"><span class="${{engCls}}">${{engTxt}}</span></div>
+        <code class="var-code">${{ps1Esc(c.combinator_id)}}</code>
+        <div style="margin-top:5px;"><span class="detail-pill">${{ps1Esc(c.category)}}</span> <span class="meta-chip" style="margin-top:0;">${{ps1Esc(c.arity)}}</span></div>
+        <div class="sub-note" style="margin-top:6px;">Used in <strong>${{c.kernel_count}}</strong> kernels · <strong>${{c.std_count}}</strong> stds · <strong>${{c.binding_count}}</strong> LC bindings (${{c.lc_count}} unique LCs)</div>
+        <div style="margin-top:6px;">${{ps1ExBtnsForCv(c.combinator_id)}}</div>
+      </td>
+      <td class="col-cv-body" style="width:54%;">
+        <div class="ps1-op-row"><code class="ps1-op-call">${{ps1Esc(c.signature || '')}}</code></div>
+        <div class="ps1-prompt-quote">“${{ps1Esc(c.sample_prompt_shape)}}”</div>
+        <div class="sub-note"><strong>Required Slots:</strong> <code>${{ps1Esc(c.input_interface.join(', '))}}</code>${{optHtml}} → ${{ps1Esc(c.projection_output)}}</div>
+        <div class="sub-note" style="margin-top:4px;"><strong>Rationale:</strong> ${{ps1Esc(c.learning_and_testability_rationale)}}</div>
+        <div style="margin-top:6px;">${{c.compatible_answer_contracts.map(a => `<span class="feas-chip" style="margin:2px 3px 0 0;">${{ps1Esc(a)}}</span>`).join('')}}</div>
+        <div class="chip-wrap" style="margin-top:8px;">${{stdChips}}</div>
+      </td>
+      <td class="col-act" style="width:18%;"><div class="act-cell-fill">
+        <textarea class="note-area" autocomplete="off" placeholder="Notes on ${{ps1Esc(c.combinator_id)}}..." oninput="savePs1ItemNote('${{key}}', this.value)">${{ps1Esc(note)}}</textarea>
+      </div></td>
+    </tr>`;
+  }}).join('');
+  const sm = PS1.summary_metrics;
+  document.getElementById('ps1CombsPane').innerHTML = `
+    <div class="hero">
+      <h1>Pure-Math CV Functions Catalog (${{PS1.combinators.length}} functions: ${{sm.sympy_combinators_count}} SymPy · ${{sm.custom_combinators_count}} Custom Exact)</h1>
+      <div class="subtitle">Ruling R-H (§1.1): Zero Stage B visual/interactive CVs in Stage A (preserved via lc_medium_constraint). Zero kernel_id or lc_uuid branches (verified by check_3_combinators_schema).</div>
+    </div>
+    <div class="card-table-wrap"><table class="data-table">
+      <thead><tr><th style="width:28%;">Combinator &amp; Usage</th><th style="width:54%;">1-Line Prompt Shape · Interface · Contracts</th><th style="width:18%;">Notes</th></tr></thead>
+      <tbody>${{rows}}</tbody>
+    </table></div>
+  `;
+}}
+
+function setPs1MultiFilter(f) {{
+  PS1_MULTI_FILTER = f;
+  renderPs1Multi();
+}}
+
+function renderPs1Multi() {{
+  const all = PS1.multi_edges;
+  const filtered = PS1_MULTI_FILTER === 'all' ? all : all.filter(e =>
+    e.multi_kind === PS1_MULTI_FILTER || (e.composition_kinds || []).includes(PS1_MULTI_FILTER)
+  );
+  const fBtns = ['all', 'multi-kernel', 'multi-mode', 'compose', 'alternatives'].map(f =>
+    `<button type="button" class="ps1-dom-pill${{PS1_MULTI_FILTER === f ? ' active' : ''}}" onclick="setPs1MultiFilter('${{f}}')">${{f}}</button>`
+  ).join(' ');
+  const rows = filtered.map(e => {{
+    const key = `multi:${{e.binding}}`;
+    const note = _getPs1ItemNote(key);
+    const kChips = e.kernel_modes.map(km =>
+      `<button type="button" class="ps1-xlink" onclick="jumpToPs1Kernel('${{km.kernel}}')">${{ps1Esc(km.kernel)}}[${{ps1Esc(km.mode)}}]</button>`
+    ).join(' ');
+    return `<tr>
+      <td class="col-vars" style="width:24%;">
+        <button type="button" class="std-chip chip-inf" data-nid="${{ps1Esc(e.standard)}}" data-kid="" data-mid="" data-cid="" onclick="openPs1StdModal(this)">${{ps1Esc(e.standard)}} :: ${{ps1Esc(e.lc_uuid.slice(0, 8))}}</button>
+        <div style="margin-top:5px;"><span class="ps1-multi-pill" style="margin-left:0;">${{e.binding_count}} LC bindings</span> <span class="ps1-multi-pill" style="margin-left:0;">${{ps1Esc(e.multi_kind)}}</span> <span class="meta-chip">${{ps1Esc(e.composition_kinds.join(', '))}}</span></div>
+      </td>
+      <td class="col-cv-body" style="width:58%;">
+        <div style="color:#f8fafc;font-size:13px;margin-bottom:5px;">${{ps1Esc(e.lc_description)}}</div>
+        <div style="margin-bottom:5px;">${{kChips}}</div>
+        <div class="sub-note"><strong>Combinators:</strong> <code>${{ps1Esc(e.combinator_ids.join(', '))}}</code></div>
+        <div class="sub-note"><strong>Rationale:</strong> ${{ps1Esc(e.rationale)}}</div>
+      </td>
+      <td class="col-act" style="width:18%;"><div class="act-cell-fill">
+        <textarea class="note-area" autocomplete="off" placeholder="Notes on edge case..." oninput="savePs1ItemNote('${{key}}', this.value)">${{ps1Esc(note)}}</textarea>
+      </div></td>
+    </tr>`;
+  }}).join('');
+  document.getElementById('ps1MultiPane').innerHTML = `
+    <div class="hero">
+      <div class="hero-head">
+        <div>
+          <h1>Multi-Kernel / Multi-Mode LC Edge Cases (R-D Cohort)</h1>
+          <div class="subtitle">${{all.length}} LCs bind to &gt;1 distinct (kernel, mode) pair. Click any kernel[mode] chip to cross-link directly to that kernel.</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">${{fBtns}}</div>
+      </div>
+    </div>
+    <div class="card-table-wrap"><table class="data-table">
+      <thead><tr><th style="width:24%;">Standard :: LC</th><th style="width:58%;">LC Wording · Cross-Linked Kernels/Modes · Rationale</th><th style="width:18%;">Notes</th></tr></thead>
+      <tbody>${{rows || '<tr><td colspan="3" class="muted-tag" style="padding:14px;">No edge cases match this filter.</td></tr>'}}</tbody>
+    </table></div>
+  `;
+}}
+
+const PS1_MODAL_STATE = {{ open: false, list: [], idx: -1, kid: '', mid: '', cid: '', nid: '' }};
+function openPs1StdModal(btn) {{
+  const scope = btn.closest('.card-table-wrap') || document;
+  const list = Array.from(scope.querySelectorAll('button.std-chip[data-nid]'));
+  const idx = Math.max(0, list.indexOf(btn));
+  PS1_MODAL_STATE.list = list;
+  PS1_MODAL_STATE.idx = idx;
+  renderPs1StdModalAt(idx);
+}}
+function stepPs1StdModal(delta) {{
+  if (!PS1_MODAL_STATE.open) return;
+  const next = PS1_MODAL_STATE.idx + delta;
+  if (next < 0 || next >= PS1_MODAL_STATE.list.length) return;
+  PS1_MODAL_STATE.idx = next;
+  renderPs1StdModalAt(next);
+}}
+function closePs1StdModal() {{
+  PS1_MODAL_STATE.open = false;
+  document.getElementById('ps1StdModal').classList.remove('open');
+}}
+const PS1_DD_REGEX = /(?:\\bwithin\\s+[0-9,]+(?:\\s+and\\s+[0-9,]+)?\\b|\\bup\\s+to\\s+(?:three|four|five|3|4|5)\\s+categories\\b|\\bup\\s+to\\s+(?:[0-9,]+|three|four|five|ten|twenty|hundred)\\b|\\bfrom\\s+[0-9,]+\\s+to\\s+[0-9,]+\\b|\\bbetween\\s+[0-9,]+\\s+and\\s+[0-9,]+\\b|\\b(?:at\\s+least|at\\s+most|less\\s+than|greater\\s+than|equal\\s+to)\\s+[0-9,/]+\\b|\\bdenominators?\\s+(?:(?:of|to)\\s+)?(?:[0-9]+(?:\\s*,\\s*[0-9]+)*(?:\\s*,?\\s*and\\s+[0-9]+)?|10\\s+and\\s+100)\\b|\\b(?:one|two|three|four|five|multi|1|2|3|4)-?digit\\b|\\b(?:one|two|multi)-?step\\b|\\bmultiples?\\s+of\\s+(?:10|100|1,?000|[0-9]+)\\b|\\b(?:nearest\\s+(?:10\\s+or\\s+100|10|100|whole\\s+unit|half|fourth|quarter|eighth|tenth|hundredth|five\\s+minutes|minute|hour)(?:\\s+of\\s+an?\\s+\\w+)?)\\b|\\b(?:hours?\\s+and\\s+half-hours?|whole-number\\s+degrees|360\\s+degrees|180\\s+degrees|90\\s+degrees)\\b|\\b(?:halves|thirds|fourths|quarters|sixths|eighths|tenths|hundredths|thousandths)\\b|\\b(?:1\\/2|1\\/3|1\\/4|1\\/8|1\\/10|1\\/100|a\\/b|p\\/q|a\\s*<\\s*b|a\\s*>\\s*b)\\b|\\b(?:whole\\s+numbers?|natural\\s+numbers?|integers?|rational\\s+numbers?|irrational\\s+numbers?|real\\s+numbers?|complex\\s+numbers?|unit\\s+fractions?|mixed\\s+numbers?|improper\\s+fractions?|proper\\s+fractions?|positive\\s+and\\s+negative|negative\\s+numbers?|non-?negative|decimals?|fractions?\\s+with\\s+(?:like|unlike|the\\s+same)\\s+denominators?|same\\s+denominators?|unlike\\s+denominators?|same\\s+units?|different\\s+units?|fractional\\s+(?:side\\s+lengths?|edge\\s+lengths?)|whole-?number\\s+(?:exponents?|quotients?|side\\s+lengths?)|leading\\s+coefficient\\s+(?:of\\s+1|other\\s+than\\s+1)|non-?overlapping|first\\s+quadrant|all\\s+four\\s+quadrants|two\\s+variables?|one\\s+variable|three\\s+whole\\s+numbers|four\\s+two-digit\\s+numbers|by\\s+2s|by\\s+5s|by\\s+10s|by\\s+100s|specified\\s+interval|in\\s+all\\s+positions)\\b)/gi;
+
+const PS1_CV_TERMS = {{
+  'sympy.solve_for': ['solve', 'find', 'compute', 'evaluate', 'calculate', 'determine', 'unknown', 'missing', 'add', 'addition', 'subtract', 'subtraction', 'multiply', 'multiplication', 'divide', 'division', 'sum', 'difference', 'product', 'quotient', 'remainder', 'area', 'perimeter', 'volume', 'surface area', 'unit rate', 'average rate of change', 'slope', 'intercept', 'probability', 'mean', 'median', 'interquartile range', 'mean absolute deviation', 'distance', 'length', 'measure', 'total'],
+  'sympy.solveset_domain': ['solve', 'solution', 'solutions', 'inequality', 'inequalities', 'system', 'systems', 'zeros', 'roots', 'extraneous', 'no solution', 'infinitely many', 'one solution', 'interval', 'domain', 'range', 'quadratic formula', 'completing the square'],
+  'sympy.factor': ['factor', 'factored form', 'factoring', 'difference of squares', 'trinomial', 'completing the square', 'vertex form', 'distributive property', 'greatest common factor'],
+  'sympy.simplify_or_convert': ['equivalent', 'convert', 'conversion', 'conversions', 'rewrite', 'simplify', 'expand', 'distributive property', 'binomial theorem', 'express', 'scientific notation', 'rational exponents', 'radicals', 'expanded form', 'standard form', 'word form', 'unit', 'units'],
+  'sympy.equiv_model': ['write an equation', 'write an expression', 'write', 'create', 'represent', 'model', 'equation', 'equations', 'expression', 'expressions', 'inequality', 'inequalities', 'formula', 'function', 'graph'],
+  'sympy.compose_eval': ['multi-step', 'two-step', 'decompose', 'decomposing', 'composed of', 'combined', 'total', 'using information presented'],
+  'custom.order_or_generate_sequence': ['count', 'skip-count', 'order', 'ordering', 'sequence', 'sequences', 'pattern', 'patterns', 'recursive', 'explicit', 'arithmetic', 'geometric', 'factor pairs', 'multiples', 'read', 'write numerals'],
+  'sympy.compare_relation': ['compare', 'comparison', 'greater', 'less', 'equal', 'true or false', 'inequality', 'symbols', 'order', 'same value', 'even', 'odd', 'prime', 'composite', 'rational', 'irrational', 'function', 'congruent', 'similar', 'independent', 'growth', 'decay'],
+  'custom.proof_or_construction_dag': ['prove', 'proof', 'verify', 'construct', 'construction', 'justify', 'explain why', 'show that', 'theorem', 'derive', 'deduce'],
+}};
+
+const PS1_STOP = new Set([
+  'the','and','for','with','from','that','this','into','over','under','using','used','use','uses',
+  'between','within','without','their','through','about','where','when','which','given','such','each',
+  'other','both','only','more','less','than','same','also','form','forms','mode','modes','math','pure',
+  'values','value','number','numbers','problem','problems','real','world','student','students','state',
+  'states','exact','general','canonical','basic','simple','single','multi','based','rule','rules','like'
+]);
+
+function _buildModeMathTerms(kid, mid, cid) {{
+  const terms = new Set();
+  if (cid && PS1_CV_TERMS[cid]) PS1_CV_TERMS[cid].forEach(t => terms.add(t));
+  if (kid) {{
+    const k = PS1.kernels.find(x => x.kernel_id === kid);
+    if (k) {{
+      const m = mid ? k.modes.find(x => x.mode_id === mid) : null;
+      const src = [k.title || '', m ? (m.label || '') : '', m ? (m.pedagogical_focus || '') : ''].join(' ');
+      // Keep meaningful multi-word math phrases & domain nouns
+      const knownPhrases = [
+        'place value','expanded form','number line','coordinate plane','coordinate grid','ordered pair','ordered pairs',
+        'absolute value','opposite','opposites','unit fraction','unit fractions','equivalent fractions','common denominator',
+        'fraction','fractions','decimal','decimals','percent','percents','ratio','ratios','unit rate','proportional',
+        'inverse variation','linear','quadratic','exponential','logarithm','logarithmic','polynomial','polynomials',
+        'rational','radical','radicals','square root','cube root','exponent','exponents','scientific notation',
+        'equation','equations','inequality','inequalities','expression','expressions','function','functions',
+        'slope','y-intercept','x-intercept','rate of change','average rate of change','piecewise','vertex','parabola',
+        'system of equations','matrix','matrices','vector','vectors','complex','trigonometric','sine','cosine','tangent',
+        'pythagorean','right triangle','triangle','triangles','rectangle','rectangles','rectilinear','polygon','polygons',
+        'quadrilateral','circle','circles','prism','prisms','cylinder','cylinders','cone','cones','pyramid','pyramids','sphere','spheres',
+        'area','perimeter','volume','surface area','density','cross section','net','nets','angle','angles',
+        'translation','rotation','reflection','dilation','rigid motion','rigid motions','congruent','congruence','similar','similarity','symmetry',
+        'bar graph','picture graph','line plot','dot plot','histogram','box plot','scatter plot','two-way','frequency table',
+        'mean','median','mode','range','interquartile range','standard deviation','normal distribution','correlation','regression',
+        'probability','conditional probability','independent','permutation','permutations','combination','combinations','sample space',
+        'elapsed time','clock','time','money','coins','bills','length','mass','liquid volume','metric','customary',
+        'commutative','associative','distributive','partial products','remainder','quotient','dividend','divisor','factor','factors','multiple','multiples'
+      ];
+      const low = src.toLowerCase();
+      knownPhrases.forEach(ph => {{ if (low.includes(ph)) terms.add(ph); }});
+      (src.toLowerCase().match(/[a-z][a-z-]{4,}/g) || []).forEach(w => {{
+        if (!PS1_STOP.has(w)) terms.add(w);
+      }});
+    }}
+  }}
+  return Array.from(terms).sort((a, b) => b.length - a.length);
+}}
+
+function highlightPs1Trace(text, kid, mid, cid, extraDdRegexes) {{
+  if (!text) return '';
+  const spans = [];
+  // 0. Exact explicit DD evidence patterns from Pre-Stage 3 (highest priority)
+  (extraDdRegexes || []).forEach(rxSrc => {{
+    if (!rxSrc) return;
+    try {{
+      const erx = new RegExp(rxSrc, 'gi');
+      let em;
+      while ((em = erx.exec(text)) !== null) {{
+        if (!em[0].length) {{ erx.lastIndex++; continue; }}
+        const s = em.index, e = em.index + em[0].length;
+        const overlaps = spans.some(sp => !(e <= sp.start || s >= sp.end));
+        if (!overlaps) {{
+          spans.push({{ start: s, end: e, cls: 'hl-dd', tip: 'Explicit DD Bound / Evidence' }});
+        }}
+      }}
+    }} catch (e) {{}}
+  }});
+  // 1. General DD bounds & numeric/domain scope spans
+  PS1_DD_REGEX.lastIndex = 0;
+  let m;
+  while ((m = PS1_DD_REGEX.exec(text)) !== null) {{
+    const s = m.index, e = m.index + m[0].length;
+    const overlaps = spans.some(sp => !(e <= sp.start || s >= sp.end));
+    if (!overlaps) {{
+      spans.push({{ start: s, end: e, cls: 'hl-dd', tip: 'DD Bounds / Scope' }});
+    }}
+  }}
+  // 2. Pure-math & CV terms for this kernel mode + combinator
+  const mathTerms = _buildModeMathTerms(kid, mid, cid);
+  if (mathTerms.length) {{
+    const escRx = s => s.replace(/[.*+?^${{}}()|[\\]\\\\]/g, '\\\\$&');
+    const mathRx = new RegExp('\\\\b(?:' + mathTerms.map(escRx).join('|') + ')\\\\b', 'gi');
+    while ((m = mathRx.exec(text)) !== null) {{
+      const s = m.index, e = m.index + m[0].length;
+      const overlaps = spans.some(sp => !(e <= sp.start || s >= sp.end));
+      if (!overlaps) {{
+        spans.push({{ start: s, end: e, cls: 'hl-math', tip: 'Pure Math · Kernel Mode & CV' }});
+      }}
+    }}
+  }}
+  spans.sort((a, b) => a.start - b.start);
+  let out = '';
+  let pos = 0;
+  for (const sp of spans) {{
+    if (sp.start < pos) continue;
+    out += ps1Esc(text.slice(pos, sp.start));
+    out += `<mark class="${{sp.cls}}" title="${{sp.tip}}">${{ps1Esc(text.slice(sp.start, sp.end))}}</mark>`;
+    pos = sp.end;
+  }}
+  out += ps1Esc(text.slice(pos));
+  return out;
+}}
+
+function _fmtPs3BoundDesc(d) {{
+  if (!d) return '?';
+  if (d.kind === 'int_range') {{
+    const st = d.step && d.step !== 1 ? ` (step ${{d.step}})` : '';
+    const ex = d.exclude && d.exclude.length ? ` \\ {{${{d.exclude.join(', ')}}}}` : '';
+    return `[${{d.min}}, ${{d.max}}]${{st}}${{ex}}`;
+  }}
+  if (d.kind === 'rational_range') {{
+    const dn = d.denominators ? ` dens∈{{${{d.denominators.join(',')}}}}` : (d.max_den ? ` max_den=${{d.max_den}}` : '');
+    const ex = d.exclude && d.exclude.length ? ` \\ {{${{d.exclude.join(', ')}}}}` : '';
+    return `[${{d.min}}, ${{d.max}}]${{dn}}${{ex}}`;
+  }}
+  if (d.kind === 'decimal_range') {{
+    const dp = d.max_decimal_places !== undefined ? ` (${{d.max_decimal_places}}dp)` : '';
+    const ex = d.exclude && d.exclude.length ? ` \\ {{${{d.exclude.join(', ')}}}}` : '';
+    return `[${{d.min}}, ${{d.max}}]${{dp}}${{ex}}`;
+  }}
+  if (d.kind === 'finite_set') {{
+    return `∈ {{${{(d.values || []).join(', ')}}}}`;
+  }}
+  if (d.kind === 'composite_struct') {{
+    const inner = Object.entries(d.fields || {{}}).map(([fk, fd]) => `${{fk}}: ${{_fmtPs3BoundDesc(fd)}}`).join('; ');
+    return `{{ ${{inner}} }}`;
+  }}
+  return JSON.stringify(d);
+}}
+
+function _fmtPs3BoundHtml(d) {{
+  if (!d) return '<span>?</span>';
+  if (d.kind === 'composite_struct') {{
+    const rows = Object.entries(d.fields || {{}}).map(([fk, fd]) =>
+      `<li><span class="ps3-sub-key">${{ps1Esc(fk)}}</span>: ${{ps1Esc(_fmtPs3BoundDesc(fd))}}</li>`
+    ).join('');
+    return `<ul class="ps3-sub-fields">${{rows}}</ul>`;
+  }}
+  return ps1Esc(_fmtPs3BoundDesc(d));
+}}
+
+function _fmtPs3Witness(w) {{
+  if (!w || typeof w !== 'object') return '';
+  return Object.entries(w).map(([k, v]) => {{
+    if (v && typeof v === 'object') {{
+      const inner = Object.entries(v).map(([fk, fv]) => `${{fk}}=${{fv}}`).join(', ');
+      return `${{k}}=(${{inner}})`;
+    }}
+    return `${{k}}=${{v}}`;
+  }}).join(' · ');
+}}
+
+function renderPs1StdModalAt(idx) {{
+  const btn = PS1_MODAL_STATE.list[idx];
+  if (!btn) return;
+  const nid = btn.getAttribute('data-nid');
+  const kid = btn.getAttribute('data-kid') || '';
+  const mid = btn.getAttribute('data-mid') || '';
+  const cid = btn.getAttribute('data-cid') || '';
+  const data = PS1.std_all[nid];
+  if (!data) return;
+  PS1_MODAL_STATE.open = true;
+  PS1_MODAL_STATE.kid = kid;
+  PS1_MODAL_STATE.mid = mid;
+  PS1_MODAL_STATE.cid = cid;
+  PS1_MODAL_STATE.nid = nid;
+  const mRevLbl = document.getElementById('ps1MRevLbl');
+  const mRevChk = document.getElementById('ps1MRevChk');
+  if (mRevLbl && mRevChk) {{
+    if (kid) {{
+      const isStdRev = !!PS1_REV[ps1StdRevKey(kid, mid, cid, nid)];
+      mRevLbl.style.display = '';
+      mRevChk.checked = isStdRev;
+      mRevLbl.classList.toggle('is-checked', isStdRev);
+    }} else {{
+      mRevLbl.style.display = 'none';
+    }}
+  }}
+  document.getElementById('ps1MCtx').textContent = `Stage A Inspector${{kid ? ' · ' + kid + (mid ? '.' + mid : '') : ''}}${{cid ? ' · combinator: ' + cid : ''}}`;
+  document.getElementById('ps1MTitle').textContent = `${{nid}} (${{data.lcs.length}} active digital LCs · ${{data.binding_count}} LC bindings · grade: ${{data.grade}})`;
+  let posText = PS1_MODAL_STATE.list.length > 1 ? `${{idx + 1}} / ${{PS1_MODAL_STATE.list.length}}` : '';
+  if (cid && PS1_MODAL_STATE.list.length > 0) {{
+    const sameCv = PS1_MODAL_STATE.list.filter(b =>
+      (b.getAttribute('data-kid') || '') === kid &&
+      (b.getAttribute('data-mid') || '') === mid &&
+      (b.getAttribute('data-cid') || '') === cid
+    );
+    const cvIdx = sameCv.indexOf(btn);
+    if (cvIdx >= 0) {{
+      posText = `CV: ${{cvIdx + 1}} / ${{sameCv.length}}${{PS1_MODAL_STATE.list.length > sameCv.length ? ` · Kernel: ${{idx + 1}} / ${{PS1_MODAL_STATE.list.length}}` : ''}}`;
+    }}
+  }} else if (mid && PS1_MODAL_STATE.list.length > 0) {{
+    const sameMode = PS1_MODAL_STATE.list.filter(b =>
+      (b.getAttribute('data-kid') || '') === kid &&
+      (b.getAttribute('data-mid') || '') === mid &&
+      !(b.getAttribute('data-cid') || '')
+    );
+    const mIdx = sameMode.indexOf(btn);
+    if (mIdx >= 0) {{
+      posText = `Mode: ${{mIdx + 1}} / ${{sameMode.length}}${{PS1_MODAL_STATE.list.length > sameMode.length ? ` · Kernel: ${{idx + 1}} / ${{PS1_MODAL_STATE.list.length}}` : ''}}`;
+    }}
+  }}
+  document.getElementById('ps1MPos').textContent = posText;
+  document.getElementById('ps1MPrevBtn').disabled = idx <= 0;
+  document.getElementById('ps1MNextBtn').disabled = idx >= PS1_MODAL_STATE.list.length - 1;
+
+  const combLookup = Object.fromEntries(PS1.combinators.map(c => [c.combinator_id, c]));
+  const ps3Cells = PS1.ps3_cells || {{}};
+  const ps3Rollups = PS1.ps3_rollups || {{}};
+
+  // Determine whether any relevant (matched) LC of this standard has inferred DDs for this mode & CV category
+  const stdHasInferred = data.lcs.some(lc =>
+    lc.task_shapes.some(ts =>
+      (!cid || ts.combinator_id === cid) &&
+      ts.kernel_refs.some(kr => {{
+        if ((kid && kr.kernel !== kid) || (mid && kr.mode !== mid)) return false;
+        const cell = ps3Cells[`${{nid}}::${{lc.lc_uuid}}::${{ts.id}}::${{kr.kernel}}.${{kr.mode}}`];
+        return !!(cell && cell.dd_inferred);
+      }})
+    )
+  );
+
+  // Collect exact explicit DD evidence patterns for the standard and each matched LC
+  const _escLit = s => String(s).replace(/[.*+?^${{}}()|[\\]\\\\]/g, '\\\\$&');
+  const _collectCellDdPatterns = cell => {{
+    const pats = [];
+    if (!cell || cell.dd_inferred) return pats;
+    const ev = cell.dd_derivation_evidence || {{}};
+    if (ev.matched_evidence_regex) pats.push(ev.matched_evidence_regex);
+    (ev.quoted_clauses || []).forEach(cl => {{
+      if (cl && !cl.startsWith('explicit shape')) pats.push(_escLit(cl));
+    }});
+    return pats;
+  }};
+
+  const stdDdPatterns = [];
+  data.lcs.forEach(lc => {{
+    lc.task_shapes.forEach(ts => {{
+      if (cid && ts.combinator_id !== cid) return;
+      ts.kernel_refs.forEach(kr => {{
+        if ((kid && kr.kernel !== kid) || (mid && kr.mode !== mid)) return;
+        const cell = ps3Cells[`${{nid}}::${{lc.lc_uuid}}::${{ts.id}}::${{kr.kernel}}.${{kr.mode}}`];
+        _collectCellDdPatterns(cell).forEach(p => {{ if (!stdDdPatterns.includes(p)) stdDdPatterns.push(p); }});
+      }});
+    }});
+  }});
+
+  let body = `<div class="ps1-hl-legend"><strong>Traceability highlights:</strong> <span><mark class="hl-dd">DD Bounds &amp; Scope</mark></span> <span><mark class="hl-math">Pure Math · Kernel Mode &amp; CV</mark></span> <span class="ps3-gold-pill" style="margin-left:0;">★ Gold = Inferred DDs</span> <span class="ps3-leg-pill" style="margin-left:0;">✓ Green = Explicit DDs</span></div>`;
+  body += `<div class="std-box ${{stdHasInferred ? 'std-gold' : 'std-green'}}"><strong>Standard:</strong> ${{highlightPs1Trace(data.description, kid, mid, cid, stdDdPatterns)}}${{stdHasInferred ? ' <span class="ps3-gold-pill">★ Contains Inferred DDs</span>' : ' <span class="ps3-leg-pill">✓ All Relevant LCs Explicit</span>'}}</div>`;
+  data.lcs.forEach(lc => {{
+    const matched = (!kid && !cid) || lc.task_shapes.some(ts =>
+      (!cid || ts.combinator_id === cid) &&
+      (!kid || ts.kernel_refs.some(kr => kr.kernel === kid && (!mid || kr.mode === mid)))
+    );
+    const lcKey = `${{nid}}::${{lc.lc_uuid}}`;
+    const noteVal = PS1_NOTES.lcNotes[lcKey] || '';
+    if (!matched) {{
+      const savedNoteHtml = noteVal.trim()
+        ? `<div class="lc-note-row"><textarea class="lc-note-input has-note" autocomplete="off" rows="1" placeholder="Fix note for ${{ps1Esc(nid)}} :: ${{ps1Esc(lc.lc_uuid.slice(0, 8))}}..." oninput="savePs1LcNote('${{lcKey}}', this.value)">${{ps1Esc(noteVal)}}</textarea></div>`
+        : '';
+      body += `<div class="lc-card lc-dim">
+        <div><span class="uid">${{ps1Esc(lc.lc_uuid.slice(0, 8))}}</span> ${{ps1Esc(lc.description)}}</div>
+        ${{savedNoteHtml}}
+      </div>`;
+      return;
+    }}
+    const rBadges = (lc.rulings || []).map(r => `<span class="meta-chip" style="margin-top:0;">${{ps1Esc(r)}}</span>`).join(' ');
+    const bCnt = lc.binding_count || 1;
+    const bCntBadge = bCnt > 1
+      ? `<span class="ps1-multi-pill">${{bCnt}} LC bindings</span>`
+      : `<span class="meta-chip" style="margin-top:0;margin-left:4px;">1 LC binding</span>`;
+    const mBadge = lc.multi_kind ? `<span class="ps1-multi-pill">${{ps1Esc(lc.multi_kind)}}</span>` : '';
+    const medBadge = lc.medium ? `<span class="sb-pill">medium: ${{ps1Esc(lc.medium)}}</span>` : '';
+    const paLookup = PS1.preapproved_cells || {{}};
+    const modePa = (kid && mid) ? paLookup[`${{kid}}.${{mid}}::${{lcKey}}`] : null;
+    const lcPaBadge = modePa
+      ? `<span class="${{modePa.tier === 'solid' ? 'pa-solid' : 'pa-outlined'}}" title="Pre-approved from ${{ps1Esc(modePa.root)}}.${{ps1Esc(modePa.symbolic_form)}} (${{modePa.confidence_pct}}%) · symbol_map: ${{ps1Esc(Object.entries(modePa.symbol_map || {{}}).map(([s, d]) => s + '→' + d).join(', '))}}">✓ Pre-approved (${{modePa.tier === 'solid' ? 'Solid' : 'Outlined'}} · ${{modePa.confidence_pct}}%)</span>`
+      : '';
+
+    // Check if this LC has any inferred DD in the active mode & CV (or any mode if unfiltered)
+    let lcHasInferred = false;
+    const lcDdPatterns = [];
+    lc.task_shapes.forEach(ts => {{
+      if (cid && ts.combinator_id !== cid) return;
+      ts.kernel_refs.forEach(kr => {{
+        if ((!kid || kr.kernel === kid) && (!mid || kr.mode === mid)) {{
+          const cObj = ps3Cells[`${{lcKey}}::${{ts.id}}::${{kr.kernel}}.${{kr.mode}}`];
+          if (cObj && cObj.dd_inferred) lcHasInferred = true;
+          _collectCellDdPatterns(cObj).forEach(p => {{ if (!lcDdPatterns.includes(p)) lcDdPatterns.push(p); }});
+        }}
+      }});
+    }});
+    const lcGoldBadge = lcHasInferred
+      ? `<span class="ps3-gold-pill" title="DD bounds/slices inferred (from legacy inferred transfer or KG position)">★ Inferred DDs</span>`
+      : `<span class="ps3-leg-pill" title="DD bounds/slices taken explicitly from written standard/LC">✓ Explicit DDs</span>`;
+
+    const tsHtml = lc.task_shapes.map(ts => {{
+      const kLinks = ts.kernel_refs.map(kr => {{
+        const krPa = paLookup[`${{kr.kernel}}.${{kr.mode}}::${{lcKey}}`];
+        const krBadge = krPa
+          ? `<span class="${{krPa.tier === 'solid' ? 'pa-solid' : 'pa-outlined'}}" title="Pre-approved from ${{ps1Esc(krPa.root)}}.${{ps1Esc(krPa.symbolic_form)}} (${{krPa.confidence_pct}}%)">✓</span>`
+          : '';
+        return `<button type="button" class="ps1-xlink" onclick="jumpToPs1Kernel('${{kr.kernel}}')">${{ps1Esc(kr.kernel)}}[${{ps1Esc(kr.mode)}}]${{krBadge}}</button>`;
+      }}).join(' ');
+      const rMapStr = Object.entries(ts.role_map || {{}}).map(([s, t]) => `${{s}} → ${{Array.isArray(t) ? '[' + t.join(', ') + ']' : t}}`).join(' · ');
+      const cMeta = combLookup[ts.combinator_id] || {{}};
+      const pShape = cMeta.sample_prompt_shape || '';
+      const engCls = cMeta.engine === 'sympy' ? 'ps1-sympy-pill' : 'ps1-exact-pill';
+      const engLbl = cMeta.engine === 'sympy' ? 'SymPy' : 'Custom Exact';
+      const dagBadge = ts.dag_mode ? `<span class="meta-chip" style="margin-top:0;margin-left:4px;">dag_mode: ${{ps1Esc(ts.dag_mode)}}</span>` : '';
+
+      // Render consistent CV Inputs + DD Bounds + DD Slices for every kernel_ref on this task_shape
+      const ddBlocksHtml = ts.kernel_refs.map(kr => {{
+        const mk = `${{kr.kernel}}.${{kr.mode}}`;
+        const cell = ps3Cells[`${{lcKey}}::${{ts.id}}::${{mk}}`];
+        if (!cell) return '';
+        const kObj = PS1.kernels.find(x => x.kernel_id === kr.kernel);
+        const mObj = kObj ? (kObj.modes || []).find(x => x.mode_id === kr.mode) : null;
+        let boundForm = null;
+        if (mObj && mObj.forms && mObj.forms.length) {{
+          if (ts.form_id) boundForm = mObj.forms.find(f => f.form_id === ts.form_id) || null;
+          if (!boundForm && mObj.forms.length === 1) boundForm = mObj.forms[0];
+        }}
+        const formLineHtml = boundForm
+          ? `<div class="sub-note" style="margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><strong>Equation:</strong> <code class="math-form" style="font-size:11px;margin:0;padding:1px 6px;">${{ps1Esc(boundForm.expr)}}</code> <span class="sub-note" style="font-size:10.5px;">(${{ps1Esc(boundForm.form_id)}})</span></div>`
+          : '';
+        // Show derived symbols referenced in the bound equation so every equation symbol maps back to free_params
+        let derivedBridgeHtml = '';
+        if (mObj && mObj.symbols && mObj.symbols.derived_symbols && boundForm && boundForm.expr) {{
+          const eqTokens = new Set((boundForm.expr.match(/[A-Za-z_][A-Za-z0-9_]*/g) || []));
+          const refDerived = mObj.symbols.derived_symbols.filter(ds => eqTokens.has(ds.name));
+          if (refDerived.length) {{
+            const dItems = refDerived.map(ds =>
+              `<li><code>${{ps1Esc(ds.name)}}</code> <span class="ps1-type-tag" style="margin-left:0;">${{ps1Esc(ds.math_type)}}</span> = <code>${{ps1Esc(ds.formula_or_rule)}}</code>${{ds.description ? ` <span class="sub-note">— ${{ps1Esc(ds.description)}}</span>` : ''}}</li>`
+            ).join('');
+            derivedBridgeHtml = `<div style="margin-top:5px;"><div class="ps1-schema-lbl" style="margin-bottom:2px;">Derived Symbols in Equation</div><ul class="ps3-slice-list">${{dItems}}</ul></div>`;
+          }}
+        }}
+        const ddTableRowsHtml = (cell.cv_inputs || []).map(inp => {{
+          const desc = (cell.dd_bounds || {{}})[inp.name];
+          return `<tr><td><code>${{ps1Esc(inp.name)}}</code></td><td><span class="ps1-type-tag" style="margin-left:0;">${{ps1Esc(inp.math_type)}}</span></td><td>${{_fmtPs3BoundHtml(desc)}}</td></tr>`;
+        }}).join('');
+        const dcsHtml = (cell.domain_constraints && cell.domain_constraints.length)
+          ? `<div class="sub-note" style="margin-top:5px;"><strong>Domain Constraints:</strong> <code>${{ps1Esc(cell.domain_constraints.join(' ; '))}}</code></div>`
+          : '';
+        const hasSlices = Boolean(cell.dd_slices && cell.dd_slices.length);
+        const slicesHtml = hasSlices
+          ? `<div style="margin-top:6px;"><div class="ps1-schema-lbl" style="margin-bottom:3px;">Authoritative DD Slices (${{cell.dd_slices.length}}) — sampled &amp; tested per slice</div><ul class="ps3-slice-list">`
+            + cell.dd_slices.map(sl => {{
+              const sbStr = Object.entries(sl.slice_bounds || {{}}).map(([sk, sd]) => `${{sk}}: ${{_fmtPs3BoundDesc(sd)}}`).join(' · ');
+              const sfw = sl.feasibility_witness || {{}};
+              const swMin = sfw.dd_min ? _fmtPs3Witness(sfw.dd_min) : '';
+              const swMax = sfw.dd_max ? _fmtPs3Witness(sfw.dd_max) : '';
+              const swHtml = (swMin || swMax)
+                ? `<br><span class="sub-note"><strong>Slice witnesses:</strong> <code>min: ${{ps1Esc(swMin)}}</code> | <code>max: ${{ps1Esc(swMax)}}</code></span>`
+                : '';
+              return `<li><strong>${{ps1Esc(sl.label)}}</strong><br><code>${{ps1Esc(sbStr)}}</code>${{sl.source_clause ? ` <span class="sub-note">— ${{ps1Esc(sl.source_clause)}}</span>` : ''}}${{swHtml}}</li>`;
+            }}).join('')
+            + `</ul></div>`
+          : '';
+        const wMin = cell.feasibility_witness && cell.feasibility_witness.dd_min ? _fmtPs3Witness(cell.feasibility_witness.dd_min) : '';
+        const wMax = cell.feasibility_witness && cell.feasibility_witness.dd_max ? _fmtPs3Witness(cell.feasibility_witness.dd_max) : '';
+        const witHtml = (wMin || wMax)
+          ? `<div class="sub-note" style="margin-top:5px;"><strong>Witnesses:</strong> <code>min: ${{ps1Esc(wMin)}}</code> &nbsp;|&nbsp; <code>max: ${{ps1Esc(wMax)}}</code></div>`
+          : '';
+        let derivPill = '';
+        let derivNote = '';
+        const ev = cell.dd_derivation_evidence || {{}};
+        if (cell.dd_derivation === 'legacy_approved_inferred') {{
+          derivPill = `<span class="ps3-gold-pill" style="margin-left:0;">★ Inferred (Transferred DNA)</span>`;
+          derivNote = `<div class="sub-note" style="margin-top:4px;color:#fde68a;">${{ps1Esc(ev.inference_rationale || '')}}</div>`;
+        }} else if (cell.dd_inferred) {{
+          derivPill = `<span class="ps3-gold-pill" style="margin-left:0;">★ Inferred from KG</span>`;
+          derivNote = `<div class="sub-note" style="margin-top:4px;color:#fde68a;">${{ps1Esc(ev.inference_rationale || '')}}</div>`;
+        }} else if (cell.dd_derivation === 'explicit_standard_or_lc') {{
+          derivPill = `<span class="ps3-leg-pill" style="margin-left:0;">✓ Explicit in CCSSM/LC</span>`;
+          if (ev.quoted_clauses && ev.quoted_clauses.length) {{
+            derivNote = `<div class="sub-note" style="margin-top:4px;"><strong>Quoted:</strong> ${{ps1Esc(ev.quoted_clauses.join(' · '))}}</div>`;
+          }}
+        }} else {{
+          derivPill = `<span class="ps3-leg-pill" style="margin-left:0;">✓ Explicit (Transferred DNA)</span>`;
+        }}
+        const boundColTitle = hasSlices ? `Outer Envelope (union of ${{cell.dd_slices.length}} slices)` : 'Typed DD Bound';
+        const headerSubtitle = hasSlices
+          ? `Scoped CV Inputs &amp; Outer Envelope (${{cell.dd_slices.length}} Authoritative Slices Below)`
+          : 'Scoped CV Inputs &amp; Typed DD Bounds';
+        return `<div class="ps3-dd-box${{cell.dd_inferred ? ' ps3-dd-gold' : ''}}">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+            <span><strong>${{ps1Esc(kr.mode)}}</strong> · ${{headerSubtitle}}</span>
+            ${{derivPill}}
+          </div>
+          ${{formLineHtml}}
+          <table class="ps3-dd-table">
+            <thead><tr><th style="width:22%;">CV Input</th><th style="width:18%;">Type</th><th style="width:60%;">${{boundColTitle}}</th></tr></thead>
+            <tbody>${{ddTableRowsHtml}}</tbody>
+          </table>
+          ${{derivedBridgeHtml}}
+          ${{slicesHtml}}
+          ${{dcsHtml}}
+          ${{witHtml}}
+          ${{derivNote}}
+        </div>`;
+      }}).join('');
+
+      return `<div class="ps1-ts-box">
+        <div><strong>${{ps1Esc(ts.id)}}</strong> · <span class="meta-chip" style="margin-top:0;">${{ps1Esc(ts.composition)}}</span> · ${{kLinks}}</div>
+        <div style="margin-top:4px;"><span class="${{engCls}}" style="margin-right:4px;">${{engLbl}}</span><code class="var-code">${{ps1Esc(ts.combinator_id)}}</code>${{dagBadge}} <span class="feas-chip" style="margin-top:0;">${{ps1Esc(ts.answer_contract)}}</span> <span class="meta-chip" style="margin-top:0;">${{ps1Esc(ts.required_answer_form)}}</span></div>
+        <div class="sub-note" style="margin-top:3px;">“${{ps1Esc(pShape)}}”</div>
+        <div class="sub-note" style="margin-top:2px;"><strong>role_map:</strong> <code>${{ps1Esc(rMapStr)}}</code></div>
+        ${{ddBlocksHtml}}
+      </div>`;
+    }}).join('');
+    const lcDescHtml = highlightPs1Trace(lc.description, kid, mid, cid, lcDdPatterns);
+    body += `<div class="lc-card lc-hit ${{lcHasInferred ? 'lc-gold' : 'lc-green'}}">
+      <div><span class="uid">${{ps1Esc(lc.lc_uuid.slice(0, 8))}}</span> ${{lcDescHtml}} ${{lcPaBadge}} ${{lcGoldBadge}} ${{bCntBadge}} ${{mBadge}}</div>
+      <div class="lc-meta-row">${{medBadge}} ${{rBadges}} ${{lc.tech_widget_id ? `<span class="feas-chip">widget: ${{ps1Esc(lc.tech_widget_id)}}</span>` : ''}}</div>
+      ${{tsHtml}}
+      <div class="lc-note-row"><textarea class="lc-note-input${{noteVal.trim() ? ' has-note' : ''}}" autocomplete="off" rows="1" placeholder="Fix note for ${{ps1Esc(nid)}} :: ${{ps1Esc(lc.lc_uuid.slice(0, 8))}}..." oninput="savePs1LcNote('${{lcKey}}', this.value)">${{ps1Esc(noteVal)}}</textarea></div>
+    </div>`;
+  }});
+  document.getElementById('ps1MBody').innerHTML = body;
+  document.getElementById('ps1MBody').scrollTop = 0;
+  document.getElementById('ps1StdModal').classList.add('open');
+}}
+
+function copyPs1Review() {{
+  const lines = [`Stage A Review (${{PS1_TAB === 'ps1_kernels' ? 'Kernel: ' + PS1_CURRENT_KID : PS1_TAB}})`];
+  const gKey = PS1_TAB === 'ps1_kernels' ? 'k:' + PS1_CURRENT_KID : PS1_TAB;
+  if ((PS1_NOTES.global[gKey] || '').trim()) lines.push(`General Note: ${{PS1_NOTES.global[gKey].trim()}}`);
+  Object.entries(PS1_NOTES.items).forEach(([k, v]) => {{
+    const note = (v || '').trim();
+    if (note) lines.push(`- [NOTE] ${{k}}: ${{note}}`);
+  }});
+  Object.entries(PS1_NOTES.lcNotes).forEach(([k, v]) => {{
+    if ((v || '').trim()) lines.push(`- [LC_FIX] ${{k}}: ${{v.trim()}}`);
+  }});
+  navigator.clipboard.writeText(lines.join('\\n')).then(() => {{
+    const t = document.getElementById('ps1Toast');
+    t.style.display = 'inline';
+    setTimeout(() => t.style.display = 'none', 3000);
+  }});
+}}
+
+document.addEventListener('keydown', e => {{
+  if (!PS1_MODAL_STATE.open) return;
+  const tag = (e.target && e.target.tagName) || '';
+  if (e.key === 'Escape') {{ closePs1StdModal(); return; }}
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  if (e.key === 'ArrowRight') {{ e.preventDefault(); stepPs1StdModal(1); }}
+  else if (e.key === 'ArrowLeft') {{ e.preventDefault(); stepPs1StdModal(-1); }}
+}});
+
+window.addEventListener('hashchange', () => {{
+  const h = decodeURIComponent((location.hash || '').replace(/^#/, '').trim());
+  if (h && PS1.kernels.some(k => k.kernel_id === h) && h !== PS1_CURRENT_KID) {{
+    PS1_CURRENT_KID = h;
+    if (PS1_TAB === 'ps1_kernels') renderPs1Kernel(h);
+  }}
+}});
+
+switchTopTab('ps1_kernels');
+loadPs1LiveApprovals();
+</script>
+"""
+
+    # Inject CSS before </style>
+    html_doc = html_doc.replace("</style>", ps1_css + "\n</style>", 1)
+    # Update <title>
+    html_doc = html_doc.replace(
+        "<title>US Math KG — Stage A Live Spec Visualizer (58 DNAs)</title>",
+        "<title>US Math Specs — Stage A Review (45 MathKernels · 11 Pure-Math Functions)</title>",
+        1,
+    )
+    # Wrap legacy .wrap and .dock so they hide when Pre-Stage 1 tab is active
+    html_doc = html_doc.replace(
+        "<body>\n<div class=\"wrap\">",
+        "<body>\n" + ps1_topbar_and_views + "\n<div id=\"legacyWrap\" class=\"wrap ps1-hidden\">",
+        1,
+    )
+    html_doc = html_doc.replace(
+        "<div class=\"dock\">",
+        "<div id=\"legacyDock\" class=\"dock ps1-hidden\">",
+        1,
+    )
+    # Inject Pre-Stage 1 JS right before </body>
+    html_doc = html_doc.replace("</body>", ps1_js + "\n</body>", 1)
+    return html_doc
 
 
 def _write_examples_page(all_roots_payload: Dict[str, Any], bar_meta: List[dict]) -> Path:
@@ -3216,7 +5590,7 @@ def _read_herenow_api_key() -> str:
 
 
 def _sync_approvals_from_herenow(plan: dict, ledger: dict, slug: str) -> List[str]:
-    """Pull latest per-DNA approval toggles from here.now Site Data and lock in review_ledger.json."""
+    """Pull latest per-DNA approval toggles from here.now Site Data into review_ledger.json."""
     api_key = _read_herenow_api_key()
     latest: Dict[str, dict] = {}
     cursor: Optional[str] = None
@@ -3247,39 +5621,39 @@ def _sync_approvals_from_herenow(plan: dict, ledger: dict, slug: str) -> List[st
         if not cursor:
             break
 
-    plan_roots = {r["root_name"] for r in plan["roots"]}
+    is_v2 = plan.get("schema_version") == "us_specs_plan_v2"
+    plan_units = (
+        {k["kernel_id"] for k in plan["math_kernels"]}
+        if is_v2
+        else {r["root_name"] for r in plan["roots"]}
+    )
     changes: List[str] = []
     stage_a = ledger.setdefault("stage_a", {})
+    head_sha = _current_git_sha()
     for rname, rec in sorted(latest.items()):
-        if rname not in plan_roots:
-            raise ValueError(f"Unknown root_name {rname!r} in here.now Site Data")
+        if rname not in plan_units:
+            # Ignore legacy 58-DNA records from earlier Site Data collection after v2 cutover
+            continue
         want_approved = bool(rec.get("approved"))
         entry = stage_a.setdefault(rname, {})
         cur_status = entry.get("status", "PENDING")
         if want_approved:
-            cur_lock = compute_dna_lock(plan, rname)
-            rec_sha = rec.get("closure_sha256", "")
-            if rec_sha != cur_lock["closure_sha256"]:
-                raise ValueError(
-                    f"Stale browser approval for '{rname}': visualizer approved sha256 "
-                    f"{rec_sha[:12]} != local plan sha256 {cur_lock['closure_sha256'][:12]}. "
-                    f"Rebuild/republish the visualizer and re-approve the updated page."
-                )
-            if cur_status != "APPROVED" or (entry.get("lock") or {}).get("closure_sha256") != rec_sha:
+            new_digest = compute_kernel_digest(plan, rname) if is_v2 else None
+            if cur_status != "APPROVED" or entry.get("approved_digest") != new_digest or "lock" in entry:
                 entry["status"] = "APPROVED"
-                entry["lock"] = build_lock_record(
-                    plan,
-                    rname,
-                    REPO_ROOT,
-                    reason=rec.get("note", "") or f"Approved on here.now ({slug})",
-                    source=f"here.now:{slug}",
-                )
-                changes.append(f"APPROVED & LOCKED {rname} (sha256:{rec_sha[:12]})")
+                if is_v2:
+                    entry["approved_digest"] = new_digest
+                    entry["approved_commit"] = head_sha
+                entry.pop("lock", None)
+                changes.append(f"APPROVED {rname}")
         else:
             if cur_status != "PENDING" or "lock" in entry:
                 entry["status"] = "PENDING"
+                if is_v2:
+                    entry["approved_digest"] = None
+                    entry["approved_commit"] = None
                 entry.pop("lock", None)
-                changes.append(f"UNLOCKED (PENDING) {rname}")
+                changes.append(f"PENDING {rname}")
     return changes
 
 
@@ -3316,17 +5690,20 @@ def _split_guard_items(gs: List[str]) -> Tuple[List[str], List[str]]:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--approve", default="", help="Mark a root APPROVED and lock its 6-bucket closure in review_ledger.json")
-    parser.add_argument("--relock", default="", help="Refresh lock hashes for an already-APPROVED root after human review (requires --reason)")
-    parser.add_argument("--relock-affected", action="store_true", help="Refresh lock hashes for all APPROVED roots whose closure changed (requires --reason)")
-    parser.add_argument("--set-pending", default="", help="Reset a root to PENDING and remove its lock in review_ledger.json")
-    parser.add_argument("--reason", default="", help="Human-judgment reason recorded on --approve / --relock / --relock-affected")
+    parser.add_argument("--approve", default="", help="Mark a root APPROVED in review_ledger.json")
+    parser.add_argument("--set-pending", default="", help="Reset a root to PENDING in review_ledger.json")
+    parser.add_argument("--reason", default="", help="Optional human-judgment reason recorded on --approve")
     parser.add_argument("--sync-approvals", action="store_true", help="Sync live Approved checkboxes from here.now Site Data into review_ledger.json")
     parser.add_argument("--slug", default=DEFAULT_HERENOW_SLUG, help="here.now slug for --sync-approvals")
     args = parser.parse_args()
 
     plan = _load_plan()
-    valid_roots = {r["root_name"] for r in plan["roots"]}
+    is_v2 = plan.get("schema_version") == "us_specs_plan_v2"
+    valid_units = (
+        {k["kernel_id"] for k in plan["math_kernels"]}
+        if is_v2
+        else {r["root_name"] for r in plan["roots"]}
+    )
 
     if args.sync_approvals:
         ledger = _load_ledger()
@@ -3339,66 +5716,32 @@ def main() -> int:
             print(f"[sync] No approval changes from here.now ({args.slug})")
 
     if args.approve:
-        if args.approve not in valid_roots:
-            raise ValueError(f"Unknown root_name {args.approve!r}")
+        if args.approve not in valid_units:
+            raise ValueError(f"Unknown kernel/root {args.approve!r}")
         ledger = _load_ledger()
         entry = ledger.setdefault("stage_a", {}).setdefault(args.approve, {})
         entry["status"] = "APPROVED"
-        entry["lock"] = build_lock_record(
-            plan, args.approve, REPO_ROOT, reason=args.reason or "Owner approved via CLI", source="cli"
-        )
+        if is_v2:
+            entry["approved_digest"] = compute_kernel_digest(plan, args.approve)
+            entry["approved_commit"] = _current_git_sha()
+            if args.reason:
+                entry["reason"] = args.reason
+        entry.pop("lock", None)
         _save_ledger(ledger)
-        print(
-            f"Marked Stage A '{args.approve}' as APPROVED & LOCKED "
-            f"(sha256:{entry['lock']['closure_sha256'][:12]}) in {LEDGER_PATH}"
-        )
-
-    if args.relock:
-        if args.relock not in valid_roots:
-            raise ValueError(f"Unknown root_name {args.relock!r}")
-        if not args.reason.strip():
-            raise ValueError("--relock requires a non-empty --reason recording human judgment permission")
-        ledger = _load_ledger()
-        entry = ledger.setdefault("stage_a", {}).setdefault(args.relock, {})
-        if entry.get("status") != "APPROVED":
-            raise ValueError(f"Cannot --relock '{args.relock}': status is {entry.get('status')!r}, not 'APPROVED'")
-        entry["lock"] = build_lock_record(
-            plan, args.relock, REPO_ROOT, reason=args.reason.strip(), source="cli_relock"
-        )
-        _save_ledger(ledger)
-        print(
-            f"Re-locked Stage A '{args.relock}' "
-            f"(sha256:{entry['lock']['closure_sha256'][:12]}, reason={args.reason.strip()!r}) in {LEDGER_PATH}"
-        )
-
-    if args.relock_affected:
-        if not args.reason.strip():
-            raise ValueError("--relock-affected requires a non-empty --reason recording human judgment permission")
-        ledger = _load_ledger()
-        stage_a = ledger.get("stage_a", {})
-        relocked: List[str] = []
-        for rname, entry in sorted(stage_a.items()):
-            if entry.get("status") != "APPROVED":
-                continue
-            cur = compute_dna_lock(plan, rname)
-            old_sha = (entry.get("lock") or {}).get("closure_sha256")
-            if cur["closure_sha256"] != old_sha:
-                entry["lock"] = build_lock_record(
-                    plan, rname, REPO_ROOT, reason=args.reason.strip(), source="cli_relock_affected"
-                )
-                relocked.append(rname)
-        _save_ledger(ledger)
-        print(f"Re-locked {len(relocked)} affected APPROVED root(s): {relocked}")
+        print(f"Marked Stage A '{args.approve}' as APPROVED in {LEDGER_PATH}")
 
     if args.set_pending:
-        if args.set_pending not in valid_roots:
-            raise ValueError(f"Unknown root_name {args.set_pending!r}")
+        if args.set_pending not in valid_units:
+            raise ValueError(f"Unknown kernel/root {args.set_pending!r}")
         ledger = _load_ledger()
         entry = ledger.setdefault("stage_a", {}).setdefault(args.set_pending, {})
         entry["status"] = "PENDING"
+        if is_v2:
+            entry["approved_digest"] = None
+            entry["approved_commit"] = None
         entry.pop("lock", None)
         _save_ledger(ledger)
-        print(f"Reset Stage A '{args.set_pending}' to PENDING (unlocked) in {LEDGER_PATH}")
+        print(f"Reset Stage A '{args.set_pending}' to PENDING in {LEDGER_PATH}")
 
     build_visualizer()
     return 0
