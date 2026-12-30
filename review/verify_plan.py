@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import functools
 import hashlib
 import json
 import re
@@ -442,12 +443,31 @@ def check_5_complete_1893_lc_coverage(ctx: dict[str, Any]) -> list[str]:
     return errs
 
 
+@functools.lru_cache(maxsize=2048)
+def _is_sympy_tautology(expr_str: str) -> bool:
+    """Return True if a sympy_expr Equality is identically true (LHS - RHS == 0)."""
+    try:
+        e = sp.sympify(expr_str)
+    except Exception:
+        return False
+    if e is sp.S.true or e == True:  # noqa: E712
+        return True
+    if isinstance(e, sp.Equality):
+        try:
+            if sp.simplify(e.lhs - e.rhs) == 0:
+                return True
+        except Exception:
+            return False
+    return False
+
+
 def check_6_task_shapes_role_maps_and_form_ids(ctx: dict[str, Any]) -> list[str]:
     plan = ctx["plan"]
     errs: list[str] = []
     comb_idx = {c["combinator_id"]: c for c in plan.get("cv_combinators", [])}
     mode_idx: dict[tuple[str, str], dict[str, Any]] = {}
     valid_paths: set[str] = set()
+    tautology_form_paths: dict[str, str] = {}
     sym_types: dict[str, str] = {}
     for k in plan.get("math_kernels", []):
         kid = k["kernel_id"]
@@ -463,7 +483,10 @@ def check_6_task_shapes_role_maps_and_form_ids(ctx: dict[str, Any]) -> list[str]
                 valid_paths.add(pp)
                 sym_types[pp] = p.get("math_type", "")
             for fm in m["forms"]:
-                valid_paths.add(f"{kid}.{mid}.forms.{fm['form_id']}")
+                fpath = f"{kid}.{mid}.forms.{fm['form_id']}"
+                valid_paths.add(fpath)
+                if fm.get("form_kind") == "sympy_expr" and _is_sympy_tautology(fm.get("expr", "")):
+                    tautology_form_paths[fpath] = fm.get("expr", "")
             for pr in m["properties"]:
                 valid_paths.add(f"{kid}.{mid}.properties.{pr['name']}")
             for st in m["step_trace"]:
@@ -480,6 +503,9 @@ def check_6_task_shapes_role_maps_and_form_ids(ctx: dict[str, Any]) -> list[str]
         "A-REI.A.1::dec67faf-4ddd-5268-94b7-7462b854dce7",
         "A-REI.A.1::62944522-a118-54ed-9fa5-c7c14ec2e644",
         "A-REI.B.4a::ab37d378-5ce6-5257-87e0-0c433a48c1be",
+        "N-RN.A.2::3a9714ff-2444-5e8a-8eef-21d87a18dc7c",
+        "N-RN.A.2::8670f59b-88ae-5d4d-a39b-e3f8eda0de94",
+        "G-GPE.B.5::6e0022cf-5bb7-5e45-82a3-16393b654a9a",
     }
     proof_lcs = {
         f"{r['standard']}::{r['lc_uuid']}"
@@ -533,6 +559,12 @@ def check_6_task_shapes_role_maps_and_form_ids(ctx: dict[str, Any]) -> list[str]
                     for tp in tlist:
                         if tp not in valid_paths:
                             errs.append(f"{bkey}.{ts_id}: undeclared target path {tp!r}")
+                expr_ref = rmap.get("expr")
+                if isinstance(expr_ref, str) and expr_ref in tautology_form_paths:
+                    errs.append(
+                        f"{bkey}.{ts_id}: sympy.solve_for must not bind tautological identity form "
+                        f"{expr_ref!r} ({tautology_form_paths[expr_ref]!r})"
+                    )
             if "constraint_property" in rmap and str(rmap["constraint_property"]).endswith(".properties.fluency_target"):
                 errs.append(f"{bkey}.{ts_id}: role_map['constraint_property'] must not bind fluency_target")
             if cid == "custom.proof_or_construction_dag":
@@ -646,6 +678,31 @@ def check_6_task_shapes_role_maps_and_form_ids(ctx: dict[str, Any]) -> list[str]
             if bkey == "A-REI.B.4a::ab37d378-5ce6-5257-87e0-0c433a48c1be":
                 if cid != "sympy.simplify_or_convert" or ts.get("form_id") != "quad_formula":
                     errs.append(f"{bkey}.{ts_id}: A-REI.B.4a quadratic formula derivation LC must use sympy.simplify_or_convert on quad_formula (US-OD-20), got comb={cid!r}, form_id={ts.get('form_id')!r}")
+            if bkey == "N-RN.A.2::3a9714ff-2444-5e8a-8eef-21d87a18dc7c":
+                if cid != "sympy.simplify_or_convert" or ts.get("form_id") != "exp_power_of_quotient":
+                    errs.append(f"{bkey}.{ts_id}: N-RN.A.2 power-of-quotient LC must use sympy.simplify_or_convert on exp_power_of_quotient (no proof DAG), got comb={cid!r}, form_id={ts.get('form_id')!r}")
+            if bkey == "N-RN.A.2::8670f59b-88ae-5d4d-a39b-e3f8eda0de94":
+                if cid != "sympy.simplify_or_convert" or ts.get("form_id") != "exp_quotient_of_powers":
+                    errs.append(f"{bkey}.{ts_id}: N-RN.A.2 quotient-of-powers LC must use sympy.simplify_or_convert on exp_quotient_of_powers (no proof DAG), got comb={cid!r}, form_id={ts.get('form_id')!r}")
+            if bkey == "8.NS.A.1::7608d2f3-4578-504c-921c-93bb703fc9a1":
+                if ts.get("form_id") != "repeating_decimal_to_rational":
+                    errs.append(f"{bkey}.{ts_id}: 8.NS.A.1 repeating-decimal conversion LC must bind repeating_decimal_to_rational, got {ts.get('form_id')!r}")
+            if bkey in (
+                "8.NS.A.1::796584cf-96ab-559a-8e86-322d95757ea3",
+                "8.NS.A.1::1de87160-702a-506b-b403-fd5f890b0782",
+                "8.NS.A.1::ab61aaed-db50-5b2d-8030-4f7ded710083",
+            ):
+                if ts.get("form_id") != "rational_ratio_decimal":
+                    errs.append(f"{bkey}.{ts_id}: 8.NS.A.1 rational/decimal LC must bind rational_ratio_decimal (not root_irrational), got {ts.get('form_id')!r}")
+            if bkey == "8.EE.A.2::5c1fe43a-aaa6-5077-95f6-48ebc1f9d623":
+                if ts.get("form_id") != "root_classify":
+                    errs.append(f"{bkey}.{ts_id}: 8.EE.A.2 sqrt(2) irrational LC must bind root_classify (not root_irrational), got {ts.get('form_id')!r}")
+            if bkey in (
+                "8.NS.A.2::bac2efb6-afa7-518d-be33-714f3a956905",
+                "8.NS.A.2::e96d5914-1b25-5d07-80e5-ce0d9fdf863f",
+            ):
+                if ts.get("form_id") != "rational_bracket_bounds":
+                    errs.append(f"{bkey}.{ts_id}: 8.NS.A.2 rational bracketing LC must bind rational_bracket_bounds (not root_irrational), got {ts.get('form_id')!r}")
 
             # answer_contract <-> target symbol math-type hygiene (prevents narrow/mismatched combinator traps)
             if cid == "custom.order_or_generate_sequence":
@@ -661,6 +718,53 @@ def check_6_task_shapes_role_maps_and_form_ids(ctx: dict[str, Any]) -> list[str]
             need = {"missing_step_or_reason", "order_steps", "diagnose_step_error"}
             if not need.issubset(dag_modes_seen):
                 errs.append(f"{bkey}: US-OD-06 proof LC missing dag_modes {sorted(need - dag_modes_seen)}")
+
+        if bkey == "8.EE.A.4::2687e8fb-2c68-509e-8ca5-56ca08ba3999":
+            fids = {ts.get("form_id") for ts in tshapes}
+            need_sci = {"sci_add", "sci_sub", "sci_mul", "sci_div"}
+            if not need_sci.issubset(fids):
+                errs.append(f"{bkey}: 8.EE.A.4 four-ops LC missing scientific-notation operation forms {sorted(need_sci - fids)}")
+        if bkey == "N-RN.B.3::abd58ddd-8456-51c4-ad20-f0f7b2e2046b":
+            fids = {ts.get("form_id") for ts in tshapes}
+            need_cl = {"closure_rat_rat", "closure_rat_rat_mul"}
+            if not need_cl.issubset(fids):
+                errs.append(f"{bkey}: N-RN.B.3 rational closure LC missing addition/multiplication forms {sorted(need_cl - fids)}")
+            for ts in tshapes:
+                if ts.get("answer_contract") != "categorical":
+                    errs.append(f"{bkey}.{ts['id']}: N-RN.B.3 rational closure LC must use categorical answer_contract, got {ts.get('answer_contract')!r}")
+        if bkey == "8.EE.A.1::95a6521a-e945-576b-9934-ce4039978c77":
+            fids = {ts.get("form_id") for ts in tshapes}
+            need_exp = {
+                "exp_product_of_powers",
+                "exp_quotient_of_powers",
+                "exp_power_of_power",
+                "exp_power_of_product",
+                "exp_power_of_quotient",
+                "exp_zero_negative",
+            }
+            if not need_exp.issubset(fids):
+                errs.append(f"{bkey}: 8.EE.A.1 integer exponent properties LC missing forms {sorted(need_exp - fids)}")
+        if bkey == "N-RN.A.2::6da65e4a-adb6-5c09-8c4a-da0116b4fe3c":
+            fids = {ts.get("form_id") for ts in tshapes}
+            need_exp = {
+                "exp_product_of_powers",
+                "exp_quotient_of_powers",
+                "exp_power_of_power",
+                "exp_power_of_product",
+                "exp_power_of_quotient",
+            }
+            if not need_exp.issubset(fids):
+                errs.append(f"{bkey}: N-RN.A.2 algebraic exponent properties LC missing forms {sorted(need_exp - fids)}")
+        if bkey == "8.EE.A.3::97d917b6-9905-55d0-982c-0be3b3ed40d5":
+            has_cmp = any(ts.get("combinator_id") == "sympy.compare_relation" and ts.get("form_id") == "sci_compare" for ts in tshapes)
+            has_ratio = any(ts.get("combinator_id") == "sympy.solve_for" and ts.get("form_id") == "sci_mul_div" for ts in tshapes)
+            if not (has_cmp and has_ratio):
+                errs.append(f"{bkey}: 8.EE.A.3 relative-size comparison LC must bind both sympy.compare_relation(sci_compare) and sympy.solve_for(sci_mul_div)")
+        if bkey == "8.NS.A.1::a622aa0e-33a5-58ab-bb11-cf04a00dce0c":
+            fids = {ts.get("form_id") for ts in tshapes}
+            need_cls = {"root_classify", "rational_ratio_decimal", "pi_multiple_classify"}
+            if not need_cls.issubset(fids):
+                errs.append(f"{bkey}: 8.NS.A.1 irrational-identification LC missing concrete classification forms {sorted(need_cls - fids)}")
 
         if any(kr["kernel"] == "whole_mult_div" for ts in tshapes for kr in ts.get("kernel_refs", [])):
             if "relationship between multiplication and division" in lc_low:
@@ -1027,6 +1131,58 @@ def check_6_task_shapes_role_maps_and_form_ids(ctx: dict[str, Any]) -> list[str]
                     vr = cell.get("dd_bounds", {}).get("dims", {}).get("fields", {}).get("value_range", {})
                     if vr.get("max_den") != 1:
                         errs.append(f"{bkey}.{ts['id']}: Grade 5 5.MD.C.* LC must use whole-number edges (max_den=1), got {vr.get('max_den')!r}")
+
+        # G-GPE.B.5 parallel/perpendicular line-equation LCs must extract m1 from a given linear equation and build the target line
+        if bkey in (
+            "G-GPE.B.5::e5472637-6bec-5ecf-8c4a-93e93076b13b",
+            "G-GPE.B.5::e79c3906-3c62-5f71-99f7-267772f2206e",
+        ):
+            exp_pp_fid = "par_line_through_pt" if bkey.endswith("e5472637-6bec-5ecf-8c4a-93e93076b13b") else "perp_line_through_pt"
+            for ts in tshapes:
+                if ts.get("form_id") != exp_pp_fid:
+                    errs.append(f"{bkey}.{ts['id']}: G-GPE.B.5 line-equation LC must bind {exp_pp_fid!r} (extracting m1 from given line), got {ts.get('form_id')!r}")
+                pp_cell = ts.get("mode_dd_specs", {}).get("linear_functions_and_lines_2d.parallel_perpendicular_line_equations", {})
+                pp_ddb = pp_cell.get("dd_bounds", {})
+                if "b1" not in pp_ddb or "given_line_form" not in pp_ddb:
+                    errs.append(f"{bkey}.{ts['id']}: G-GPE.B.5 line-equation LC must declare b1 and given_line_form in dd_bounds")
+
+        # 8.EE.B.6 similar-triangles slope-consistency LC must compose triangle similarity (tri_aa_sim) with slope_similar_triangles
+        if bkey == "8.EE.B.6::650c0c11-6bac-5dfd-b42b-93aef8079aef":
+            has_tri_compose = any(
+                ts.get("composition") == "compose"
+                and ts.get("combinator_id") == "sympy.compose_eval"
+                and any(kr["kernel"] == "triangles_polygons_theorems_and_constructions" for kr in ts.get("kernel_refs", []))
+                and any(kr["kernel"] == "linear_functions_and_lines_2d" for kr in ts.get("kernel_refs", []))
+                and ts.get("role_map", {}).get("primary_expr") == "triangles_polygons_theorems_and_constructions.geometric_uniqueness_congruence_similarity.forms.tri_aa_sim"
+                and ts.get("role_map", {}).get("secondary_expr") == "linear_functions_and_lines_2d.slope_intercept_and_linear_modeling.forms.slope_similar_triangles"
+                for ts in tshapes
+            )
+            if not has_tri_compose:
+                errs.append(f"{bkey}: 8.EE.B.6 similar-triangles slope LC must compose triangles_polygons_theorems_and_constructions.tri_aa_sim with linear_functions_and_lines_2d.slope_similar_triangles")
+
+        # US-OD-20: G-GPE.B.5 slope-criteria proof LC uses pure-math sympy.compare_relation on par_slope & perp_slope (no proof DAG in Stage A)
+        if bkey == "G-GPE.B.5::6e0022cf-5bb7-5e45-82a3-16393b654a9a":
+            if any(ts.get("combinator_id") == "custom.proof_or_construction_dag" for ts in tshapes):
+                errs.append(f"{bkey}: US-OD-20 G-GPE.B.5 slope-criteria LC must not use custom.proof_or_construction_dag in Stage A")
+            cmp_fids = {ts.get("form_id") for ts in tshapes if ts.get("combinator_id") == "sympy.compare_relation"}
+            if not {"par_slope", "perp_slope"}.issubset(cmp_fids):
+                errs.append(f"{bkey}: US-OD-20 G-GPE.B.5 slope-criteria LC must bind sympy.compare_relation on par_slope & perp_slope, got {sorted(cmp_fids)}")
+
+        # F-BF.A.1a multi-family modeling LCs must use explicit single-kernel canonical forms (no ambiguous alternatives)
+        if bkey in (
+            "F-BF.A.1a::7791ef37-26f9-5ee3-849a-c88dac98164b",
+            "F-BF.A.1a::c9b5b55f-645b-5283-9d0d-3ccc6ef83223",
+            "F-BF.A.1a::34eff55f-1c33-5fcb-81c9-49db8a41f1b5",
+            "F-BF.A.1a::78de416b-0375-5c6b-8da9-adf7fe840268",
+        ):
+            if any(ts.get("composition") != "single" for ts in tshapes):
+                errs.append(f"{bkey}: F-BF.A.1a LC must use explicit single-kernel canonical-form shapes, not alternatives")
+            need_fids = {"line_2d", "exp_growth_decay"}
+            if bkey in ("F-BF.A.1a::7791ef37-26f9-5ee3-849a-c88dac98164b", "F-BF.A.1a::34eff55f-1c33-5fcb-81c9-49db8a41f1b5"):
+                need_fids.add("quad_standard")
+            got_fids = {ts.get("form_id") for ts in tshapes if ts.get("combinator_id") == "sympy.equiv_model"}
+            if not need_fids.issubset(got_fids):
+                errs.append(f"{bkey}: F-BF.A.1a LC missing canonical forms {sorted(need_fids - got_fids)}")
     return errs
 
 
@@ -2072,6 +2228,120 @@ def run_self_test(ctx: dict[str, Any]) -> int:
                 b["task_shapes"] = [ts for ts in b["task_shapes"] if ts.get("form_id") != "rad_eq"]
                 return
     plants.append(("extraneous_lc_drops_rad_eq_shape", "check_6_task_shapes_role_maps_and_form_ids", p59))
+
+    def p60(c):
+        for k in c["plan"]["math_kernels"]:
+            if k["kernel_id"] == "decimal_and_signed_rational_ops":
+                for m in k["modes"]:
+                    if m["mode_id"] == "decimal_four_ops":
+                        for fm in m["forms"]:
+                            if fm["form_id"] == "dec_dist":
+                                fm["expr"] = "Eq(a * (b_1 + b_2), a*b_1 + a*b_2)"
+                                return
+    plants.append(("tautology_form_bound_to_solve_for", "check_6_task_shapes_role_maps_and_form_ids", p60))
+
+    def p61(c):
+        for b in c["plan"]["lc_bindings"]:
+            if b["binding"] == "N-RN.A.2::3a9714ff-2444-5e8a-8eef-21d87a18dc7c":
+                ts = b["task_shapes"][0]
+                ts["combinator_id"] = "custom.proof_or_construction_dag"
+                ts["answer_contract"] = "categorical"
+                ts["required_answer_form"] = "canonical_structural"
+                ts["dag_mode"] = "missing_step_or_reason"
+                ts["role_map"] = {
+                    "step_trace": "exponents_radicals_scientific_irrationals.integer_and_rational_exponent_laws.step_trace.quotient_rule_derivation",
+                    "dag_target": "exponents_radicals_scientific_irrationals.integer_and_rational_exponent_laws.forms.exp_law",
+                }
+                return
+    plants.append(("nrn_quotient_rule_reverts_to_proof_dag", "check_6_task_shapes_role_maps_and_form_ids", p61))
+
+    def p62(c):
+        for b in c["plan"]["lc_bindings"]:
+            if b["binding"] == "8.NS.A.1::7608d2f3-4578-504c-921c-93bb703fc9a1":
+                ts = b["task_shapes"][0]
+                ts["form_id"] = "root_irrational"
+                ts["role_map"]["expr"] = "exponents_radicals_scientific_irrationals.roots_and_real_number_classification.forms.root_irrational"
+                return
+    plants.append(("ns8_repeating_decimal_reverts_to_root_irrational", "check_6_task_shapes_role_maps_and_form_ids", p62))
+
+    def p63(c):
+        for b in c["plan"]["lc_bindings"]:
+            if b["binding"] == "8.EE.A.4::2687e8fb-2c68-509e-8ca5-56ca08ba3999":
+                b["task_shapes"] = [ts for ts in b["task_shapes"] if ts.get("form_id") != "sci_div"]
+                return
+    plants.append(("ee8_sci_four_ops_drops_sci_div", "check_6_task_shapes_role_maps_and_form_ids", p63))
+
+    def p64(c):
+        for b in c["plan"]["lc_bindings"]:
+            if b["binding"] == "N-RN.B.3::abd58ddd-8456-51c4-ad20-f0f7b2e2046b":
+                b["task_shapes"] = [ts for ts in b["task_shapes"] if ts.get("form_id") != "closure_rat_rat_mul"]
+                return
+    plants.append(("nrn_b3_closure_drops_multiplication", "check_6_task_shapes_role_maps_and_form_ids", p64))
+
+    def p65(c):
+        for b in c["plan"]["lc_bindings"]:
+            if b["binding"] == "8.EE.A.1::95a6521a-e945-576b-9934-ce4039978c77":
+                b["task_shapes"] = [ts for ts in b["task_shapes"] if ts.get("form_id") != "exp_product_of_powers"]
+                return
+    plants.append(("ee8_exponent_props_drops_product_of_powers", "check_6_task_shapes_role_maps_and_form_ids", p65))
+
+    def p66(c):
+        for b in c["plan"]["lc_bindings"]:
+            if b["binding"] == "8.EE.A.3::97d917b6-9905-55d0-982c-0be3b3ed40d5":
+                b["task_shapes"] = [ts for ts in b["task_shapes"] if ts.get("combinator_id") != "sympy.compare_relation"]
+                return
+    plants.append(("ee8_sci_compare_drops_compare_relation", "check_6_task_shapes_role_maps_and_form_ids", p66))
+
+    def p67(c):
+        for b in c["plan"]["lc_bindings"]:
+            if b["binding"] == "8.NS.A.1::a622aa0e-33a5-58ab-bb11-cf04a00dce0c":
+                b["task_shapes"] = [ts for ts in b["task_shapes"] if ts.get("form_id") != "pi_multiple_classify"]
+                return
+    plants.append(("ns8_classify_irrational_drops_pi_form", "check_6_task_shapes_role_maps_and_form_ids", p67))
+
+    def p67(c):
+        for b in c["plan"]["lc_bindings"]:
+            if b["binding"] == "G-GPE.B.5::e5472637-6bec-5ecf-8c4a-93e93076b13b":
+                b["task_shapes"][0]["form_id"] = "par_slope"
+                b["task_shapes"][0]["role_map"]["model_form"] = "linear_functions_and_lines_2d.parallel_perpendicular_line_equations.forms.par_slope"
+                return
+    plants.append(("ggpe_b5_line_eq_reverts_to_slope_only", "check_6_task_shapes_role_maps_and_form_ids", p67))
+
+    def p68(c):
+        for b in c["plan"]["lc_bindings"]:
+            if b["binding"] == "8.EE.B.6::650c0c11-6bac-5dfd-b42b-93aef8079aef":
+                ts = b["task_shapes"][0]
+                ts["composition"] = "single"
+                ts["combinator_id"] = "sympy.solve_for"
+                ts["form_id"] = "line_2d"
+                ts["kernel_refs"] = [{"kernel": "linear_functions_and_lines_2d", "mode": "slope_intercept_and_linear_modeling"}]
+                ts["role_map"] = {
+                    "expr": "linear_functions_and_lines_2d.slope_intercept_and_linear_modeling.forms.line_2d",
+                    "target": ["linear_functions_and_lines_2d.slope_intercept_and_linear_modeling.symbols.free_params.m"],
+                }
+                return
+    plants.append(("ee8_b6_similar_tri_drops_triangle_kernel", "check_6_task_shapes_role_maps_and_form_ids", p68))
+
+    def p69(c):
+        for b in c["plan"]["lc_bindings"]:
+            if b["binding"] == "G-GPE.B.5::6e0022cf-5bb7-5e45-82a3-16393b654a9a":
+                ts = b["task_shapes"][0]
+                ts["combinator_id"] = "custom.proof_or_construction_dag"
+                ts["dag_mode"] = "missing_step_or_reason"
+                ts["answer_contract"] = "categorical"
+                ts["role_map"] = {
+                    "step_trace": "linear_functions_and_lines_2d.parallel_perpendicular_line_equations.step_trace.rotation_slope_proof",
+                    "dag_target": "linear_functions_and_lines_2d.parallel_perpendicular_line_equations.forms.par_slope",
+                }
+                return
+    plants.append(("ggpe_b5_proof_reverts_to_proof_dag", "check_6_task_shapes_role_maps_and_form_ids", p69))
+
+    def p70(c):
+        for b in c["plan"]["lc_bindings"]:
+            if b["binding"] == "F-BF.A.1a::7791ef37-26f9-5ee3-849a-c88dac98164b":
+                b["task_shapes"] = [ts for ts in b["task_shapes"] if ts.get("form_id") != "quad_standard"]
+                return
+    plants.append(("fbf_a1a_drops_quad_canonical_form", "check_6_task_shapes_role_maps_and_form_ids", p70))
 
     survived = 0
     for pname, expected_check, mutator in plants:
